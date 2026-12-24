@@ -1,0 +1,342 @@
+using System;
+using System.Runtime.InteropServices;
+using System.IO;
+using System.Drawing;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using System.Diagnostics;
+using System.Globalization;
+struct V {
+ public double x,y,z;
+ public V(double X,double Y,double Z){x=X;y=Y;z=Z;}
+ public static V operator +(V a,V b){return new V(a.x+b.x,a.y+b.y,a.z+b.z);}
+ public static V operator -(V a,V b){return new V(a.x-b.x,a.y-b.y,a.z-b.z);}
+ public static V operator *(V a,double b){return new V(a.x*b,a.y*b,a.z*b);}
+ public double Dot(V b){return x*b.x+y*b.y+z*b.z;}
+ public V Cross(V b){return new V(y*b.z-z*b.y,z*b.x-x*b.z,x*b.y-y*b.x);}
+ public double Len{get{return Math.Sqrt(Dot(this));}}
+ public V Unit{get{return this*(1/Math.Max(1e-10,Len));}}
+}
+class Body {
+ public V p,h; public string kind; public int color;
+ public Body(string row){
+ var t=row.Split(','); kind=t[0]; color=Convert.ToInt32(t[1],16);
+ p=new V(double.Parse(t[2]),double.Parse(t[3]),double.Parse(t[4]));
+ h=new V(double.Parse(t[5]),double.Parse(t[6]),double.Parse(t[7]))*.5;
+ }
+ public bool Round{get{return kind!="box"&&kind!="stem";}}
+ public double Gap(V q,out V n){
+ V v=q-p;
+ if(Round){
+ V u=new V(v.x/h.x,v.y/h.y,v.z/h.z);
+ V g=new V(u.x/h.x,u.y/h.y,u.z/h.z);
+ n=g.Unit; return (u.Len-1)*u.Len/Math.Max(g.Len,1e-10);
+ }
+ double x=Math.Abs(v.x)-h.x,y=Math.Abs(v.y)-h.y,z=Math.Abs(v.z)-h.z;
+ if(x>=y&&x>=z){n=new V(Math.Sign(v.x),0,0);return x;}
+ if(y>=z){n=new V(0,Math.Sign(v.y),0);return y;}
+ n=new V(0,0,Math.Sign(v.z));return z;
+ }
+}
+partial class Flight:Form{
+[DllImport("opengl32")] static extern void glClearColor(float p0,float p1,float p2,float p3);
+[DllImport("opengl32")] static extern void glClear(int p0);
+[DllImport("opengl32")] static extern void glEnable(int p0);
+[DllImport("opengl32")] static extern void glDisable(int p0);
+[DllImport("opengl32")] static extern void glViewport(int p0,int p1,int p2,int p3);
+[DllImport("opengl32")] static extern void glMatrixMode(int p0);
+[DllImport("opengl32")] static extern void glLoadIdentity();
+[DllImport("opengl32")] static extern void glFrustum(double p0,double p1,double p2,double p3,double p4,double p5);
+[DllImport("opengl32")] static extern void glOrtho(double p0,double p1,double p2,double p3,double p4,double p5);
+[DllImport("opengl32")] static extern void glRotated(double p0,double p1,double p2,double p3);
+[DllImport("opengl32")] static extern void glTranslated(double p0,double p1,double p2);
+[DllImport("opengl32")] static extern void glBegin(int p0);
+[DllImport("opengl32")] static extern void glEnd();
+[DllImport("opengl32")] static extern void glVertex3d(double p0,double p1,double p2);
+[DllImport("opengl32")] static extern void glColor4d(double p0,double p1,double p2,double p3);
+[DllImport("opengl32")] static extern void glNewList(int p0,int p1);
+[DllImport("opengl32")] static extern void glEndList();
+[DllImport("opengl32")] static extern void glCallList(int p0);
+[DllImport("opengl32")] static extern void glBlendFunc(int p0,int p1);
+[DllImport("opengl32")] static extern void glFogf(int p0,float p1);
+[DllImport("opengl32")] static extern void glFogfv(int p0,float[] p1);
+[DllImport("opengl32")] static extern void glReadPixels(int p0,int p1,int p2,int p3,int p4,int p5,byte[] p6);
+[DllImport("user32")] static extern IntPtr GetDC(IntPtr h);
+[DllImport("gdi32")] static extern int ChoosePixelFormat(IntPtr dc,byte[] p);
+[DllImport("gdi32")] static extern bool SetPixelFormat(IntPtr dc,int i,byte[] p);
+[DllImport("opengl32")] static extern IntPtr wglCreateContext(IntPtr dc);
+[DllImport("opengl32")] static extern bool wglMakeCurrent(IntPtr dc,IntPtr rc);
+[DllImport("gdi32")] static extern bool SwapBuffers(IntPtr dc);
+IntPtr dc;
+protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.ClassStyle|=32;return cp;}}
+protected override void OnPaintBackground(PaintEventArgs e){}
+List<Body> yard=new List<Body>();
+V pos,vel,normal,up=new V(0,0,1),heading=new V(1,0,0),Z=new V(0,0,1);
+double pitch,health,energy,hold,grace,time,meal,threat,dodge,cd;
+bool air,fall,space,feeding,menu,armed,full;
+int jumps,eggs,generation=1;
+const double R=.012,Pi=Math.PI;
+HashSet<Keys> keys=new HashSet<Keys>();
+bool K(Keys k){return keys.Contains(k);}
+void Reset(){
+ pos=new V(-2,0,.51);vel=new V();normal=up=Z;heading=new V(1,0,0);
+ health=energy=1;air=true;fall=space=feeding=armed=full=false;pitch=.105;threat=meal=dodge=cd=0;jumps=0;
+}
+V Aim{get{return heading*Math.Cos(pitch)+up*Math.Sin(pitch);}}
+void Orient(V n){
+ V side=up.Cross(heading); double a=heading.Dot(n);
+ V f=heading-n*a;
+ if(f.Len<.01) f=up*(-Math.Sign(a));
+ else if(Math.Abs(a)>.7) f=side.Cross(n);
+ if(f.Len<.01) f=new V(1,0,0);
+ heading=f.Unit;up=n;
+}
+void Lift(){if(!air){vel=normal*1.4;grace=.15;}air=true;fall=false;Orient(Z);}
+void Jump(){
+ space=true;hold=0;
+ if(!air&&jumps<2){vel=normal*2.15;fall=true;jumps++;grace=.1;}
+}
+void Step(double dt){ Ease(dt);
+ time+=dt;grace-=dt;cd-=dt;
+ if(space){
+ hold+=dt;
+ if(hold>=.17&&!armed){armed=true;if(air){air=false;fall=true;grace=0;}else if(energy>0)Lift();}
+ }
+ if(energy<=0&&air){air=false;fall=true;}
+ bool ground=!air&&!fall;
+ V side=up.Cross(heading);
+ V wish=((air?Aim:heading)*((K(Keys.W)?1:0)-(K(Keys.S)?1:0))+side*((K(Keys.D)?1:0)-(K(Keys.A)?1:0))+Z*(air?((K(Keys.E)?1:0)-(K(Keys.Q)?1:0)):0)).Unit;
+ bool run=K(Keys.ShiftKey);
+ double speed=air?(K(Keys.ControlKey)?.32:run?8:2):(run?1.2:.44);
+ if(dodge>0)dodge-=dt;
+ else if(fall)vel=vel+ (Z*(-8)+wish*3)*dt;
+ else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28));
+ if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
+ pos+=vel*dt;
+ bool contact=false,bite=false,water=false;
+ double best=fall&&space&&armed?.052:R+.003;
+ V nearest=new V();Body land=null;
+ foreach(Body b in yard){
+ V d=pos-b.p;
+ if(Math.Abs(d.x)>b.h.x+.08||Math.Abs(d.y)>b.h.y+.08||Math.Abs(d.z)>b.h.z+.08)continue;
+ V n;double gap=b.Gap(pos,out n);
+ if(b.kind=="host"&&gap<.045&&Aim.Dot(n)<-.34&&feeding)bite=true;
+ if(b.kind=="water"&&gap<.04)water=true;
+ if(gap<R){
+ double hit=Math.Min(0,vel.Dot(n));health-=Math.Max(0,-hit-2.6)*.085;
+ pos+=n*(R-gap);vel-=n*hit;
+ if(ground&&hit<-.12&&Math.Abs(n.Dot(normal))<.5){nearest=n;land=b;best=-1;}
+ }
+ if(gap<best){nearest=n;land=b;best=gap;}
+ }
+ if(!air&&land!=null&&grace<=0){
+ contact=true;if(best>R)pos-=nearest*(best-R);
+ normal=nearest;Orient(normal);fall=false;jumps=0;
+ }
+ if(ground&&!contact)fall=true;
+ health=Math.Min(1,health+dt*(bite?.2:-1.0/3600));
+ energy=Math.Max(0,Math.Min(1,energy+dt*(bite?.2:air?-1.0/900:fall?0:wish.Len<.1?1.0/120:run?1.0/600:1.0/300)));
+ if(bite&&!full){meal+=dt;if(meal>=5){full=true;meal=0;threat=.25+2.25*energy;target=pos;}}
+ if(threat>0){threat-=dt;if(threat<=0&&(pos-target).Len<.26)health=0;}
+ if(full&&water&&!air&&K(Keys.F)){eggs++;full=false;}
+ if(health<=0||pos.z< -1||pos.Len>50){generation++;Reset();}
+}
+V target;
+void ColorOf(int c,double l,double alpha=1){glColor4d((c>>16)*l/255,((c>>8)&255)*l/255,(c&255)*l/255,alpha);}
+void P(V v){glVertex3d(v.x,v.y,v.z);}
+void Tri(V a,V b,V c){P(a);P(b);P(c);}
+V PointOn(Body b,double a,double t){
+ V h=b.h;return b.p+new V(Math.Cos(a)*Math.Cos(t)*h.x,Math.Sin(a)*Math.Cos(t)*h.y,Math.Sin(t)*h.z);
+}
+void Mesh(Body b){
+ if(b.Round){
+ int count=b.h.x>.4?12:8;
+ for(int i=0;i<count;i++)for(int j=0;j<count/2;j++){
+ double s=2*Pi/count,a=i*s,t=j*s-Pi/2;
+ V p=PointOn(b,a,t),q=PointOn(b,a+s,t),u=PointOn(b,a+s,t+s),v=PointOn(b,a,t+s);
+ ColorOf(b.color,.72+.36*Math.Sin(t+s*.5)+.21*Math.Cos(a+1)*Math.Cos(t));
+ Tri(p,q,u);Tri(p,u,v);
+ }
+ }else{
+ V[] h={new V(b.h.x,0,0),new V(0,b.h.y,0),Z*b.h.z};
+ for(int i=0;i<3;i++)for(int j=-1;j<=1;j+=2){
+ V c=b.p+h[i]*j,a=h[(i+1)%3],d=h[(i+2)%3];
+ ColorOf(b.color,i==2?1:i==1?.78:.65);
+ Tri(c-a-d,c+a-d,c+a+d);Tri(c-a-d,c+a+d,c-a+d);
+ }
+ }
+}
+void Compile(){
+ glNewList(1,4864);glBegin(4);
+ foreach(var b in yard){
+ Mesh(b);
+ if((b.kind=="stem"||b.h.z>1)&&b.p.x<8){
+ double sz=Math.Max(.12,b.h.x);V p=new V(b.p.x,b.p.y,.002);
+ V v=new V(-1,.65,0)*(b.h.z*2),d=new V(.65,1,0)*sz;
+ ColorOf(0x415e38,1);Tri(p-d,p+d,p+v+d);Tri(p-d,p+v-d,p+v+d);
+ }
+ }
+ var rng=new Random(58);
+ for(int i=0;i<31000;i++){
+ double x=rng.NextDouble()*23-15,y=rng.NextDouble()*22-11;
+ if((x-2)*(x-2)+(y-2)*(y-2)<1.8)continue;
+ V p=new V(x,y,0);double h=.05+rng.NextDouble()*.27;
+ double light=.73+.19*Math.Sin(x*1.5+y)+.15*Math.Cos(y*3-x);ColorOf(0x678139,light*(.54+rng.NextDouble()*.6));P(p);P(p+new V(.015,.048,0));
+ ColorOf(0xced458,light*(.72+rng.NextDouble()*.4));P(p+new V(.045+.05*Math.Sin(x*63),.04*Math.Cos(y*33),h));
+ }
+ glEnd();glEndList();
+}
+
+[DllImport("opengl32")] static extern void glLoadMatrixd(double[] m);
+void Rect(double x,double y,double w,double h,int c){ColorOf(c,1);Tri(new V(x,y,0),new V(x+w,y,0),new V(x,y+h,0));Tri(new V(x+w,y,0),new V(x,y+h,0),new V(x+w,y+h,0));}
+void Sky(V p){
+ V dir=(p-pos).Unit;
+ double light=Math.Exp(-Math.Max(0,dir.z)*4),sun=Math.Exp(-Math.Pow((dir-new V(20,-14,9.4).Unit).Len,2)*10);
+ glColor4d(.27+.79*light+.88*sun,.62+.28*light+.27*sun,.81-.13*light-.18*sun,1);P(p);
+}
+int lastWidth,lastHeight;
+void Draw(){
+ int w=ClientSize.Width,h=ClientSize.Height;if(w*h==0)return;
+ lastWidth=w;lastHeight=h;glViewport(0,0,w,h);glClearColor(.55f,.79f,.86f,1);glClear(16640);
+ glMatrixMode(5889);glLoadIdentity();
+ double f=.003*Math.Tan(fov.Value*Pi/360);
+ glFrustum(-f,f,-f*h/w,f*h/w,.003,90);
+ glMatrixMode(5888);
+ V a=Aim,s=up.Cross(heading),u=a.Cross(s);
+ V offset=CameraOffset(),eye=pos+offset; bool third=offset.Len>.033; glLoadMatrixd(new double[]{s.x,u.x,-a.x,0,s.y,u.y,-a.y,0,s.z,u.z,-a.z,0,-s.Dot(eye),-u.Dot(eye),a.Dot(eye),1});
+ glBegin(4);
+ for(int i=0;i<72;i++){
+ double t=i*Pi/36,b=t+Pi/36;
+ V l=new V(Math.Cos(t),Math.Sin(t),0),r=new V(Math.Cos(b),Math.Sin(b),0);
+ for(int j=0;j<17;j++){
+ double k=j/16.0,y=k*1.7-.18;
+ V p=pos+(l+Z*y)*29,q=pos+(r+Z*y)*29,d=Z*3.082;
+ Sky(p);Sky(q);Sky(p+d);Sky(q);Sky(q+d);Sky(p+d);
+ }}
+ V solar=pos+new V(20,-14,9.4);
+ for(int i=0;i<48;i++){
+ ColorOf(0xfffada,1);Tri(solar,solar+s*Math.Cos(i*Pi/24)+u*Math.Sin(i*Pi/24),solar+s*Math.Cos((i+1)*Pi/24)+u*Math.Sin((i+1)*Pi/24));
+ }
+ glEnd();
+ glEnable(2929);glEnable(2912);glFogfv(2918,new float[]{1,.86f,.62f,1});glFogf(2914,.041f);glCallList(1);
+ glDisable(2912);glEnable(3042);glBlendFunc(770,771);
+ glBegin(4);
+ for(int i=0;i<140;i++){
+ double k=(time*.24+i/140.0)%1;
+ V p=new V(10.86-11*k,-.66+.74*k+.2*Math.Sin(k*17+time),1.04+.55*Math.Sin(k*Pi)+.045*Math.Cos(k*60+time));
+ ColorOf(i%2==0?0xf7db90:0xc9ffff,1,.6*(1-k));
+ Tri(p-s*.047,p+s*.047,p+u*.022);
+ }
+ if(threat>0){
+ V m=target+Z*(.05+threat*.42);
+ for(int i=-2;i<=2;i++){
+ ColorOf(0xd48862,1);
+ V p=m+new V(.075*i,0,0),d=new V(.036,0,0),b=new V(0,.25,0);
+ Tri(p-d-b,p+d-b,p+d+b);Tri(p-d-b,p+d+b,p-d+b);
+ }}
+ glEnd();if(third)DrawInsect(a,s,u);glDisable(2929);
+ glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
+ glMatrixMode(5888);glLoadIdentity();glBegin(4);
+ double mid=w*.5;
+ Rect(mid-102,18,204,10,pos.x>8?0x69cbff:0xff983d);
+ Rect(mid-100,20,200,6,0x281e20);Rect(mid-100,20,200*health,6,0xdb3336);
+ Rect(mid-100,31,200,4,0x281e20);Rect(mid-100,31,200*energy,4,0xffd447);
+ if(!third){double tip=h*(feeding?.54:.75);
+ ColorOf(0x111016,1);Tri(new V(mid-10,h,0),new V(mid+10,h,0),new V(mid,tip,0));
+ ColorOf(0x51434a,1);Tri(new V(mid-6,h,0),new V(mid-2,h,0),new V(mid,tip,0));
+ for(int i=1;i<=6;i++){double y=tip+(h-tip)*i/7;ColorOf(0x17151b,1);Tri(new V(mid,y,0),new V(mid,y+9,0),new V(mid+i+4,y+13,0));}}
+ glEnd();
+ if(!Visible&&Environment.GetEnvironmentVariable("MM_CAPTURE")=="1"){
+ byte[] pixels=new byte[w*h*3];glReadPixels(0,0,w,h,6407,5121,pixels);
+ using(var img=new Bitmap(w,h)){for(int i=0;i<w*h;i++)img.SetPixel(i%w,h-1-i/w,Color.FromArgb(pixels[i*3],pixels[i*3+1],pixels[i*3+2]));img.Save("capture"+zoom+".png");}
+ }
+ SwapBuffers(dc);
+}
+TrackBar sens=new TrackBar{Minimum=1,Maximum=40,Value=14,Width=220},fov=new TrackBar{Minimum=75,Maximum=130,Value=105,Width=220};
+Panel settings=new FlowLayoutPanel{Width=252,Height=238,Padding=new Padding(10),BackColor=Color.FromArgb(27,37,39),ForeColor=Color.White,Visible=false};
+Point CenterScreenPoint{get{return PointToScreen(new Point(ClientSize.Width/2,ClientSize.Height/2));}}
+void Toggle(){
+ menu=!menu;settings.Visible=menu;keys.Clear();feeding=space=armed=false;
+ if(menu)Cursor.Show();else{Cursor.Position=CenterScreenPoint;Cursor.Hide();ActiveControl=null;Focus();}
+}
+void Init(){
+ dc=GetDC(Handle);byte[] p=new byte[40];p[0]=40;p[2]=1;p[4]=37;p[9]=32;p[23]=24;
+ if(!SetPixelFormat(dc,ChoosePixelFormat(dc,p),p)||!wglMakeCurrent(dc,wglCreateContext(dc)))throw new Exception("OpenGL initialization failed");
+ Compile();CompileInsect();
+}
+void LoadWorld(){
+ CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+ foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row));
+ Reset();
+}
+void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
+void Test(){TestZoom();
+ for(int i=0;i<120;i++)Step(1.0/120);
+ Check(Math.Abs(energy-1+1.0/900)<1e-8&&Math.Abs(health-1+1.0/3600)<1e-8,"flight");
+ pos=new V(0,0,.03);Jump();for(int i=0;i<80;i++)Step(.002);
+ Check(air,"early landing");for(int i=0;i<30;i++)Step(.002);Check(!air&&!fall,"landing");
+ Reset();pos=new V(10.64,-.17,.947);pitch=-1.5;feeding=true;energy=0.1;
+ for(int i=0;i<610;i++)Step(1.0/120);
+ Check(full&&threat>0&&energy>.99,"feed");
+ pos=new V(2,2,.132);air=false;keys.Add(Keys.F);Step(.005);Check(eggs==1,"eggs");
+ keys.Clear();
+ for(int mode=0;mode<3;mode++){
+ Reset();air=false;pos=new V(0,0,R);energy=.4;
+ if(mode>0)keys.Add(Keys.W);if(mode==2)keys.Add(Keys.ShiftKey);
+ for(int i=0;i<100;i++)Step(.0025);
+ Check(Math.Abs(energy-.4-.25/(mode==0?120:mode==1?300:600))<1e-8,"recovery "+mode);
+ keys.Clear();
+ }
+ Reset();keys.Add(Keys.W);
+ for(int i=0;i<2100;i++)Step(.0025);
+ Check(pos.x>8.1&&health>.99,"window route");
+ keys.Clear();Reset();pos=new V(7.8,0,.6);vel=new V(8,0,0);
+ for(int i=0;i<30;i++)Step(.002);Check(health<.9&&pos.x<8,"collision");
+}
+[STAThread]static void Main(string[] args){
+ var g=new Flight();g.LoadWorld();
+ if(args.Length>0){try{g.Test();if(args[0]=="render"){g.Reset();g.ClientSize=new Size(960,540);g.Init();for(int i=0;i<5;i++){g.zoom=i;g.Ease(1);g.Draw();}}Console.WriteLine("PASS");}catch(Exception e){Console.WriteLine(e);Environment.ExitCode=1;}return;}
+ g.RunGame();
+}
+void RunGame(){
+ ClientSize=new Size(1280,720);MinimumSize=new Size(640,400);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
+ settings.Location=new Point(ClientSize.Width-272,60);settings.Anchor=AnchorStyles.Top|AnchorStyles.Right;
+ settings.Controls.Add(new Label{Text="Mouse sensitivity",Width=210});settings.Controls.Add(sens);
+ settings.Controls.Add(new Label{Text="Field of view",Width=210});settings.Controls.Add(fov);
+ var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
+ Controls.Add(settings);
+ var gear=new Button{Text="\u2699",Font=new Font("Segoe UI Symbol",15),TabStop=false,Size=new Size(40,40),Location=new Point(ClientSize.Width-56,12),Anchor=AnchorStyles.Top|AnchorStyles.Right,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Color.FromArgb(27,37,39)};
+ Controls.Add(gear);ActiveControl=null;gear.Click+=(o,e)=>Toggle();
+ KeyDown+=(o,e)=>{
+ if(!keys.Add(e.KeyCode)){if(!menu)e.SuppressKeyPress=true;return;}
+ if(e.KeyCode==Keys.Escape){Toggle();e.SuppressKeyPress=true;return;}
+ if(menu)return;
+ e.SuppressKeyPress=true;
+ if(e.KeyCode==Keys.Space)Jump();
+ if(e.KeyCode==Keys.R)Reset();
+ if(e.KeyCode==Keys.X&&cd<=0&&energy>.03){vel=(K(Keys.A)?up.Cross(heading)*-1:K(Keys.D)?up.Cross(heading):air?Aim:heading)*7;energy-=.03;dodge=.09;cd=.55;}
+ };
+ KeyUp+=(o,e)=>{keys.Remove(e.KeyCode);if(e.KeyCode==Keys.Space)space=armed=false;};
+ MouseWheel+=(o,e)=>AdjustZoom(e.Delta);MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left&&!menu)feeding=true;};
+ MouseUp+=(o,e)=>feeding=false;
+ Deactivate+=(o,e)=>{if(!menu)Toggle();};
+ Show();ActiveControl=null;Init();Cursor.Hide();Cursor.Position=CenterScreenPoint;
+ var clock=Stopwatch.StartNew();double last=0;
+ var timer=new Timer{Interval=1};
+ timer.Tick+=(o,e)=>{
+ double now=clock.Elapsed.TotalSeconds,dt=Math.Min(.05,now-last);last=now;
+ if(WindowState==FormWindowState.Minimized)return;if(menu){if(ClientSize.Width!=lastWidth||ClientSize.Height!=lastHeight)Draw();return;}
+ Point c=CenterScreenPoint,m=Cursor.Position;Cursor.Position=c;
+ double angle=(m.X-c.X)*sens.Value*.00018;
+ heading=(heading*Math.Cos(angle)+up.Cross(heading)*Math.Sin(angle)).Unit;
+ pitch=Math.Max(-1.55,Math.Min(1.55,pitch-(m.Y-c.Y)*sens.Value*.00018));
+ while(dt>0){double d=Math.Min(.0025,dt);Step(d);dt-=d;}
+ Text="MOSQUITO MAN   /   FIRST BLOOD     |     Generation "+generation+"     Eggs "+eggs+"     "+(threat>0?"DODGE!":full?"Find water and land | F to lay":meal>0?"Feeding "+(int)(meal*20)+"%":"Follow the scent")+"     [Esc] Settings";
+ Draw();
+ };
+ timer.Start();Application.Run(this);
+}
+}
+
+
+

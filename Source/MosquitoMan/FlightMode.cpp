@@ -77,10 +77,16 @@ AMosquitoPawn::AMosquitoPawn(){
  Body->InitSphereRadius(12.f);
  Body->SetCollisionProfileName(TEXT("Pawn"));
  SetRootComponent(Body);
- auto* View=CreateDefaultSubobject<UCameraComponent>(TEXT("Eye"));
- View->SetupAttachment(Body);View->bUsePawnControlRotation=true;View->FieldOfView=105;
+ EyeCamera=CreateDefaultSubobject<UCameraComponent>(TEXT("Eye"));
+ EyeCamera->SetupAttachment(Body);EyeCamera->bUsePawnControlRotation=true;EyeCamera->FieldOfView=105;
+ Insect=CreateDefaultSubobject<USceneComponent>(TEXT("Insect"));
+ Insect->SetupAttachment(Body);
+ LeftWing=CreateDefaultSubobject<USceneComponent>(TEXT("LeftWing"));
+ RightWing=CreateDefaultSubobject<USceneComponent>(TEXT("RightWing"));
+ LeftWing->SetupAttachment(Insect); RightWing->SetupAttachment(Insect);
+ LeftWing->SetRelativeLocation(FVector(0,0,2)); RightWing->SetRelativeLocation(FVector(0,0,2));
 }
-void AMosquitoPawn::BeginPlay(){Super::BeginPlay();Respawn();}
+void AMosquitoPawn::BeginPlay(){Super::BeginPlay();BuildInsect();Respawn();}
 void AMosquitoPawn::Respawn(){
  SetActorLocation(FVector(-2000,0,510));
  if(Controller)Controller->SetControlRotation(FRotator(6,0,0));
@@ -103,6 +109,7 @@ void AMosquitoPawn::Tick(float Dt){
   VelocityMM=Look.Vector()*7000.;Dash=.55f;Energy-=.03f;
  }
  for(float Left=FMath::Min(Dt,.1f);Left>0;Left-=.005f)Simulate(FMath::Min(.005f,Left),PC);
+ UpdateShoulder(Dt,PC);
 }
 
 void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
@@ -172,6 +179,7 @@ void AFlightHUD::DrawHUD(){
  DrawRect(FLinearColor::Black,X-100,20,200,6);
  DrawRect(FLinearColor::Red,X-100,20,200*M->Health,6);
  DrawRect(FLinearColor::Yellow,X-100,31,200*M->Energy,4);
- for(int i=-8;i<=8;i++)DrawLine(X+i,H,X,H*(M->Feeding?.54f:.75f),FLinearColor::Black,1.6f);
+ if(!M->ThirdPerson)for(int i=-8;i<=8;i++)DrawLine(X+i,H,X,H*(M->Feeding?.54f:.75f),FLinearColor::Black,1.6f);
  if(M->Full)DrawText(TEXT("Dodge and return to water"),FLinearColor::White,X-76,46);
 }
+

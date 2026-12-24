@@ -10,7 +10,7 @@ set "PROJECT=%~dp0MosquitoMan.uproject"
 set "OUT=%~dp0Saved\FirstBlood"
 if not exist "%OUT%\Temp" mkdir "%OUT%\Temp"
 if not exist "%OUT%\Temp" goto failed
-for %%G in ("%DOTNET%" "%UBT%" "%EDITOR%" "%PROJECT%" "%~dp0Content\Yard\yard.csv") do if not exist "%%~G" (
+for %%G in ("%DOTNET%" "%UBT%" "%EDITOR%" "%PROJECT%" "%~dp0Content\Yard\yard.csv" "%~dp0Content\Yard\insect.csv") do if not exist "%%~G" (
  echo Missing required file %%~G
  goto failed
 )
@@ -76,4 +76,5 @@ if /i "%~1"=="build" exit /b 1
 if /i "%~1"=="check" exit /b 1
 pause
 exit /b 1
+
 
