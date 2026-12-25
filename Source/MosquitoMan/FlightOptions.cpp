@@ -92,6 +92,7 @@ void FFlightOptions::Adjust(AMosquitoPawn& P,int32 D){
  case 3:Bank=FMath::Clamp(Bank+D,0,10);break;
  case 4:Clean=!Clean;break;
  case 5:P.ApplyAngle(FMath::Clamp(P.FieldAngle+D,75,130),false);break;
+ case 6:P.SetDifficulty((P.Difficulty+D+5)%5);break;
  case 10:Mouse=FMath::Clamp(Mouse+D,1,40);break;
  case 11:StickSpeed=FMath::Clamp(StickSpeed+10*D,50,300);break;
  case 12:Invert=!Invert;break;
@@ -113,6 +114,7 @@ FString FFlightOptions::Value(const AMosquitoPawn& P,int32 I)const{
  case 0:return Hardware?FString(Machines[Hardware]):FString(TEXT("Auto / "))+Machines[Detected];
  case 1:return Looks[Preset];case 2:return Powers[Power];case 3:return FString::Printf(TEXT("%d deg"),Bank);
  case 4:return YesNo(Clean);case 5:return FString::Printf(TEXT("%d deg"),P.FieldAngle);
+ case 6:return P.DifficultyName();
  case 10:return FString::FromInt(Mouse);case 11:return FString::Printf(TEXT("%d deg/s"),StickSpeed);
  case 12:return YesNo(Invert);case 13:return YesNo(P.AutoSlow);case 14:return YesNo(!P.MuteBuzz);
  case 16:return YesNo(P.HeatVision);

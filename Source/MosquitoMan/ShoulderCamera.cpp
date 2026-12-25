@@ -41,6 +41,7 @@ void AMosquitoPawn::BuildInsect()
    }
   }
   auto Read=[&Cells](int32 Start){return FVector(FCString::Atod(*Cells[Start]),FCString::Atod(*Cells[Start+1]),FCString::Atod(*Cells[Start+2]));};
+  PortraitParts.Add(FPortraitPart{Group,Cells[1],Read(2),Read(5),Read(8).Rotation().Quaternion()});
   Mesh->AddInstance(FTransform(Read(8).Rotation(),Read(2),Read(5)*.02));
  }
  Insect->SetVisibility(false,true);
@@ -74,16 +75,19 @@ void AMosquitoPawn::AnimateStride(const FQuat& Frame){
  }
 }
 
-void AMosquitoPawn::UpdateCoat(){
+int32 AMosquitoPawn::CoatKey(const TArray<int32>& List,int32 Boost)const{
  int Scores[4]={};
- for(int I=0;I<4;I++)Scores[Lineage::Core[I]]+=Traits[I]*2;
- for(int G:Genes)Scores[Lineage::Family[G]]+=3;
+ for(int I=0;I<4;I++)Scores[Lineage::Core[I]]+=(Traits[I]+(Boost==I?1:0))*2;
+ for(int G:List)Scores[Lineage::Family[G]]+=3;
  int Main=0;
- for(int G:Genes)if(Scores[Lineage::Family[G]]>=Scores[Main])Main=Lineage::Family[G];
+ for(int G:List)if(Scores[Lineage::Family[G]]>=Scores[Main])Main=Lineage::Family[G];
  for(int I=0;I<4;I++)if(Scores[I]>Scores[Main])Main=I;
  int Accent=(Main+1+Generation%3)%4;
  for(int I=0;I<4;I++)if(I!=Main&&Scores[I]>Scores[Accent])Accent=I;
- const int Key=Main+4*Accent+16*(Generation%2);
+ return Main+4*Accent+16*(Generation%2);
+}
+void AMosquitoPawn::UpdateCoat(){
+ const int Key=CoatKey(Genes),Main=Key%4,Accent=(Key/4)%4;
  if(Key==ShellKey)return;
  ShellKey=Key;
  const auto A=Lineage::Pigment(Main),B=Lineage::Pigment(Accent);

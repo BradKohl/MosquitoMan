@@ -7,9 +7,13 @@ partial class Flight {
   Flight game;
   static Color mint=Color.FromArgb(111,242,201),gold=Color.FromArgb(255,207,109),paper=Color.FromArgb(237,245,236),muted=Color.FromArgb(159,187,191);
   public Inheritance(Flight f){
-   game=f;DoubleBuffered=true;Size=new Size(730,424);Visible=false;
+   game=f;DoubleBuffered=true;Size=new Size(1030,424);Visible=false;
+   MouseMove+=(o,e)=>{
+    if(game.draft==4||e.X*1030/Width>=730)return;
+    int y=e.Y*424/Height;if(y>=100&&y<364)game.mutation=(y-100)/66;
+   };
    MouseDown+=(o,e)=>{
-    if(!game.choosing)return;
+    if(!game.choosing||e.X*1030/Width>=730)return;
     if(game.draft==4){game.CancelSwap();return;}
     int y=e.Y*424/Height;if(y>=100&&y<364)game.Choose((y-100)/66);
    };
@@ -20,13 +24,29 @@ partial class Flight {
   }
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;var f=game;
-   g.ScaleTransform(Width/730f,Height/424f);
-   using(var b=new LinearGradientBrush(new Rectangle(0,0,730,424),Color.FromArgb(14,41,45),Color.FromArgb(9,20,31),40f))g.FillRectangle(b,0,0,730,424);
-   using(var shine=new LinearGradientBrush(new Rectangle(0,0,730,5),mint,gold,0f)){
+   g.ScaleTransform(Width/1030f,Height/424f);
+   using(var b=new LinearGradientBrush(new Rectangle(0,0,1030,424),Color.FromArgb(14,41,45),Color.FromArgb(9,20,31),40f))g.FillRectangle(b,0,0,1030,424);
+   using(var shine=new LinearGradientBrush(new Rectangle(0,0,1030,5),mint,gold,0f)){
     shine.InterpolationColors=new ColorBlend{Colors=new[]{mint,Color.FromArgb(124,155,79),gold,Color.FromArgb(153,96,61),Color.FromArgb(190,127,255),Color.FromArgb(109,80,169),mint},Positions=new[]{0f,.16f,.33f,.5f,.66f,.83f,1f}};
-    g.FillRectangle(shine,0,0,730,5);
+    g.FillRectangle(shine,0,0,1030,5);
    }
    int d=f.draft;
+   double scale;bool broad;string titleHint;
+   int coat=f.Projection(out scale,out broad,out titleHint);
+   var primary=Color.FromArgb(255,Color.FromArgb(pigments[coat%4]));
+   var secondary=Color.FromArgb(255,Color.FromArgb(pigments[(coat/4)%4]));
+   using(var shade=new SolidBrush(Color.FromArgb(10,24,30)))g.FillRectangle(shade,722,14,298,397);
+   if(f.portrait!=null)g.DrawImage(f.portrait,727,58,288,288);
+   using(var ring=new Pen(Color.FromArgb(82,primary),1)){
+    g.DrawEllipse(ring,739,70,264,264);g.DrawArc(ring,735,66,272,272,215,94);
+   }
+   TextAt(g,"HATCH PREVIEW",741,26,12,primary,true);
+   TextAt(g,(int)Math.Round(scale*100)+"% SIZE",928,26,12,paper,true);
+   TextAt(g,titleHint,741,343,18,paper,true);
+   string[] marks={"Chevrons","Scales","Eyespots","Stripes"};
+   TextAt(g,marks[coat%4]+(broad?"   /   Wide wings":""),741,373,14,primary);
+   using(var ink=new SolidBrush(primary))g.FillEllipse(ink,958,375,13,13);
+   using(var ink=new SolidBrush(secondary))g.FillEllipse(ink,978,375,13,13);
    TextAt(g,"MOSQUITO MAN    /    GENERATION  "+String.Format("{0:00}",f.generation),23,15,12,mint,true);
    TextAt(g,"SWARM  "+f.swarm+"     /     "+(int)Math.Round(f.BodyScale*100)+"% SIZE",522,15,12,gold,true);
    string title=f.founderBonus?"Migration reward   /   Choose your second trait":d==1?"Choose your founder":d==3?"Replace a trait with "+f.genes[f.replace]:d==4?"Hybrid journal":d==2?f.cause+"   /   "+f.brood+" sacs   /   Choose an adaptation":"Inherit a boost   /   "+f.picks+" left";

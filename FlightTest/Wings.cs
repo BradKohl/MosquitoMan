@@ -15,10 +15,10 @@ partial class Flight{
  IntPtr output;
  readonly IntPtr[] headers=new IntPtr[5];
  int headerSize=IntPtr.Size==8?48:32,slot;
- short[][] layers=new short[5][];
+ short[][] layers=new short[6][];
  short[] pcm=new short[960];
- double[] gains=new double[5];
- int[] readIndex=new int[5];
+ double[] gains=new double[6];
+ int[] readIndex=new int[6];
  double exposure,tension,pulse=1,rise;
  int hitFrame=12000,deathFrame=24000,hits;
  short[] panic=new short[72000];
@@ -27,7 +27,7 @@ partial class Flight{
   if(cue.Length!=144044)throw new InvalidDataException("Panic");
   Buffer.BlockCopy(cue,44,panic,0,144000);
   int k=0;
-  foreach(string name in new[]{"Glide","Dew","Watch","Dilate","Stars"}){
+  foreach(string name in new[]{"Glide","Dew","Watch","Dilate","Stars","Surge"}){
    byte[] bytes=File.ReadAllBytes(AudioPath(name));
    if(bytes.Length<=44||bytes.Length%4!=0||BitConverter.ToInt32(bytes,24)!=24000||bytes[22]!=2||bytes[34]!=16)throw new InvalidDataException(name);
    layers[k]=new short[(bytes.Length-44)/2];Buffer.BlockCopy(bytes,44,layers[k++],0,bytes.Length-44);
@@ -52,6 +52,27 @@ partial class Flight{
   foreach(IntPtr h in headers)if(h!=IntPtr.Zero){waveOutUnprepareHeader(output,h,headerSize);Marshal.FreeHGlobal(h);}
   waveOutClose(output);output=IntPtr.Zero;
  }
+ void MixTest(){
+  LoadScore();air=true;quietScore=silence=false;
+  int peak=0;
+  using(var w=new BinaryWriter(File.Create("SurgeMix.wav"))){
+   w.Write(File.ReadAllBytes(AudioPath("Surge")),0,44);
+   for(int j=0;j<600;j++){
+    surge=j<100?0:Math.Max(0,8-(j-100)*.02);
+    MixBlock();
+    if(j==104)Check(gains[5]>.2&&gains[5]<.8,"surge attack");
+    if(j==170)Check(gains[5]>.95,"surge plateau");
+    if(j==485)Check(gains[5]>.2&&gains[5]<.6,"surge release");
+    foreach(short sample in pcm){peak=Math.Max(peak,Math.Abs((int)sample));w.Write(sample);}
+   }
+  }
+  Check(peak>500&&peak<32767&&gains[5]<.01&&readIndex[5]==0,"clean surge mix and loop");
+  surge=8;for(int j=0;j<60;j++)MixBlock();
+  silence=true;MixBlock();Check(Array.TrueForAll(pcm,x=>x==0),"master mute during surge");
+  quietScore=true;silence=false;for(int j=0;j<40;j++)MixBlock();
+  Check(Array.TrueForAll(pcm,x=>x==0),"music mute during surge");
+  Console.WriteLine("Surge mix peak "+peak+" / 32767");
+ }
  void MixBlock(){
   int mode=slow>0?3:threat>0||alert>.12?2:!air?1:nightScore?4:0;
   double response=MusicOff?.001:mode==3?.00095:mode==2?.00022:.000059;
@@ -69,6 +90,12 @@ partial class Flight{
     l+=layers[k][readIndex[k]++]*gains[k];r+=layers[k][readIndex[k]++]*gains[k];
     if(readIndex[k]==layers[k].Length)readIndex[k]=0;
    }
+    double surgeTarget=MusicOff?0:Math.Min(1,surge/1.45);
+    gains[5]+=(surgeTarget-gains[5])*(MusicOff?.001:surgeTarget>gains[5]?.00026:.00013);
+    double duckMix=1-.52*gains[5];
+    l=l*duckMix+layers[5][readIndex[5]++]*gains[5]*.72;
+    r=r*duckMix+layers[5][readIndex[5]++]*gains[5]*.72;
+    if(readIndex[5]==layers[5].Length)readIndex[5]=0;
     double add=0;
     if(hitFrame<12000){
      add+=panic[2*hitFrame++]*tension*(hits%3==0?.55:.42);

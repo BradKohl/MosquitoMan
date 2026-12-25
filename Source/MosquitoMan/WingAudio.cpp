@@ -31,6 +31,13 @@ void AMosquitoPawn::MixScore(){
     L+=Pair[0]*Gains[K];R+=Pair[1]*Gains[K];
     CursorPCM[K]+=4;if(CursorPCM[K]>=Layers[K].Num()-44)CursorPCM[K]=0;
    }
+    // Keep the double-time stem running on the same sample clock even at zero gain.
+    const float TargetMix=Silent?0.f:FMath::Min(1.f,Surge/1.45f);
+    Gains[5]+=(TargetMix-Gains[5])*(Silent?.001f:TargetMix>Gains[5]?.00026f:.00013f);
+    const float Bed=1-.52f*Gains[5];
+    const int16* Synth=reinterpret_cast<const int16*>(Layers[5].GetData()+44+CursorPCM[5]);
+    L=L*Bed+Synth[0]*Gains[5]*.72f;R=R*Bed+Synth[1]*Gains[5]*.72f;
+    CursorPCM[5]+=4;if(CursorPCM[5]>=Layers[5].Num()-44)CursorPCM[5]=0;
     double add=0;
     if(Cue&&HitFrame<12000){
      add+=Cue[2*HitFrame++]*Tension*(Hits%3==0?.55:.42);
@@ -64,7 +71,7 @@ void AMosquitoPawn::WingAudioTick(){
   }
   int32 K=0;
   bool Ready=true;
-  for(const TCHAR* File:{TEXT("Glide"),TEXT("Dew"),TEXT("Watch"),TEXT("Dilate"),TEXT("Stars")}){
+  for(const TCHAR* File:{TEXT("Glide"),TEXT("Dew"),TEXT("Watch"),TEXT("Dilate"),TEXT("Stars"),TEXT("Surge")}){
    auto& Data=Layers[K++];
    Ready &= FFileHelper::LoadFileToArray(Data,*(FPaths::ProjectContentDir()/TEXT("Yard")/(FString(File)+TEXT(".wav")))) && Data.Num()>44 && Data.Num()%4==0;
   }

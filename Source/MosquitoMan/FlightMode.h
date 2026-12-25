@@ -6,6 +6,7 @@
 #include "FlightOptions.h"
 #include "FlightMode.generated.h"
 
+struct FPortraitPart { int32 Group; FString Hex; FVector Center,Radii; FQuat Axis; };
 struct FWindPose {
  double Startled=-10; bool Rig=false; FTransform Animated=FTransform::Identity;
  FVector Pivot=FVector::ZeroVector;
@@ -35,6 +36,14 @@ public:
  float Energy=1, Health=1;
  int32 Flow=1,BittenTrack=-1;
  int32 PierceRate(const FHitResult& Bite)const;
+ TArray<FPortraitPart> PortraitParts;
+ int32 CoatKey(const TArray<int32>& List,int32 Boost=-1)const;
+ int32 Difficulty=0;
+ float Surge=0;
+ bool VeinUsed=false;
+ float DashCost()const{return .03f*(1+.25f*Difficulty);}
+ void SetDifficulty(int32 Level);
+ const TCHAR* DifficultyName()const;
  bool Feeding=false, Full=false;
  bool NearFood=false, OnFood=false, CanPierce=false;
  int32 MealsLearned=0;
@@ -129,9 +138,9 @@ public:
  UPROPERTY() TObjectPtr<class UTexture2D> SwatPalm;
  UPROPERTY() TObjectPtr<class USoundWaveProcedural> ScoreWave;
  UPROPERTY() TObjectPtr<class UAudioComponent> ScoreVoice;
- TArray<uint8> Layers[5];
- int32 CursorPCM[5]={};
- float Gains[5]={};
+ TArray<uint8> Layers[6];
+ int32 CursorPCM[6]={};
+ float Gains[6]={};
  void MixScore();
  bool MusicChecked=false,MuteBuzz=false;
  FString CurrentBuzz;
@@ -181,6 +190,8 @@ class AFlightHUD : public AHUD {
 public:
  virtual void DrawHUD() override;
  UPROPERTY() TObjectPtr<class UTexture2D> MistSprite;
+ void DrawSurge(AMosquitoPawn* M);
+ void DrawPreview(AMosquitoPawn* M);
  void DrawRipple(AMosquitoPawn* M);
  void DrawMeters(AMosquitoPawn* M,float X);
  void DrawHeat(AMosquitoPawn* Pilot);

@@ -1,6 +1,22 @@
-# Mosquito Man 0.16 / High Alert - Afterglow
+# Mosquito Man 0.17 / High Alert - Overdrive
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Overdrive
+
+Use Left and Right or the D-pad to preview a trait, then press Enter or A to accept. In the standalone game you can also hover and click. Number keys still commit immediately. When the genome is full, highlight the slot to replace to see the resulting coat, size and wings.
+
+Find a vein with V, land, aim down and pierce it. The first vein puncture per meal gives eight seconds of Overdrive. Speed reaches 2.5x and returns to normal over the last two seconds. Hold Ctrl or LT for precision flight. A red electrical border pulses more slowly as the boost expires. The original 160 BPM synth part follows the flight score at double time, reducing its level by up to 52% while leaving alerts audible. M controls both music layers. Test.cmd also writes a 12-second SurgeMix.wav example.
+
+Click Difficulty in Settings (Picture in Unreal) or use the D-pad. Saved/Difficulty.txt remembers your setting. Boost cost multiplies normal flight drain when moving at boost speed. Recovery applies to surface stamina and feeding. Each step also increases dash cost by 25% of baseline and impact damage by 15% of baseline.
+
+| Difficulty | Passive health and flight drain | Extra boost factor | Recovery rate |
+| --- | ---: | ---: | ---: |
+| Explore | 1x | 1x | 100% |
+| Scout | 1.5x | 1.3x | 88% |
+| Hunter | 2.25x | 1.7x | 75% |
+| Survivor | 3.5x | 2.2x | 60% |
+| Nightmare | 5x | 3x | 45% |
 
 ## Afterglow
 
@@ -137,7 +153,7 @@ Press C for a practice view over the nearest picnic. Fly toward the red blanket,
 * Auto Skeeter-Time starts enabled. Switch it off in settings. An imminent swat, predicted hard collision or nearby predator or web can slow simulation to 16% speed for up to 2.5 seconds depending on stamina, followed by a cooldown. Look input stays live. Proximity checks can trigger early and cannot guarantee a save.
 * Hold Space to land on exposed skin or fur. Stop moving and aim down within about 26 degrees of the surface beneath your feet. The mint indicator means you can click once to pierce. You can release the mouse button. Click again, move, look away or jump to detach. The progress bar tracks the portion of the meal consumed across bites. The coaching text retires after three complete meals in a session. Watch the amber awareness bar for a possible swat. Escape at least 26 cm from the attack point. Return to finish the meal.
 * Look down to see each golden egg sac. The newest one sets your spawn.
-* B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Five synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js. Run node Content/Yard/generate.js and node Content/Yard/shore.js to rebuild world data.
+* B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Six synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time, surging and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js and node Content/Yard/surge.js. Run node Content/Yard/generate.js and node Content/Yard/shore.js to rebuild world data.
 
 Base health lasts 30 minutes without feeding. A full stamina bar lasts 7 minutes 30 seconds in flight. Recovery rates and collision damage are unchanged. Timings use simulation time.
 

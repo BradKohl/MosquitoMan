@@ -43,11 +43,12 @@ partial class Flight {
  static readonly int[] pigments={0x76e9aa,0xe6ab68,0xc593ff,0x61ddee};
  static readonly string[] lineageNames={"MOBILITY","RESILIENCE","STEALTH","SENSES"};
  int shellKey=-1;
- int Coat(){
+ int Coat(){return Coat(build,traits);}
+ int Coat(System.Collections.Generic.List<int> genesToShow,int[] stats){
   int[] score=new int[4];
-  for(int i=0;i<4;i++)score[coreFamily[i]]+=traits[i]*2;
-  foreach(int gene in build)score[family[gene]]+=3;
-  int main=0;foreach(int gene in build)if(score[family[gene]]>=score[main])main=family[gene];
+  for(int i=0;i<4;i++)score[coreFamily[i]]+=stats[i]*2;
+  foreach(int gene in genesToShow)score[family[gene]]+=3;
+  int main=0;foreach(int gene in genesToShow)if(score[family[gene]]>=score[main])main=family[gene];
   for(int i=0;i<4;i++)if(score[i]>score[main])main=i;
   int accent=(main+1+generation%3)%4;
   for(int i=0;i<4;i++)if(i!=main&&score[i]>score[accent])accent=i;
@@ -61,8 +62,8 @@ partial class Flight {
   if(c==0xfff1ba||c==0xba6941)return (c==0xfff1ba)==(shellKey<16)?baseColor:accent;
   return c;
  }
- void CompileInsect(){
-  shellKey=Coat();
+ void CompileInsect(int key=-1){
+  shellKey=key<0?Coat():key;
   string[] rows=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","insect.csv"));
   for(int group=-1;group<=2;group++){
    glNewList(3+group,4864);
