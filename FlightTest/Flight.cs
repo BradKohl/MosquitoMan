@@ -465,7 +465,7 @@ void Draw(){
   }
  }
  Atmosphere(s,u);glEnd();
- glEnable(2929);glEnable(2912);glFogfv(2918,pos.y< -85&&pos.y> -225?new float[]{.74f,.85f,.94f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,(float)(.018-.012*Math.Max(0,Math.Min(1,(-pos.y-22)/70))+.031*sky.strength));glCallList(palette+1);DrawCells(eye,a,s,u,w,h);Shore();DrawMotion();DrawRelics();DrawMacro(eye);FocusMacro(w,h);
+ glEnable(2929);glEnable(2912);glFogfv(2918,pos.y< -85&&pos.y> -225?new float[]{.74f,.85f,.94f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,(float)(.018-.012*Math.Max(0,Math.Min(1,(-pos.y-22)/70))+.031*sky.front));glCallList(palette+1);DrawCells(eye,a,s,u,w,h);Shore();DrawMotion();DrawRelics();DrawMacro(eye);FocusMacro(w,h);
  
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);

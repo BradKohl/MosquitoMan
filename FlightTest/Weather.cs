@@ -13,7 +13,10 @@ partial class Flight {
   foreach(var b in yard)if(b.grid==null&&b.kind!="water"&&b.kind!="flow"&&b.kind!="grain"&&b.kind!="trim"&&b.kind!="detail"&&b.kind!="web"&&b.kind!="bird"&&b.kind!="host"&&b.kind!="pet"&&b.bounds.x+b.bounds.y>.22)shelters.Add(b);
  }
  bool UnderCover(V point){
-  foreach(var b in shelters){
+  return Blocked(point,shelters);
+ }
+ bool Blocked(V point,List<Body> candidates){
+  foreach(var b in candidates){
    if(Math.Abs(point.x-b.p.x)>b.bounds.x||Math.Abs(point.y-b.p.y)>b.bounds.y||b.p.z+b.bounds.z<point.z+.018||b.p.z-b.bounds.z>point.z+12)continue;
    if(Entry(b,point+Z*.018,Z*12)<1)return true;
   }
@@ -53,7 +56,7 @@ partial class Flight {
   double storm=sky.region==0?windSound*1270+Grain*noise*2400:
    sky.region==1?bass*6400+windSound*1320+Math.Sin(NatureTime*1330+22*Math.Sin(NatureTime*1.4))*103:
    windSound*2230+noise*Grain*3520;
-  return open*(breeze+wild*(1-sky.front))+storm*gust*(sky.strength+.09*sky.front)+bass*sky.rumble*25400;
+  return open*(breeze+wild*(1-sky.front))+storm*gust*(sky.front*(sky.sheltered?.36:1.09))+bass*sky.rumble*25400;
  }
  void Celestial(V side,V above){
   double sign=sky.altitude<0?-1:1;
@@ -77,25 +80,64 @@ partial class Flight {
    ColorOf(0xddefff,1,alpha);Tri(moon,moon+side*(7*Math.Cos(i*Pi/24))+above*(7*Math.Sin(i*Pi/24)),moon+side*(7*Math.Cos((i+1)*Pi/24))+above*(7*Math.Sin((i+1)*Pi/24)));
   }
  }
+ // One-metre buckets keep particle cover checks local, including at a doorway.
+ const int WeatherWidth=28;
+ readonly List<Body>[] coverCells=new List<Body>[WeatherWidth*WeatherWidth];
+ int coverX,coverY;
+ void PrepareCover(V center){
+  int x=(int)Math.Floor(center.x)-14,y=(int)Math.Floor(center.y)-14;
+  if(coverCells[0]!=null&&x==coverX&&y==coverY)return;
+  coverX=x;coverY=y;
+  for(int i=0;i<coverCells.Length;i++){
+   if(coverCells[i]==null)coverCells[i]=new List<Body>();else coverCells[i].Clear();
+  }
+  foreach(var b in shelters){
+   int left=Math.Max(0,(int)Math.Floor(b.p.x-b.bounds.x)-x),right=Math.Min(WeatherWidth-1,(int)Math.Floor(b.p.x+b.bounds.x)-x);
+   if(left>right)continue;
+   int bottom=Math.Max(0,(int)Math.Floor(b.p.y-b.bounds.y)-y),top=Math.Min(WeatherWidth-1,(int)Math.Floor(b.p.y+b.bounds.y)-y);
+   for(int j=bottom;j<=top;j++)for(int k=left;k<=right;k++)coverCells[j*WeatherWidth+k].Add(b);
+  }
+ }
+ bool Dry(V p){
+  int x=(int)Math.Floor(p.x)-coverX,y=(int)Math.Floor(p.y)-coverY;
+  return x>=0&&y>=0&&x<WeatherWidth&&y<WeatherWidth&&Blocked(p,coverCells[y*WeatherWidth+x]);
+ }
  static double WrapSky(double x){return x-8*Math.Floor(x/8+.5);}
  void Precipitation(V side,V above){
-  if(sky.strength<=.005)return;
+  if(sky.front<=.005)return;
+  PrepareCover(pos);
   bool rain=sky.region==0,snow=sky.region==1;
   V fallSpeed=new V(rain?1.9:snow?2.3:4.4,1,rain?-10:snow?-1.3:-.37);
   double t=flightClock;
   V drift=fallSpeed*t+new V(Math.Sin(.71*t)*1.2,Math.Cos(t*.9),0);
-  for(int i=0;i<1900*sky.strength;i++){
-   V q=new V(WrapSky(i*17.719+drift.x-pos.x),WrapSky(i*23.4073+drift.y-pos.y),WrapSky(i*61.113+drift.z-pos.z));
-   if(q.Dot(Aim)<.11)continue;
-   V p=pos+q;double a=sky.strength*Math.Min(1,q.Len*.85);
+  V view=Aim;
+  int near=(int)(1900*sky.front);
+  for(int i=0;i<near+(int)(2600*sky.front);i++){
+   bool far=i>=near;
+   double span=far?3:1;
+   int j=far?i-near+2000:i;
+   V q=new V(WrapSky((j*17.719+drift.x-pos.x)/span),WrapSky((j*23.4073+drift.y-pos.y)/span),WrapSky(j*61.113+drift.z-pos.z));
+   q.x*=span;q.y*=span;
+   if(q.Dot(view)<.11)continue;
+   double dist=Math.Max(Math.Abs(q.x),Math.Abs(q.y));
+   double fade=far?Math.Min(1,Math.Min(dist-3,12-dist)):Math.Min(1,4-dist);
+   if(fade<=0)continue;
+   V p=pos+q;
+   if(snow)p+=side*(.064*Math.Sin(t*3+i));
+   V end=p+fallSpeed*(rain?.018:.013);
+   if(Dry(p)||(!snow&&Dry(end)))continue;
+   double a=sky.front*fade*Math.Min(1,q.Len*.85);
    if(rain){
-    ColorOf(0xc8edff,1,.56*a);Tri(p-side*.002,p+side*.002,p+fallSpeed*.018);
+    // Keep distant rain legible through small openings.
+    V width=side*Math.Max(.002,.00165*q.Len);
+    ColorOf(0xc8edff,1,.68*a);Tri(p-width,p+width,end+width*.45);
+    Tri(p-width,end+width*.45,end-width*.45);
    }else if(snow){
-    p+=side*(.064*Math.Sin(t*3+i));ColorOf(0xf4ffff,1,.92*a);
+    ColorOf(0xf4ffff,1,.92*a);
     Tri(p-side*.011,p+above*.016,p+side*.011);Tri(p-side*.011,p-above*.012,p+side*.011);
    }else{
-    ColorOf(0xffcb73,1,.65*a);Tri(p-above*.003,p+above*.003,p+fallSpeed*.013);
-    if(i%11==0)Glow(p,side,above,.54,0xf6af54,.18*a);
+    ColorOf(0xffcb73,1,.65*a);Tri(p-above*.009,p+above*.009,end);
+    if(i%5==0)Glow(p,side,above,.93,0xf6af54,.26*a);
    }
   }
  }
@@ -140,6 +182,16 @@ partial class Flight {
   }
   Check(UnderCover(new V(13,0,1))&&!UnderCover(new V(24,-302,3)),"cabin vs open sky");
   Check(UnderCover(new V(6,-150,30))&&UnderCover(new V(36,-302,3)),"biome overhangs");
+  foreach(V center in new[]{new V(13,0,1),new V(6,-150,30),new V(36,-302,3)}){
+   PrepareCover(center);Check(Dry(center),"dry interior");
+   int outside=0;
+   for(int j=-10;j<=10;j+=2)for(int k=-10;k<=10;k+=2){
+    V spot=center+new V(j,k,0);
+    Check(Dry(spot)==UnderCover(spot),"particle roof lookup");
+    if(!Dry(spot))outside++;
+   }
+   Check(outside>0,"visible exterior weather");
+  }
   Console.WriteLine("Day/night, weather regions, wind and shelter passed");
  }
  void RecessTest(){
@@ -182,6 +234,8 @@ partial class Flight {
   quietScore=true;silence=false;LoadScore();
   sky.Update(96,620,0,0,false);MixBlock(true);
   Check(Array.Exists(pcm,x=>Math.Abs((int)x)>110),"rain independent of score");
+  sky.Update(96,620,0,0,true);MixBlock(true);
+  Check(Array.Exists(pcm,x=>Math.Abs((int)x)>40),"muffled storm under cover");
   silence=true;MixBlock(true);Check(Array.TrueForAll(pcm,x=>x==0),"ambient mute");
   for(int h=400;h<=2160;h+=40)Check(PromptTop(h)>h*.82&&PromptTop(h)+53<h,"lower prompt safe area");
   Console.WriteLine("Recess, rain, nocturnal senses, school shelter, offshore routes, audio and HUD passed");
@@ -211,5 +265,11 @@ partial class Flight {
   flightClock=101.61;sky.Update(flightClock,1000,0,0,false);shot("Thunder");
   flightClock=96;divideStop=0;VisitDivide();sky.Update(flightClock,620,pos.x,pos.y,false);shot("Snow");
   divideStop=3;VisitDivide();sky.Update(flightClock,620,pos.x,pos.y,false);shot("Dust");
+  for(int i=0;i<3;i++){
+   pos=new[]{new V(13,0,1),new V(6,-150,30),new V(36,-302,3)}[i];
+   heading=new V(-1,0,0);pitch=-.05;
+   WeatherTick();Check(roof&&sky.front>.8&&sky.strength==0,"shelter photo");
+   shot("Shelter"+i);
+  }
  }
 }

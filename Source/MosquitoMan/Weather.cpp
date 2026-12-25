@@ -1,4 +1,5 @@
 #include "FlightMode.h"
+#include "DrawDebugHelpers.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -30,6 +31,24 @@ void AMosquitoPawn::WeatherTick(){
    Note+=Covered?TEXT(" / Sheltered"):TEXT(" / Seek cover");NoteTime=3;
   }
  }else if(Weather.front>.2&&Covered&&!WasCovered&&NoteTime<=0){Note=TEXT("Sheltered");NoteTime=1.3f;}
+ // Use depth-tested world streaks under cover. HUD rain would paint over walls.
+ if(Covered&&Weather.front>.005){
+  const bool Rain=Weather.region==0,Snow=Weather.region==1;
+  const FVector Speed=Rain?FVector(1900,1000,-10000):Snow?FVector(2300,1000,-1300):FVector(4400,1000,-370);
+  const FVector Drift=Speed*FlightClock;
+  const FVector View=GetControlRotation().Vector();
+  const FColor Tint=Rain?FColor(163,205,244):Snow?FColor(235,250,255):FColor(255,192,93);
+  FCollisionQueryParams Query(SCENE_QUERY_STAT(ExteriorStorm),false,this);
+  auto Wrap=[](double Value,double Span){return Value-Span*FMath::FloorToDouble(Value/Span+.5);};
+  for(int32 I=0;I<900*Weather.front;++I){
+   const FVector Offset(Wrap(I*17719.+Drift.X-Here.X,24000.),Wrap(I*23407.3+Drift.Y-Here.Y,24000.),Wrap(I*61113.+Drift.Z-Here.Z,8000.));
+   if(Offset.Dot(View)<.3*Offset.Size())continue;
+   const FVector P=Here+Offset;
+   const FVector End=P+Speed*(Rain?.022:Snow?.012:.03);
+   if(GetWorld()->LineTraceTestByChannel(End,End+FVector(0,0,12000),ECC_Visibility,Query))continue;
+   DrawDebugLine(GetWorld(),P,End,Tint,false,-1.f,0,Snow?22.f:6.f);
+  }
+ }
  if(FlightClock<LightRefresh&&Weather.flash<.01)return;
  LightRefresh=FlightClock+.12;
  const float Day=Weather.daylight,Storm=Weather.front;
@@ -68,7 +87,7 @@ double AMosquitoPawn::WeatherAudio(){
   double storm=Weather.region==0?WindSound*1270+Grain*Noise*2400:
    Weather.region==1?WeatherBass*6400+WindSound*1320+FMath::Sin(NatureTime*1330+22*FMath::Sin(NatureTime*1.4))*103:
    WindSound*2230+Noise*Grain*3520;
-  return open*(breeze+wild*(1-Weather.front))+storm*gust*(Weather.strength+.09*Weather.front)+WeatherBass*Weather.rumble*25400;
+  return open*(breeze+wild*(1-Weather.front))+storm*gust*(Weather.front*(Weather.sheltered?.36:1.09))+WeatherBass*Weather.rumble*25400;
 }
 void AFlightHUD::StormView(AMosquitoPawn* Pilot){
  const auto& Sky=Pilot->Weather;

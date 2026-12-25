@@ -1,6 +1,8 @@
-# Mosquito Man 0.25.1 / Macro Grove
+# Mosquito Man 0.25.2 / Macro Grove
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+Storms remain visible outside while you shelter. Listen for muffled rain, wind and blowing sand. Cover still protects your flight and body temperature.
 
 ## Macro Vision demonstration
 
