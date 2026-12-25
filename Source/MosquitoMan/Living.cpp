@@ -116,7 +116,6 @@ void AMosquitoPawn::AnimateForest(){
  }
  // Keep bounded simulation-time history for subjects outside the view too.
  for(auto& C:Subjects){
-  if(C.Away)continue;
   double Dt=C.Trail.Num()?FlightClock-C.Trail[C.Head].Time:0.;
   if(C.Trail.Num()&&Dt>=0&&Dt<.06249)continue;
   if(Dt<0||Dt>.35)C.Trail.Reset();

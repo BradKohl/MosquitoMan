@@ -95,7 +95,7 @@ void AMosquitoPawn::Detect(float Dt){
   double Rate=(.58+.54*FMath::Min(1.,VelocityMM.Size()/2000.)+(Flying?.19:0.))*(1-.65*Distance/SightRange)/(1+.24*Traits[3]);
   double Heard=0;
   for(int Sign:{-1,1}){
-   const FVector Ear=Head.TransformPosition(FVector(0,(C.Track>=620?109:153)*Sign,0));
+   const FVector Ear=Head.TransformPosition(FVector(0,(C.Track>=620&&C.Track<740?109:153)*Sign,0));
    const FVector Out=Head.TransformVectorNoScale(FVector(.18,Sign,-.12)).GetSafeNormal();
    const FVector Delta=Here-Ear;
    if(Delta.Size()<EarRange&&Delta.GetSafeNormal().Dot(Out)>FMath::Cos(.9)){
@@ -186,7 +186,7 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   DrawTexture(MistSprite,Screen.X-R,Screen.Y-R,2*R,2*R,0,0,1,1,Color,BLEND_Additive);
  };
  for(const auto& C:Pilot->Subjects){
-  if(C.Away||C.Kind=="damselfly")continue;
+  if(C.Kind=="damselfly")continue;
 
 
   const FWindPose* Track=C.Track&&Pilot->Motion.IsValidIndex(C.Track)?&Pilot->Motion[C.Track]:nullptr;

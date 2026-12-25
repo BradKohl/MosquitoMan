@@ -230,13 +230,33 @@ protected override bool IsInputKey(Keys keyData){
  if(!menu&&(key==Keys.Up||key==Keys.Down||key==Keys.Left||key==Keys.Right))return true;
  return base.IsInputKey(keyData);
 }
-double TravelAxis(MouseButtons buttons){
- bool ahead=(buttons&MouseButtons.XButton1)!=0||K(Keys.W)||K(Keys.Up);
- bool back=(buttons&MouseButtons.XButton2)!=0||K(Keys.S)||K(Keys.Down);
+int cruiseInput;
+bool wheelJump;
+void MouseJump(bool down){
+ if(down){
+  if(menu||choosing||wheelJump)return;
+  wheelJump=true;padUsed=false;if(!space)Jump();
+ }else if(wheelJump){
+  wheelJump=false;if(!heldA&&!keys.Contains(Keys.Space))ReleaseJump();
+ }
+}
+void ThumbMove(MouseButtons button){
+ if(menu||choosing)return;
+ int dir=button==MouseButtons.XButton2?1:button==MouseButtons.XButton1?-1:0;
+ if(dir==0)return;
+ padUsed=false;
+ cruiseInput=cruiseInput*dir<0?0:cruiseInput==dir?dir*2:dir;
+ ShowNote(cruiseInput==0?"Cruise off":(dir>0?"Forward":"Reverse")+(Math.Abs(cruiseInput)==2?" boost":" cruise"),1);
+}
+double TravelAxis(){
+ bool ahead=K(Keys.W)||K(Keys.Up),back=K(Keys.S)||K(Keys.Down);
+ if(ahead||back||Math.Abs(forward)>.15)cruiseInput=0;
+ if(cruiseInput!=0)return Math.Sign(cruiseInput);
  return (ahead?1:forward)-(back?1:0);
 }
 bool K(Keys k){return keys.Contains(k)||ControllerKey(k);}
 void Reset(){
+ wheelJump=false;cruiseInput=0;
  mood=0;tracked=false;counter="";foreach(var person in campers)person.hunt=new Pursuit();
  bodyF=75;thermal=trend=extreme=0;
  riding=null;tap=nearPond=onPond=false;feedback=0;feet=null;clicked=nearFood=canPierce=false;
@@ -268,16 +288,14 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  if(energy<=0&&air){air=false;fall=true;}
  bool ground=!air&&!fall;
  V side=up.Cross(heading);
- MouseButtons buttons=Visible&&!menu&&ContainsFocus?Control.MouseButtons:MouseButtons.None;
- if((buttons&(MouseButtons.XButton1|MouseButtons.XButton2))!=0)padUsed=false;
- V wish=((air?Aim:heading)*TravelAxis(buttons)+side*((K(Keys.D)||K(Keys.Right)?1:strafe)-(K(Keys.A)||K(Keys.Left)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
- bool run=K(Keys.ShiftKey);
+ V wish=((air?Aim:heading)*TravelAxis()+side*((K(Keys.D)||K(Keys.Right)?1:strafe)-(K(Keys.A)||K(Keys.Left)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
+ bool run=K(Keys.ShiftKey)||Math.Abs(cruiseInput)==2;
  double speed=air?(K(Keys.ControlKey)?.32:run?16:2):(run?1.2:.44);
  if(!K(Keys.ControlKey)&&wish.Len>.01)speed*=RushSpeed;
  if(wake>0)speed*=1.6;
  if(full&&Has(2))speed*=1.18;
  speed*=1+.12*traits[0];if(dodge>0)dodge-=dt;
- else if(ground&&zoom==0&&Aim.Dot(normal)<-.84)vel=wish*(.006*BodyScale);
+ else if(ground&&zoom==0&&Aim.Dot(normal)<-.84)vel=wish*(.0075*BodyScale);
  else if(fall)vel=vel+ (Z*(-8)+wish*3)*dt;
  else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*traits[2]));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
@@ -448,7 +466,7 @@ void Draw(){
  glFrustum(-f,f,-f*h/w,f*h/w,.003*BodyScale,500);
  glMatrixMode(5888);
  V a=Aim,s=up.Cross(heading),u=a.Cross(s);
- V horizontal=s;s=horizontal*Math.Cos(roll)+u*Math.Sin(roll);u=a.Cross(s);V offset=CameraOffset(),eye=pos+offset; bool third=offset.Len>.033*BodyScale; glLoadMatrixd(new double[]{s.x,u.x,-a.x,0,s.y,u.y,-a.y,0,s.z,u.z,-a.z,0,-s.Dot(eye),-u.Dot(eye),a.Dot(eye),1});
+ V horizontal=s;s=horizontal*Math.Cos(roll)+u*Math.Sin(roll);u=a.Cross(s);V offset=CameraOffset(),eye=pos+offset; bool third=offset.Len>.022*BodyScale; glLoadMatrixd(new double[]{s.x,u.x,-a.x,0,s.y,u.y,-a.y,0,s.z,u.z,-a.z,0,-s.Dot(eye),-u.Dot(eye),a.Dot(eye),1});
  glBegin(4);
  for(int i=0;i<72;i++){
  double t=i*Pi/36,b=t+Pi/36;
@@ -505,6 +523,7 @@ void SaveAngle(){
  catch(UnauthorizedAccessException){Text="Could not save FOV";}
 }
 void Toggle(){
+ wheelJump=false;cruiseInput=0;
  if(menu)SaveAngle();
  menu=!menu;settings.Visible=menu;keys.Clear();clicked=feeding=space=armed=false;lesson.Visible=false;
  if(menu)Cursor.Show();else{Cursor.Position=CenterScreenPoint;Cursor.Hide();ActiveControl=null;Focus();}
@@ -528,11 +547,19 @@ void LoadWorld(){
 }
 void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
 void Test(){
- Check(TravelAxis(MouseButtons.XButton1)==1&&TravelAxis(MouseButtons.XButton2)==-1,"thumb directions");
- Check(TravelAxis(MouseButtons.XButton1|MouseButtons.XButton2)==0&&TravelAxis(MouseButtons.None)==0,"thumb cancel and release");
- keys.Add(Keys.W);
- Check(TravelAxis(MouseButtons.XButton1)==1&&TravelAxis(MouseButtons.XButton2)==0&&TravelAxis(MouseButtons.None)==1,"keyboard overlap");
- keys.Remove(Keys.W);
+ foreach(var b in new[]{MouseButtons.XButton1,MouseButtons.XButton2}){
+  int dir=b==MouseButtons.XButton1?-1:1;
+  ThumbMove(b);Check(TravelAxis()==dir&&TravelAxis()==dir,"latched direction");
+  ThumbMove(b);Check(cruiseInput==dir*2&&TravelAxis()==dir,"boost");
+  ThumbMove(b);Check(cruiseInput==dir,"back to normal");
+  ThumbMove(b==MouseButtons.XButton1?MouseButtons.XButton2:MouseButtons.XButton1);Check(TravelAxis()==0,"opposite stops");
+ }
+ ThumbMove(MouseButtons.XButton2);ThumbMove(MouseButtons.XButton2);ThumbMove(MouseButtons.XButton1);Check(TravelAxis()==0,"stop boost");
+ ThumbMove(MouseButtons.XButton1);Check(TravelAxis()==-1,"reverse after stop");
+ keys.Add(Keys.W);Check(TravelAxis()==1&&cruiseInput==0,"manual takeover");keys.Remove(Keys.W);
+ Reset();pos=new V(-4,0,1);MouseJump(true);Step(.05);MouseJump(false);Check(air&&vel.z>2,"wheel jump");
+ MouseJump(true);Step(.2);keys.Add(Keys.Space);MouseJump(false);Check(space,"mixed jump held");
+ Step(.141);Check(!air&&fall,"wheel flight hold");keys.Clear();ReleaseJump();Reset();
  TestZoom();CampTest();VisionTest();
  Check(ReadAngle("74")==75&&ReadAngle("140")==130&&ReadAngle("bad")==105&&ReadAngle(" 91 ")==91,"FOV settings");
  Check(HalfWidth(75)<HalfWidth(105)&&HalfWidth(105)<HalfWidth(130),"FOV projection");
@@ -582,6 +609,8 @@ void Test(){
  if(args.Length>0){
   try{
    if(args[0]=="wing-test"){g.EncounterTest();return;}
+   if(args[0]=="families"){g.FamilyPhotos();return;}
+   if(args[0]=="family-test"){g.FamilyTest();return;}
    if(args[0]=="food-test"){g.FoodTest();return;}
    if(args[0]=="hunt-test"){g.HuntTest();return;}
    if(args[0]=="recess-test"){g.RecessTest();return;}
@@ -650,7 +679,7 @@ void Test(){
      for(int i=1;i<=10;i++){
       g.Water(true,.5);
       if(i==5){
-       g.zoom=4;g.boom=g.stops[4];g.Draw();
+       g.zoom=6;g.boom=g.stops[6];g.Draw();
        using(var view=new Bitmap("capture4-95.png"))using(var guide=new ComicPrompt()){
         guide.Caption("Laying    /    "+g.laid+" of 10",view.Width,2);
         guide.DrawToBitmap(view,new Rectangle((view.Width-guide.Width)/2,PromptTop(view.Height),guide.Width,guide.Height));
@@ -660,7 +689,7 @@ void Test(){
       }
       if(i==1||i==5||i==10){g.Draw();File.Copy("capture0-95.png","Clutch"+i+".png",true);}
      }
-     g.zoom=4;g.boom=g.stops[4];g.pos-=g.heading*.021;g.Draw();
+     g.zoom=6;g.boom=g.stops[6];g.pos-=g.heading*.021;g.Draw();
      using(var scene=new Bitmap("capture4-95.png"))using(var card=new ComicPrompt()){
       card.Caption(g.notice,scene.Width,2);
       card.DrawToBitmap(scene,new Rectangle((scene.Width-card.Width)/2,PromptTop(scene.Height),card.Width,card.Height));
@@ -706,7 +735,7 @@ void Test(){
      for(int i=6;i<=8;i++){g.Grove(i);g.zoom=0;g.fov.Value=75;g.Draw();File.Copy("capture0-75.png","grove"+i+".png",true);}
     }else foreach(int degrees in new int[]{75,130,105}){
      g.fov.Value=degrees;
-     for(int i=0;i<5;i++){g.zoom=i;g.Ease(1);g.Draw();}
+     for(int i=0;i<g.stops.Length;i++){g.zoom=i;g.Ease(1);g.Draw();}
     }
    }
    Console.WriteLine("PASS");
@@ -722,6 +751,31 @@ void Grove(int view){
  if(view==9){pos=new V(-60.65,-24.55,1.16);heading=new V(2.65,2.55,0).Unit;pitch=.009;}
  if(view==10){pos=motions[55].At(flightClock).Apply(new V(62,42,0))+new V(-.69,-.77,.42);heading=new V(.69,.77,0).Unit;pitch=-.093;}
  if(view==8){pos=new V(-66.75,7.05,1.38);pitch=Pi/11;}
+}
+bool borderless;
+Rectangle windowBounds;
+FormWindowState savedState;
+void Fullscreen(){
+ SuspendLayout();
+ if(!borderless){
+  savedState=WindowState;
+  windowBounds=savedState==FormWindowState.Normal?Bounds:RestoreBounds;
+  Rectangle display=Screen.FromControl(this).Bounds;
+  WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.None;Bounds=display;
+ }else{
+  WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.Sizable;
+  Bounds=windowBounds;WindowState=savedState;
+ }
+ borderless=!borderless;
+ ResumeLayout(true);
+ if(Visible&&!menu&&!choosing)Cursor.Position=CenterScreenPoint;
+}
+protected override bool ProcessCmdKey(ref Message msg,Keys keyData){
+ if(keyData==(Keys.Alt|Keys.Enter)){
+  if((msg.LParam.ToInt64()&0x40000000)==0)Fullscreen();
+  return true;
+ }
+ return base.ProcessCmdKey(ref msg,keyData);
 }
 void RunGame(bool previewPanel=false){
  LoadSwarm();StartEvolution();
@@ -754,7 +808,7 @@ void RunGame(bool previewPanel=false){
  Controls.Add(choice);
  lesson=new ComicPrompt{Visible=false};
  Controls.Add(lesson);
- lesson.MouseDown+=(o,e)=>{padUsed=false;if(e.Button==MouseButtons.Left&&!menu)clicked=true;};
+ lesson.MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Middle)MouseJump(true);else ThumbMove(e.Button);padUsed=false;if(e.Button==MouseButtons.Left&&!menu)clicked=true;};
  var gear=new Button{Text="\u2699",Font=new Font("Segoe UI Symbol",15),TabStop=false,Size=new Size(40,40),Location=new Point(ClientSize.Width-56,12),Anchor=AnchorStyles.Top|AnchorStyles.Right,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Color.FromArgb(27,37,39)};
  Controls.Add(gear);ActiveControl=null;gear.Click+=(o,e)=>{if(!choosing)Toggle();};
  KeyDown+=(o,e)=>{padUsed=false;
@@ -773,7 +827,9 @@ void RunGame(bool previewPanel=false){
  if(e.KeyCode==Keys.Escape){Toggle();e.SuppressKeyPress=true;return;}
  if(menu)return;
  e.SuppressKeyPress=true;
- if(e.KeyCode==Keys.Space)Jump();
+ if(e.KeyCode==Keys.W||e.KeyCode==Keys.S||e.KeyCode==Keys.Up||e.KeyCode==Keys.Down)cruiseInput=0;
+ if(e.KeyCode==Keys.F)ToggleSkeeter();
+ if(e.KeyCode==Keys.Space&&!space)Jump();
  if(e.KeyCode==Keys.I){draft=4;choosing=true;space=armed=false;}
  if(e.KeyCode==Keys.F4&&!e.Alt&&!nightRun){nightRun=true;hourOffset=1620-flightClock;locations=0;evening=1080;ShowNote("Three nurseries before dawn   /   18 minutes");}
  if(e.KeyCode==Keys.F2){PondTour();pos=new V(4,-2.55,1.58);pitch=0;UpdateNearby();}
@@ -801,9 +857,11 @@ void RunGame(bool previewPanel=false){
  if(e.KeyCode==Keys.B)ToggleEffect(0);
  if(e.KeyCode==Keys.X&&cd<=0&&energy>DashCost){vel=(K(Keys.A)?up.Cross(heading)*-1:K(Keys.D)?up.Cross(heading):air?Aim:heading)*7;energy-=DashCost;dodge=.09;cd=.55;DashGene();}
  };
- KeyUp+=(o,e)=>{keys.Remove(e.KeyCode);if(e.KeyCode==Keys.Space&&!heldA)ReleaseJump();};
- MouseWheel+=(o,e)=>AdjustZoom(e.Delta);MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left&&!menu&&!choosing)clicked=true;};
- Deactivate+=(o,e)=>{if(!menu&&!choosing)Toggle();};
+ KeyUp+=(o,e)=>{keys.Remove(e.KeyCode);if(e.KeyCode==Keys.Space&&!heldA&&!wheelJump)ReleaseJump();};
+ MouseUp+=(o,e)=>{if(e.Button==MouseButtons.Middle)MouseJump(false);};
+ lesson.MouseUp+=(o,e)=>{if(e.Button==MouseButtons.Middle)MouseJump(false);};
+ MouseWheel+=(o,e)=>AdjustZoom(e.Delta);MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Middle)MouseJump(true);else ThumbMove(e.Button);if(e.Button==MouseButtons.Left&&!menu&&!choosing)clicked=true;};
+ Deactivate+=(o,e)=>{yStart=-1;if(!menu&&!choosing)Toggle();};
  Show();ActiveControl=null;Init();Animate();Draw();Cursor.Hide();Cursor.Position=CenterScreenPoint;
  var clock=Stopwatch.StartNew();double last=0;
  var timer=new Timer{Interval=1};

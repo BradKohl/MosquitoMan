@@ -110,11 +110,19 @@ void AMosquitoPawn::UpdateCoat(){
 
 void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
 {
- static constexpr float Distances[]={0.f,44.f,61.f,82.f,110.f};
+ static constexpr float Distances[]={0.f,29.f,44.f,61.f,82.f,110.f,168.f};
  const int32 Steps=int32(PC->WasInputKeyJustPressed(EKeys::MouseScrollDown))-int32(PC->WasInputKeyJustPressed(EKeys::MouseScrollUp));
  if(!SettingsOpen){
   const int32 Pad=int32(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))-int32(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up));
-  ZoomLevel=PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top)?(ZoomLevel+1)%5:FMath::Clamp(ZoomLevel+Steps+Pad,0,4);
+  ZoomLevel=FMath::Clamp(ZoomLevel+Steps+Pad,0,6);
+  const double Now=FPlatformTime::Seconds();
+  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))YStart=Now;
+  if(PC->WasInputKeyJustPressed(EKeys::F)||(YStart>=0&&Now-YStart>=.45)){
+   YStart=-1;AutoSlow=!AutoSlow;Slow=0;
+   FFileHelper::SaveStringToFile(AutoSlow?TEXT("1"):TEXT("0"),*(FPaths::ProjectSavedDir()/TEXT("Skeeter.txt")));
+   Note=AutoSlow?TEXT("Auto Skeeter-Time ON"):TEXT("Auto Skeeter-Time OFF");NoteTime=1.8f;
+  }
+  if(YStart>=0&&!PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Top)){YStart=-1;ZoomLevel=(ZoomLevel+1)%7;}
  }
  CameraDistance+=(Distances[ZoomLevel]-CameraDistance)*(1.f-FMath::Exp(-19.f*Dt));
  if(FMath::Abs(CameraDistance-Distances[ZoomLevel])<.1f)CameraDistance=Distances[ZoomLevel];
@@ -130,7 +138,7 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
    Offset*=FMath::Max(0.f,Block.Time-.01f);
   }
  }
- const bool Show=Offset.Size()>33.*BodyScale;
+ const bool Show=Offset.Size()>22.*BodyScale;
  EyeCamera->SetWorldLocation(GetActorLocation()+Offset);
  if(Show!=ThirdPerson){
   ThirdPerson=Show;

@@ -332,6 +332,7 @@ void AMosquitoPawn::ToggleMenu(APlayerController* PC){
  }
 }
 void AMosquitoPawn::Respawn(){
+ CruiseInput=0;
  BodyF=75;Extreme=Trend=Thermal=0;
  Mood=0;Tracking=false;Counter.Reset();for(auto& Subject:Subjects){Subject.Notice=0;Subject.Hunt=FHuntState();}
  Ride.Reset();TapFlight=PlaceEgg=NearPond=OnPond=false;Feedback=0;Kick=0;SetActorLocation(Nest);Slow=Alert=Lockout=0;
@@ -382,6 +383,7 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::Escape)||PC->WasInputKeyJustPressed(EKeys::Tab)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)){
   ToggleMenu(PC);return;
  }
+ if(SettingsOpen||Choosing){YStart=-1;CruiseInput=0;}
  if(SettingsOpen){float A=0,B=0;Options.Sample(PC,Dt,A,B);UpdateShoulder(0.f,PC);return;}
  if(!Choosing&&PC->WasInputKeyJustPressed(EKeys::I)){Draft=4;Choosing=true;return;}
  if(Choosing&&SwatFlash>0){SwatFlash-=Dt;return;}
@@ -468,8 +470,14 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::F8)){Respawn();SetActorLocation(FVector(-66750,7050,1380));PC->SetControlRotation(FRotator(16.36,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::C)){Respawn();SetActorLocation(FVector(-15000,-4000,3000));PC->SetControlRotation(FRotator(-15,0,0));}
  WeatherTick();
- if(PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))TapFlight=Flying;
- if((PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&!Flying&&Jumps<2){
+ const int Thumb=int(PC->WasInputKeyJustPressed(EKeys::ThumbMouseButton2))-int(PC->WasInputKeyJustPressed(EKeys::ThumbMouseButton));
+ if(Thumb){
+  CruiseInput=CruiseInput*Thumb<0?0:CruiseInput==Thumb?2*Thumb:Thumb;
+  Note=CruiseInput==0?FString(TEXT("Cruise off")):FString(Thumb>0?TEXT("Forward"):TEXT("Reverse"))+(FMath::Abs(CruiseInput)==2?TEXT(" boost"):TEXT(" cruise"));NoteTime=1;
+ }
+ const bool JumpPress=(PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::MiddleMouseButton)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&Hold<=0&&!Consumed;
+ if(JumpPress)TapFlight=Flying;
+ if(JumpPress&&!Flying&&Jumps<2){
   if(Charge>=1&&Hybrid(1)){Charge=0;Flying=Consumed=true;Falling=false;VelocityMM=Look.Vector()*7000.+FVector::UpVector*3000.;Dash=.70f;Kick=.46f;}
   else{Kick=.46f;Falling=true;VelocityMM=Surface*2150.;++Jumps;Grace=.1f;}
  }
@@ -487,7 +495,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  auto Key=[PC](FKey K){return PC->IsInputKeyDown(K);};
  if(!Draining)Cycle=FMath::Min(20.,Cycle+Dt*(Flying?2.:1.)+1.e-10);
  Surge=FMath::Max(0.f,Surge-Dt);Dash-=Dt;Grace-=Dt;Kick=FMath::Max(0.f,Kick-Dt);
- if(!Key(EKeys::SpaceBar)&&!Key(EKeys::Gamepad_FaceButton_Bottom)){
+ if(!Key(EKeys::SpaceBar)&&!Key(EKeys::MiddleMouseButton)&&!Key(EKeys::Gamepad_FaceButton_Bottom)){
   if(TapFlight&&!Consumed&&Flying&&Energy>0){if(Gene(3)){Chain=ChainTime>0?Chain%3+1:1;ChainTime=.75f;if(Chain==3)NoiseBurst=.55f;}VelocityMM.Z=FMath::Min(Gene(3)?7000.:4600.,FMath::Max(0.,VelocityMM.Z)+2450.+(Gene(3)?720.*Chain:0.));Kick=.46f;}
   TapFlight=false;Hold=0;Consumed=false;
  }
@@ -499,10 +507,11 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  if(Energy<=0&&Flying){Flying=false;Falling=true;}
  const FVector Eye=PC->GetControlRotation().Vector();
  const FVector Side=FRotationMatrix(PC->GetControlRotation()).GetUnitAxis(EAxis::Y);
- bool Run=Key(EKeys::LeftShift)||Key(EKeys::Gamepad_LeftThumbstick);
+ if(Key(EKeys::W)||Key(EKeys::S)||Key(EKeys::Up)||Key(EKeys::Down)||FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))>.2f)CruiseInput=0;
+ bool Run=Key(EKeys::LeftShift)||Key(EKeys::Gamepad_LeftThumbstick)||FMath::Abs(CruiseInput)==2;
  const bool Precise=!Flying&&!Falling&&ZoomLevel==0&&Eye.Dot(Surface)<-.84;
  const FVector Along=Precise?FVector::CrossProduct(Side,Surface).GetSafeNormal():Eye;
- FVector Wish=Along*((Key(EKeys::ThumbMouseButton)||Key(EKeys::W)||Key(EKeys::Up))-(Key(EKeys::ThumbMouseButton2)||Key(EKeys::S)||Key(EKeys::Down)))+Side*((Key(EKeys::D)||Key(EKeys::Right))-(Key(EKeys::A)||Key(EKeys::Left)));
+ FVector Wish=Along*((CruiseInput>0||Key(EKeys::W)||Key(EKeys::Up))-(CruiseInput<0||Key(EKeys::S)||Key(EKeys::Down)))+Side*((Key(EKeys::D)||Key(EKeys::Right))-(Key(EKeys::A)||Key(EKeys::Left)));
  Wish+=Along*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))+Side*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
  if(Flying)Wish+=FVector::UpVector*((Key(EKeys::Q)||Key(EKeys::Gamepad_RightShoulder))-(Key(EKeys::Z)||Key(EKeys::Gamepad_LeftShoulder)));
  else Wish=FVector::VectorPlaneProject(Wish,Surface);
@@ -514,7 +523,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  Speed*=1.+.12*Traits[0];
  if(Dash<.46f){
   if(Falling)VelocityMM+=(Wish*3000.-FVector::UpVector*8000.)*Dt;
-  else if(Precise)VelocityMM=Wish*(6.*BodyScale);
+  else if(Precise)VelocityMM=Wish*(7.5*BodyScale);
   else VelocityMM=FMath::VInterpTo(VelocityMM,Wish*Speed,Dt,(Flying?10.f:28.f)*(1.f+.2f*Traits[2]));
  }
  FHitResult Hit;

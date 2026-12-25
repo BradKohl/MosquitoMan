@@ -8,7 +8,7 @@ void AMosquitoPawn::Defenses(float Dt){
  const double T=FlightClock;
  Mood=0;Counter.Reset();
  for(auto& C:Subjects){
-  if(C.Kind!="awake"||C.Away)continue;
+  if(C.Kind!="awake")continue;
   auto& A=C.Hunt;
   if(T-A.Last>5)A.Anger=FMath::Max(0.,A.Anger-Dt*.145);
   if(A.Anger<1.65)A.Lit=false;

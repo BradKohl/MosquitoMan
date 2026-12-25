@@ -1,8 +1,8 @@
-// Five complementary loops, stereo PCM16. Wrap tails and echoes across the seam.
+// Complementary loops, stereo PCM16. Wrap tails and echoes across the seam.
 const fs=require('fs'),path=require('path'), rate=24000, tau=2*Math.PI
-const names=['Glide','Dew','Watch','Dilate','Stars']
-for(let k=0;k<5;k++){
- const bars=[20,13,7,4,17][k], n=rate*bars*3, mix=new Float32Array(n*2)
+const names=['Glide','Dew','Watch','Dilate','Stars','Timber','Tide','Cascade','Summit','Mirage','Porch']
+for(let k=process.argv.includes('--regions')?5:0;k<names.length;k++){
+ const bars=[20,13,7,4,17,12,12,12,12,12,12][k], n=rate*bars*3, mix=new Float32Array(n*2)
  function voice(beat,midi,duration,level,pan,type){
   const f=440*2**((midi-69)/12), start=Math.round(beat*.75*rate)
   const attack=[.012,1.4,.018,.32][type]
@@ -20,7 +20,24 @@ for(let k=0;k<5;k++){
  for(let b=0;b<bars;b++){
   const a=b*4, root=[50,47,43,45,50,54,47,43][b%8]
   const notes=[62,66,69,71,76,78,81,83]
-  if(k===0){
+  if(k===5){ // Wooden mallets trading phrases across the trees
+   for(let j=0;j<5;j++)voice(a+[0,.75,1.5,2.25,3.5][j],notes[(b+j*2)%5]-12,.96,j===0?.24:.14,.45*Math.cos(j+b),2)
+   if(b%2===0)voice(a,59,5,.13,-.2,3)
+  }else if(k===6){ // Rolling, syncopated chords
+   voice(a,57,6,.17,.25,1)
+   for(let j=0;j<3;j++)for(let i=0;i<2;i++)voice(a+[.5,1.75,3][j]+i*.045,notes[(b+j)%3+i*2],2.2,.105,i?.35:-.35,0)
+  }else if(k===7){ // Descending cascades
+   for(let j=0;j<10;j++)voice(a+j/3,notes[(17-j+b%3)%8],1.28,.115-.005*j,.6*Math.sin(.76*j),0)
+  }else if(k===8){ // High glass and broad suspended fifths
+   voice(a,[50,57,62,69][b%4],8,.19,.32*Math.sin(b),1)
+   voice(a+1.5,notes[4+b%4]+12,5,.095,-.42,0)
+  }else if(k===9){ // Low reed and uneven drum accents
+   voice(a,[57,59,54,52,50,54][b%6],3.6,.16,.26,3)
+   for(let j=0;j<4;j++)voice(a+[0,1.5,2,3.25][j],[38,50,45,57][j],.75,.24-j*.032,-.23,2)
+  }else if(k===10){ // Light swinging keys
+   voice(a,root,1.9,.2,0,0)
+   for(let j=0;j<4;j++)for(let i=0;i<2;i++)voice(a+[.66,1,2.66,3.66][j]+i*.022,notes[(b+j)%3+2*i],1.25,.11,i?.28:-.28,2)
+  }else if(k===0){
    voice(a,root,5.8,.19,0,1);voice(a,notes[(b*3)%4],5,.11,.32,1)
    for(let i=0;i<8;i++)if((i+b)%5!==3)voice(a+i/2,notes[([0,2,1,4,2,5,3,1][i]+b%3)%7],2.9,.056+.021*Math.cos(i*1.6),.45*Math.sin(i*3+b),0)
   }else if(k===1){

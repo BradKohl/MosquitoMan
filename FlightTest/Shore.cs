@@ -36,6 +36,7 @@ partial class Flight {
   Check(life.Exists(x=>x.kind=="infant")&&life.Exists(x=>x.kind=="awake"&&x.core.x>8&&x.core.x<14),"residents");
  }
  void PondTour(){
+  cruiseInput=0;
   Lift();feeding=fall=false;riding=feet=null;vel=new V();pos=new V(-15.99,-1,.50);
   normal=up=Z;heading=new V(1,0,0);pitch=-.055;UpdateNearby();
  }
@@ -43,7 +44,7 @@ partial class Flight {
   Reset();flightClock=0;Animate();
   var dog=life.Find(c=>c.kind=="dog");var cat=life.Find(c=>c.kind=="cat");
   var body=motions[dog.track].parts[0];
-  Check(life.FindAll(c=>c.kind=="dog"&&c.track>0).Count==4&&life.FindAll(c=>c.kind=="cat"&&c.track>0).Count==4,"all pets animated");
+  Check(life.FindAll(c=>c.kind=="dog"&&c.track>0).Count==8&&life.FindAll(c=>c.kind=="cat"&&c.track>0).Count==4,"all pets animated");
   pos=body.p+Z*(body.h.z+R);riding=body;air=fall=false;
   flightClock=30;Animate();
   Check((pos-new V(-37,25,.58)).Len<.1&&(pos-body.p).Len<.2,"dog carries rider to camp");

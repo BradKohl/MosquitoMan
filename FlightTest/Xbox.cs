@@ -46,7 +46,7 @@ partial class Flight {
   if(Form.ActiveForm!=this){leftPressed=-1;ApplyPad(p);return;}
   try{
    if(slotPad>=0&&XInputGetState((uint)slotPad,out p)==0){ApplyPad(p);return;}
-   if(slotPad>=0){leftPressed=-1;ApplyPad(new Pad());slotPad=-1;padUsed=false;}
+   if(slotPad>=0){yStart=leftPressed=-1;ApplyPad(new Pad());slotPad=-1;padUsed=false;}
    reconnect-=dt;if(reconnect>0)return;reconnect=.65;
    for(uint i=0;i<4;i++)if(XInputGetState(i,out p)==0){slotPad=(int)i;ApplyPad(p);return;}
   }catch(DllNotFoundException){reconnect=double.PositiveInfinity;}
@@ -56,15 +56,21 @@ partial class Flight {
   for(int i=0;i<controls.Length;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
   controls[row].Focus();
  }
+ double yStart=-1;
+ void ToggleSkeeter(){
+  if(slowBox!=null)slowBox.Checked=!slowBox.Checked;else{autoSlow=!autoSlow;slow=0;}
+  ShowNote(autoSlow?"Auto Skeeter-Time ON":"Auto Skeeter-Time OFF",1.8);
+ }
  void ApplyPad(Pad p,double now=-1){
   int press=p.buttons&~oldButtons;oldButtons=p.buttons;
   if(now<0)now=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
   if(VisionTap(p.lt,now,!menu&&!choosing&&(press&16)==0))heatBox.Checked=!heatBox.Checked;
   bool rt=p.rt>115;
   bool pierce=rt&&!triggerDown;triggerDown=rt;
-  if(heldA&&!Held(AButton)){heldA=false;if(!keys.Contains(Keys.Space))ReleaseJump();}
+  if(heldA&&!Held(AButton)){heldA=false;if(!keys.Contains(Keys.Space)&&!wheelJump)ReleaseJump();}
   forward=strafe=lookX=lookY=0;precision=false;
   if(press!=0||rt||p.lt>90||Axis(p.lx)!=0||Axis(p.ly)!=0||Axis(p.rx)!=0||Axis(p.ry)!=0)padUsed=true;
+  if(choosing||menu||(press&16)!=0)yStart=-1;
   if((press&16)!=0&&choosing)return;
   if((press&16)!=0){Toggle();if(menu)FocusSetting();return;}
   int dir=((press&8)!=0?1:0)-((press&4)!=0?1:0);
@@ -92,8 +98,10 @@ partial class Flight {
   if((press&8)!=0)ToggleEffect(1);
   if((press&1)!=0)AdjustZoom(120);
   if((press&2)!=0)AdjustZoom(-120);
-  if((press&YButton)!=0)zoom=(zoom+1)%5;
-  if((press&AButton)!=0){heldA=true;Jump();}
+  if((press&YButton)!=0)yStart=now;
+  if(yStart>=0&&now-yStart>=.45){ToggleSkeeter();yStart=-1;}
+  if(yStart>=0&&!Held(YButton)){zoom=(zoom+1)%stops.Length;yStart=-1;}
+  if((press&AButton)!=0){heldA=true;if(!space)Jump();}
   if((press&BButton)!=0&&cd<=0&&energy>DashCost){
    V aim=air?Aim:heading;
    vel=(Math.Abs(strafe)+Math.Abs(forward)>.1?(aim*forward+up.Cross(heading)*strafe).Unit:aim)*7;
@@ -102,6 +110,12 @@ partial class Flight {
   if(pierce)clicked=true;
  }
  void ControllerTest(){
+  int prior=zoom;bool was=autoSlow;
+  ApplyPad(new Pad{buttons=YButton},.1);ApplyPad(new Pad{buttons=YButton},.6);ApplyPad(new Pad{buttons=YButton},.8);ApplyPad(new Pad(),.9);
+  Check(autoSlow!=was&&zoom==prior,"hold Y toggles once");
+  ApplyPad(new Pad{buttons=YButton},1);ApplyPad(new Pad(),1.1);
+  Check(zoom==(prior+1)%stops.Length&&autoSlow!=was,"tap Y zooms");autoSlow=was;zoom=prior;
+  Rectangle old=Bounds;Fullscreen();Check(borderless&&FormBorderStyle==FormBorderStyle.None,"fullscreen");Fullscreen();Check(Bounds==old&&!borderless,"restore window");
   using(var testBox=new CheckBox()){
    heatBox=testBox;
    ApplyPad(new Pad{lt=255},1);ApplyPad(new Pad{lt=80},1.08);

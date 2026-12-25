@@ -34,6 +34,12 @@ struct FWildPerformer {
   Next=Time+Duration+2.1+FMath::Fmod(Id*1.37+Turn*2.76,4.8);
  }
 };
+struct FNeighborhoodRoutine {
+ TArray<TArray<double>> Points;
+ FTransform Root=FTransform::Identity;
+ int Mode=0;
+ void Sample(double Clock,double T);
+};
 struct FWindPose {
  FTransform Gesture=FTransform::Identity;
  double Flutter=0;
@@ -51,7 +57,7 @@ struct FHuntState {
  void Irritate(double T,double Amount){Last=T;Anger=FMath::Min(5.,Anger+Amount);}
 };
 struct FMeadowSubject {
- FHuntState Hunt;bool Away=false;
+ FHuntState Hunt;
  TArray<FScentDeposit> Trail;
  FVector Anchor=FVector::ZeroVector;
  double Since=0;
@@ -82,6 +88,8 @@ public:
  double SurfaceScan=-1;
  void UpdateSurfaces(const FVector& Eye);
  bool MacroEnabled=true;
+ int CruiseInput=0;
+ double YStart=-1;
  int MacroStop=0,EastStop=0;
  void BuildMacroGrove(AActor* Yard,USceneComponent* Root);
  void GroveTick(APlayerController* PC);
@@ -188,6 +196,7 @@ public:
  void Danger(FVector Point);
  FVector DangerPoint=FVector::ZeroVector;
  TArray<FWindPose> Motion;
+ TMap<int32,FNeighborhoodRoutine> Schedules;
  TArray<TArray<double>> Gesture;
  void ReadPeople();
  void PeopleTick(float Dt,bool Init=false);
@@ -227,9 +236,9 @@ public:
  UPROPERTY() TObjectPtr<class UTexture2D> SwatPalm;
  UPROPERTY() TObjectPtr<class USoundWaveProcedural> ScoreWave;
  UPROPERTY() TObjectPtr<class UAudioComponent> ScoreVoice;
- TArray<uint8> Layers[6];
- int32 CursorPCM[6]={};
- float Gains[6]={};
+ TArray<uint8> Layers[12];
+ int32 CursorPCM[12]={};
+ float Gains[12]={};
  void MixScore();
  bool MusicChecked=false,MuteBuzz=false;
  FString CurrentBuzz;

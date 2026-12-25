@@ -6,7 +6,7 @@ partial class Flight{
   Reset();air=fall=false;zoom=0;pitch=-Pi/2;var skin=new Body("pet,884422,0,0,50,.4,.4,.4");
   pos=skin.p+Z*(.2+R);UpdateNearby();nearby.Add(skin);
   keys.Add(System.Windows.Forms.Keys.Up);surge=4;vel=heading;
-  Step(.05);Check(Math.Abs(pos.x-.0003*BodyScale)<.000001,"50ms precision tap");
+  Step(.05);Check(Math.Abs(pos.x-.000375*BodyScale)<.000001,"50ms precision tap");
   keys.Clear();Step(.01);Check(vel.Len==0&&feet==skin&&canPierce,"precision brake and immediate aim");
   nearby.Remove(skin);
   foreach(int test in new[]{0,1,2}){

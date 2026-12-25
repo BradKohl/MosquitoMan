@@ -6,11 +6,16 @@
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWaveProcedural.h"
 
-// The five stereo streams share one audio clock, including muted layers.
+// The stereo streams share one audio clock, including muted layers.
 void AMosquitoPawn::MixScore(){
  if(!IsValid(ScoreWave)||!IsValid(ScoreVoice))return;
  const bool Silent=QuietScore||MasterMute;
  const int32 Mode=Slow>0?3:Threat>0||Alert>.12f?2:!Flying?1:(NightScore||Weather.daylight<.35)?4:0;
+ const double x=GetActorLocation().X*.001,y=GetActorLocation().Y*.001;
+ const int Region=y < -238?10:y < -94?9:y>87?7:x>78||(x>42&&x<68&&FMath::Abs(y)<16)?11:
+   (x>=-76&&x<=46&&FMath::Abs(y-52)<7)||(FMath::Abs(x-44)<7&&y>=48)?8:
+   FMath::Abs(x)>32||y < -32?6:-1;
+ const float Fade=Silent?.001f:(Mode==2||Mode==3)?.00045f:.000038f;
  const float Response=Silent?.001f:Mode==3?.00095f:Mode==2?.00022f:.000059f;
  for(int32 Count=0;Count<4 && ScoreWave->GetAvailableAudioByteCount()<7680;++Count){
   int16 Block[960];
@@ -31,6 +36,15 @@ void AMosquitoPawn::MixScore(){
     L+=Pair[0]*Gains[K];R+=Pair[1]*Gains[K];
     CursorPCM[K]+=4;if(CursorPCM[K]>=Layers[K].Num()-44)CursorPCM[K]=0;
    }
+   float ZoneL=0,ZoneR=0,Weight=0;
+   for(int K=6;K<12;++K){
+    const float Goal=Silent||Region!=K?0.f:(Mode==2||Mode==3)?.035f:Mode==4?.31f:Mode==1?.35f:.49f;
+    Gains[K]+=(Goal-Gains[K])*Fade;
+    const int16* Stereo=reinterpret_cast<const int16*>(Layers[K].GetData()+44+CursorPCM[K]);
+    ZoneL+=Stereo[0]*Gains[K];ZoneR+=Stereo[1]*Gains[K];Weight+=Gains[K];
+    CursorPCM[K]+=4;if(CursorPCM[K]>=Layers[K].Num()-44)CursorPCM[K]=0;
+   }
+   L=L*(1-.5f*Weight)+ZoneL;R=R*(1-.5f*Weight)+ZoneR;
     // Keep the double-time stem running on the same sample clock even at zero gain.
     const float TargetMix=Silent?0.f:FMath::Min(1.f,Surge/1.45f);
     Gains[5]+=(TargetMix-Gains[5])*(Silent?.001f:TargetMix>Gains[5]?.00026f:.00013f);
@@ -72,7 +86,7 @@ void AMosquitoPawn::WingAudioTick(){
   }
   int32 K=0;
   bool Ready=true;
-  for(const TCHAR* File:{TEXT("Glide"),TEXT("Dew"),TEXT("Watch"),TEXT("Dilate"),TEXT("Stars"),TEXT("Surge")}){
+  for(const TCHAR* File:{TEXT("Glide"),TEXT("Dew"),TEXT("Watch"),TEXT("Dilate"),TEXT("Stars"),TEXT("Surge"),TEXT("Timber"),TEXT("Tide"),TEXT("Cascade"),TEXT("Summit"),TEXT("Mirage"),TEXT("Porch")}){
    auto& Data=Layers[K++];
    Ready &= FFileHelper::LoadFileToArray(Data,*(FPaths::ProjectContentDir()/TEXT("Yard")/(FString(File)+TEXT(".wav")))) && Data.Num()>44 && Data.Num()%4==0;
   }

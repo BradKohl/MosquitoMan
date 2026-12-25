@@ -123,6 +123,7 @@ partial class Flight {
   baseline=false;flightClock=0;Animate();
  }
  class Track {
+  public Routine routine;
   public DrawCell visibility=new DrawCell();
   public bool dive,paused; public double delay, startled=-10;
   public V pivot;
@@ -180,7 +181,7 @@ partial class Flight {
  void Animate(){
   Encounters();
   for(int i=1;i<motions.Count;i++){
-   var m=motions[i];Person h;Pose p=owner.TryGetValue(i,out h)?h.joints[i-h.baseId]:m.At(flightClock);
+   var m=motions[i];Person h;Pose p=owner.TryGetValue(i,out h)?h.joints[i-h.baseId]:m.routine!=null?m.routine.root:m.At(flightClock);
    if(m.parts.Count>0&&m.parts[0].kind=="skink"){
     if(flightClock-m.startled<4&&(pos-m.parts[0].p).Len<.95)m.startled=Math.Max(m.startled,flightClock-1);
     if(flightClock-m.startled>=4&&(pos-m.parts[0].rest).Len<.95)m.startled=flightClock;

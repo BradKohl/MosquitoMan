@@ -6,13 +6,13 @@ partial class Flight {
  [DllImport("opengl32")] static extern void glPopMatrix();
  [DllImport("opengl32")] static extern void glMultMatrixd(double[] m);
  [DllImport("opengl32")] static extern void glScaled(double x,double y,double z);
- readonly double[] stops={0,.044,.061,.082,.11};
+ readonly double[] stops={0,.029,.044,.061,.082,.11,.168};
  int zoom,wheel;
  double boom;
  void AdjustZoom(int delta){
   if(menu)return;
   wheel+=delta;
-  zoom=Math.Max(0,Math.Min(4,zoom-wheel/120));
+  zoom=Math.Max(0,Math.Min(stops.Length-1,zoom-wheel/120));
   wheel%=120;
  }
  void Ease(double dt){
@@ -25,10 +25,10 @@ partial class Flight {
   double narrow=Math.Max(0,105-fov.Value)/30.0;
   double lift=.225-.109*narrow*Math.Min(1,Math.Max(0,(boom-.082)/.028));
   V offset=(Aim*(-1)+right*.275+Aim.Cross(right)*lift)*(boom*BodyScale);
-  double safe=1;
+  double safe=1,extent=offset.Len+.006*BodyScale;
   foreach(var b in yard){
    V d=pos-b.p;
-   if(Math.Abs(d.x)>b.h.x+.15||Math.Abs(d.y)>b.h.y+.15||Math.Abs(d.z)>b.h.z+.15)continue;
+   if(Math.Abs(d.x)>b.h.x+extent||Math.Abs(d.y)>b.h.y+extent||Math.Abs(d.z)>b.h.z+extent)continue;
    int n=(int)Math.Ceiling(boom/.003);
    for(int j=1;j<=n&&j<=safe*n;j++){
     V normalOut;
@@ -135,7 +135,11 @@ partial class Flight {
  }
  void TestZoom(){
   AdjustZoom(-60);Check(zoom==0,"partial scroll");AdjustZoom(-60);Check(zoom==1,"wheel");
-  AdjustZoom(-1200);Ease(1);Check(zoom==4&&CameraOffset().Len>.1,"shoulder");
+  V original=pos;pos=new V(-4,0,10);
+  for(int i=1;i<stops.Length;i++){
+   if(i>1)AdjustZoom(-120);Ease(1);Check(zoom==i&&boom==stops[i]&&CameraOffset().Len>stops[i],"camera stop "+i);
+  }
+  AdjustZoom(-1200);Ease(1);Check(zoom==6&&CameraOffset().Len>.16,"wide chase");pos=original;
   V saved=pos;pos=new V(8.11,0,.51);Check(CameraOffset().Len<.016,"wall");pos=saved;
   AdjustZoom(1800);Ease(1);Check(zoom==0&&CameraOffset().Len==0,"first person");
  }

@@ -5,7 +5,7 @@ partial class Flight {
  class Person {
   public Creature c;
   public Pursuit hunt=new Pursuit();
-  public bool chair,prone,away;
+  public bool chair,prone;
   public int baseId,mode,bites;
   public double clock,itch=-10,chills=-20,nextBite,immune,suspicion,checkUntil;
   public bool brushed;
@@ -20,9 +20,11 @@ partial class Flight {
  double stress{get{return Math.Min(1,(swarm+Known()*2+Math.Max(0,generation-1)*1.5)/42.0);}}
  void SetupPeople(){
   string[] lines=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","gestures.csv"));
+  ReadFamilies();
+  var frames=new List<string>(lines);frames.AddRange(File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","houseposes.csv")));lines=frames.ToArray();
   poses=Array.ConvertAll(lines,l=>Array.ConvertAll(l.Split(','),Double.Parse));
   foreach(var c in life)if(c.kind=="awake"||c.kind=="sleeper"){
-   Person h=new Person{c=c,baseId=c.track,prone=c.kind=="sleeper",chair=c.track>=620?c.core.z<1:c.core.z<1.5,origin=new V(c.core.x,c.core.y,0),baseEye=c.eye,baseNose=c.nose};
+   Person h=new Person{c=c,baseId=c.track,prone=c.kind=="sleeper",chair=c.track>=620&&c.track<740?c.core.z<1:c.core.z<1.5,origin=new V(c.core.x,c.core.y,0),baseEye=c.eye,baseNose=c.nose};
    c.person=h;campers.Add(h);
    for(int i=0;i<(h.prone?1:12);i++)owner.Add(c.track+i,h);
   }
@@ -46,31 +48,19 @@ partial class Flight {
   }else ShowNote(h.prone?"Sleeper stirring":"Itch   /   Move before they scratch",1.3);
  }
  void PeopleTick(double dt,bool init=false){
+  SampleDay();
   foreach(var h in campers){
    var c=h.c;double t=flightClock,age=t-h.itch;
    bool sick=h.fever(t),rub=age>=0&&age<1.65,nap=c.sleep>t;
-   bool pupil=c.track>=620;double size=pupil?.71:1;var local=zones[0];
-   bool night=local.daylight<.17+.035*(h.baseId%4),cover=(night||local.front>.18)&&h.baseId!=59&&h.baseId!=164;
-   bool arrived=h.away&&!night;
-   if(pupil&&night){
-    if(!h.away){
-     if(riding!=null&&riding.track>=h.baseId&&riding.track<h.baseId+12){
-      Lift();riding=feet=null;feeding=canPierce=false;
-     }
-     h.hunt=new Pursuit();h.away=true;c.suspicion=0;c.trail.count=0;
-     h.shelter=new V();
-     for(int i=0;i<12;i++)h.joints[i]=new Pose{delta=new V(0,0,-500)};
-     h.face=h.joints[1];c.eye=c.nose=h.face.delta;
-    }
-    c.sleep=t+.32;continue;
-   }
-   if(arrived){h.away=false;c.sleep=0;}
+   var routine=motions[c.track].routine;
+   bool pupil=c.track>=620&&c.track<740;double size=pupil?.71:1;var local=zones[0];
+   bool night=routine!=null?routine.mode==16:local.daylight<.17+.035*(h.baseId%4);
+   bool cover=routine==null&&(night||local.front>.18)&&h.baseId!=59&&h.baseId!=164;
    V targetShift=new V();
    if(cover)targetShift=h.prone?(h.baseId%26==84%26?new V(4,0,.06):new V()):new V();
    if(cover&&!h.prone){
     V offset=motions[c.track].At(h.clock).Apply(h.origin)-h.origin;
-    if(pupil){int slot=(c.track-668)/12;targetShift=h.chair?new V():new V((slot%3-1)*1.12,8+slot/3*1.8,.08)-offset;}
-    else targetShift=(h.chair?new V(3.22,-1.02,.06):new V(4.18,-3.32,.06))-offset;
+    targetShift=(h.chair?new V(3.22,-1.02,.06):new V(4.18,-3.32,.06))-offset;
    }
    V toward=targetShift-h.shelter;
    h.shelter+=toward.Unit*Math.Min(toward.Len,dt*(local.front>.18?1.95:1.1));
@@ -88,24 +78,31 @@ partial class Flight {
     c.eye=h.baseEye+h.joints[0].delta;c.nose=h.baseNose+h.joints[0].delta;
    }else{
     bool locked=t<h.hunt.focus&&!nap;
-    Chase(h,dt,!h.chair&&!cover&&!rub&&!nap);
+    Chase(h,dt,!h.chair&&!cover&&!rub&&!nap&&(routine==null||routine.mode==0));
     bool chasing=h.hunt.shift.Len>.005||locked&&!h.chair&&!cover;
     if(!cover&&!nap&&!rub&&!chasing)h.clock+=dt*(sick?.52:1);
-    Pose root=motions[c.track].At(h.clock);root.delta+=h.shelter+h.hunt.shift;
+    Pose root=routine!=null?routine.root:motions[c.track].At(h.clock);
+    if(routine!=null)root.delta-=root.Rotate(h.origin);
+    root.delta+=h.shelter+h.hunt.shift;
     double u=(h.clock+Math.Floor((h.baseId-60)/26.0)*7)%18;
     bool walk=!h.chair&&(chasing||toward.Len>.1||!cover&&(pupil||u>=5&&u<12));
     double alertness=stress+h.suspicion;
     bool scanning=t<h.checkUntil||c.suspicion>.36||((t+Math.Abs(c.phase))%(16-5*alertness)<1.8+alertness);
     int mode=nap?6:rub?4:sick&&(t+c.phase)%3<1.35?5:scanning?2:h.chair&&(t+c.phase)%10<2.4?3:walk?1:0;
+    if(routine!=null){
+     walk=routine.mode==1||routine.mode==15;
+     if(routine.mode>=7||!rub&&!scanning&&mode!=5)mode=routine.mode;
+    }
     h.mode=mode;
     double rate=mode==1?1.07:mode==4?1.55:mode==5?1.35:mode==2?.48+.22*alertness:.29;
-    double f=(mode==1&&toward.Len<=.1?h.clock:t)*rate*32;
-    int j=(int)f%32,first=((h.chair||cover&&!pupil&&toward.Len<.15?7:0)+mode)*32;
+    if(mode==14||mode==15)rate=.86;
+    double f=(routine==null&&mode==1&&toward.Len<=.1?h.clock:t)*rate*32;
+    int j=(int)f%32,first=((routine==null&&(h.chair||cover&&!pupil&&toward.Len<.15)?7:0)+mode)*32;
 
-    double mix=init||arrived?1:1-Math.Exp(-dt*14);
+    double mix=init||mode==17||mode==15?1:1-Math.Exp(-dt*14);
     for(int i=0;i<12;i++){
      bool stride=walk&&!nap&&!rub&&i>=2&&i<8;
-     double frame=stride?(chasing||toward.Len>.1?t:h.clock)*1.07*32:f;
+     double frame=stride?(routine!=null||chasing||toward.Len>.1?t:h.clock)*1.07*32:f;
      int start=stride?32:first,index=stride?(int)frame%32:j;
      double[] a=poses[start+index],b=poses[start+(index+1)%32];
      int k=6*i;double w=frame-Math.Floor(frame);
@@ -115,7 +112,7 @@ partial class Flight {
       yaw=last.yaw+Math.Atan2(Math.Sin(yaw-last.yaw),Math.Cos(yaw-last.yaw))*mix,
       tilt=last.tilt+(a[k+4]+(b[k+4]-a[k+4])*w-last.tilt)*mix,
       bank=last.bank+(a[k+5]+(b[k+5]-a[k+5])*w-last.bank)*mix};
-     if(locked&&i==1){
+     if(locked&&i==1&&mode!=14&&mode!=16){
       V aim=h.hunt.mark-bone.delta;
       double faceYaw=Math.Atan2(-aim.y,-aim.x)+(t-h.hunt.seen>.4?.26*Math.Sin(t*5):0);
       double delta=faceYaw-last.yaw,turn=Math.Min(1,dt*9);
@@ -130,7 +127,7 @@ partial class Flight {
   }
  }
  void PeopleTest(){
-  Check(campers.Count==36,"camper count");
+  Check(campers.Count==56,"camper count");
   Person h=campers.Find(x=>!x.prone&&!x.chair);
   Body part=motions[h.baseId+1].parts[0];
   double initial=stress;

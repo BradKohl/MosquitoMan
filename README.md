@@ -1,4 +1,11 @@
-# Mosquito Man 0.26 / Wild Neighbors
+# Mosquito Man 0.27 / Home Time
+
+Press Insert to visit the east neighborhood. Ten families follow daily schedules. Watch for school commutes in the morning and afternoon, cars along the road, afternoon pool laps, dog walks and lawn mowing. Storms can interrupt outdoor plans.
+
+Alt+Enter switches between fullscreen and windowed play. F or holding Xbox Y for 0.45 seconds toggles automatic Skeeter-Time. Middle mouse works like Space. Tap to jump or gain height and hold to switch flight mode.
+
+The original meadow score now blends into six arrangements for woodland, coast, river, mountains, desert and neighborhood. The regional parts recede during detection and Skeeter-Time. Run FirstBlood.exe soundtrack to render a 30-second Biomes.wav sample.
+
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
 
@@ -54,7 +61,7 @@ At either limit, the red line below the temperature gauge counts down 15 seconds
 
 ## Wild Memory
 
-For vein alignment, land, scroll all the way into first person and look steeply down at your feet. The arrow keys, WASD and left stick now move at 6 mm per second at normal body size. Release to stop immediately, then click to feed. Look up, zoom out or take off to regain speed. Explicit dashes and jumps remain available.
+For vein alignment, land, scroll all the way into first person and look steeply down at your feet. The arrow keys, WASD and left stick now move at 7.5 mm per second at normal body size. Release to stop immediately, then click to feed. Look up, zoom out or take off to regain speed. Explicit dashes and jumps remain available.
 
 Watch the banks from Kingfisher Bridge. Hungry predators select targets by diet, distance and previous encounters. Animals steer within their home ranges, flee familiar threats earlier and seek out friends. Birds keep their flight paths and can change altitude. Smaller prey are absent for 12 to 20 seconds after capture and get a grace period on return. Birds and rodents escape from close calls. The animal carrying you cannot be taken.
 
@@ -221,7 +228,7 @@ Battery saver caps at 30 FPS and limits render width to 1280 or 960 on Deck. On 
 
 ## Controller and gyro
 
-Connect an Xbox controller and focus the game window. The preview detects XInput devices automatically. Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, Y cycles the five cameras. LB/RB descend and ascend. Click the left stick for boost. Tap LT to toggle sensory vision (V). Hold LT longer than a quarter second for precision without changing vision. RT pierces. Use the D-pad left/right and A for mutation choices. During play, D-pad up/down adjusts zoom, left toggles the night arrangement and right mutes or restores music. Right stick click toggles vision cones. Menu opens settings. In the preview, use D-pad up/down to select any setting and left/right to adjust. Menu or B resumes. View resets the run position to the valley flyover.
+Connect an Xbox controller and focus the game window. The preview detects XInput devices automatically. Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, tapping Y cycles the seven cameras. LB/RB descend and ascend. Click the left stick for boost. Tap LT to toggle sensory vision (V). Hold LT longer than a quarter second for precision without changing vision. RT pierces. Use the D-pad left/right and A for mutation choices. During play, D-pad up/down adjusts zoom, left toggles the night arrangement and right mutes or restores music. Right stick click toggles vision cones. Menu opens settings. In the preview, use D-pad up/down to select any setting and left/right to adjust. Menu or B resumes. View resets the run position to the valley flyover.
 
 In Unreal settings, select Picture, Controls or Gyroscope with LB/RB or Page Up/Down. D-pad or arrow keys select and adjust rows. B or Menu closes and saves. For precise FOV changes use the slider. Picture, look and motion preferences use Saved/FlightPreferences.txt. FOV and Skeeter-Time use separate files. The master mute lasts until the session ends.
 
@@ -237,9 +244,9 @@ The Windows UE 5.8 editor target compiled and linked. The Windows preview and st
 ## First flight
 Press C for a practice view over the nearest picnic. Fly toward the red blanket, avoiding the web between the posts. The open strips beyond the camps are for high-speed flight. The original bedroom is still straight ahead from the starting pond. R returns to the latest spawn. C and R reset current health and meal progress.
 
-* Mouse steers. WASD moves. Hold mouse button 4 to move forward or button 5 to move backward in flight or on surfaces. Q ascends, Z descends. Shift gives fast flight or running, Ctrl gives precision flight and X dashes.
+* Mouse steers. WASD moves. Click mouse button 5 for forward cruise or 4 for reverse. Repeat the same button to alternate boost and normal speed. Click the opposite button once to stop and again to reverse. Q ascends, Z descends. Shift gives fast flight or running, Ctrl gives precision flight and X dashes.
 * Hold Space to drop or attach. Release and hold to fly again. Tap on a surface to jump, or tap twice for a double jump.
-* Wheel back for four shoulder distances, forward for first person. Esc opens Windows settings. Tab opens Unreal settings. Drag the horizontal FOV slider from 75 to 130 degrees, reset to 105. Both tests use Saved/FOV.txt and Saved/Skeeter.txt.
+* Wheel back for six third-person distances, forward for first person. Esc opens Windows settings. Tab opens Unreal settings. Drag the horizontal FOV slider from 75 to 130 degrees, reset to 105. Both tests use Saved/FOV.txt and Saved/Skeeter.txt.
 * Auto Skeeter-Time starts enabled. Switch it off in settings. An imminent swat, predicted hard collision or nearby predator or web can slow simulation to 16% speed for up to 2.5 seconds depending on stamina, followed by a cooldown. Look input stays live. Proximity checks can trigger early and cannot guarantee a save.
 * Hold Space to land on exposed skin or fur. Stop moving and aim down within about 26 degrees of the surface beneath your feet. The mint indicator means you can click once to pierce. You can release the mouse button. Click again, move, look away or jump to detach. The progress bar tracks the portion of the meal consumed across bites. The coaching text retires after three complete meals in a session. Watch the amber awareness bar for a possible swat. Escape at least 26 cm from the attack point. Return to finish the meal.
 * Look down to see each golden egg sac. The newest one sets your spawn.
