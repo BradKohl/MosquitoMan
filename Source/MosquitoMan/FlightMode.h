@@ -6,6 +6,8 @@
 #include "FlightOptions.h"
 #include "FlightMode.generated.h"
 
+struct FMeadowSubject { FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
+
 UCLASS()
 class AFlightMode : public AGameModeBase {
  GENERATED_BODY()
@@ -32,7 +34,12 @@ public:
  float Slow=0,Alert=0,Lockout=0;
  int32 Traits[4]={0,0,0,0};
  FVector Nest=FVector(-2000,0,510);
- TArray<FVector> People,Enemies,Webs,Flock;
+ TArray<FMeadowSubject> Subjects;
+ void Detect(float Dt);
+ void LoadSubjects();
+ bool ShowSenses=true,ShowCones=true;
+ float Kick=0;
+ TArray<FVector> Enemies,Webs,Flock;
  TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> BirdMeshes;
  float FlightClock=0;
  FVector BirdOffset=FVector::ZeroVector;
@@ -64,6 +71,7 @@ private:
  bool Flying=true,Falling=false,Consumed=false;
  UPROPERTY() TObjectPtr<class UCameraComponent> EyeCamera;
  UPROPERTY() TObjectPtr<USceneComponent> Insect;
+ UPROPERTY() TObjectPtr<USceneComponent> Legs;
  UPROPERTY() TObjectPtr<USceneComponent> LeftWing;
  UPROPERTY() TObjectPtr<USceneComponent> RightWing;
  int32 ZoomLevel=0;
@@ -79,6 +87,8 @@ class AFlightHUD : public AHUD {
  GENERATED_BODY()
 public:
  virtual void DrawHUD() override;
+ UPROPERTY() TObjectPtr<class UTexture2D> MistSprite;
+ void DrawSenses(AMosquitoPawn* Pilot);
  bool DragAngle=false;
  void DrawOptions(AMosquitoPawn* M);
 };

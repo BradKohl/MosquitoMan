@@ -1,4 +1,5 @@
 #include "FlightMode.h"
+#include "DetailMesh.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -17,6 +18,7 @@ void AMosquitoPawn::BuildInsect()
   UE_LOG(LogTemp,Error,TEXT("Could not load the mosquito body"));
   return;
  }
+ Ball=MeadowDetailMesh(Ball,true,20);
  TMap<FString,UInstancedStaticMeshComponent*> Batches;
  for(const FString& Row:Rows){
   TArray<FString> Cells;
@@ -26,7 +28,7 @@ void AMosquitoPawn::BuildInsect()
   auto& Mesh=Batches.FindOrAdd(Cells[0]+TEXT(":")+Cells[1]);
   if(!Mesh){
    Mesh=NewObject<UInstancedStaticMeshComponent>(this);
-   Mesh->SetupAttachment(Group==0?Insect.Get():(Group<0?LeftWing.Get():RightWing.Get()));
+   Mesh->SetupAttachment(Group==2?Legs.Get():Group==0?Insect.Get():(Group<0?LeftWing.Get():RightWing.Get()));
    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
    Mesh->SetCanEverAffectNavigation(false);
    Mesh->SetStaticMesh(Ball);
@@ -70,11 +72,14 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
   Insect->SetVisibility(Show,true);
  }
  if(!Show)return;
- Insect->SetWorldRotation(AimRotation);
- const float Beat=Flying?14.f+23.f*FMath::Sin(GetWorld()->GetTimeSeconds()*68.f):5.f;
+ const float Tuck=FMath::Sin(UE_PI*Kick/.46f);
+ Insect->SetWorldRotation(FRotator(AimRotation.Pitch+24*Tuck,AimRotation.Yaw,AimRotation.Roll));
+ Legs->SetRelativeScale3D(FVector(1-.16*Tuck,1-.32*Tuck,1-.56*Tuck));
+ const float Beat=Kick>0?5.f+Tuck*(39.f+15.f*FMath::Sin(FlightClock*50.f)):Flying?14.f+23.f*FMath::Sin(GetWorld()->GetTimeSeconds()*68.f):5.f;
  RightWing->SetRelativeRotation(FRotator(0,0,-Beat));
  LeftWing->SetRelativeRotation(FRotator(0,0,Beat));
 }
+
 
 
 

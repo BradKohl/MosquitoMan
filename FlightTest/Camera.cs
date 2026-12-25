@@ -39,7 +39,7 @@ partial class Flight {
  }
  void CompileInsect(){
   string[] rows=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","insect.csv"));
-  for(int group=-1;group<=1;group++){
+  for(int group=-1;group<=2;group++){
    glNewList(3+group,4864);
    foreach(string row in rows){
     var t=row.Split(',');if(int.Parse(t[0])!=group)continue;
@@ -50,8 +50,8 @@ partial class Flight {
     glRotated(-Math.Atan2(v[10],Math.Sqrt(v[8]*v[8]+v[9]*v[9]))*180/Pi,0,1,0);
     glScaled(v[5],v[6],v[7]);glBegin(4);
     Body unit=new Body("leaf,ffffff,0,0,0,2,2,2");
-    double h=Pi/10;
-    for(int i=0;i<20;i++)for(int j=-5;j<5;j++){
+    double h=Pi/18;
+    for(int i=0;i<36;i++)for(int j=-9;j<9;j++){
      double a=i*h,b=j*h;
      V p=PointOn(unit,a,b),q=PointOn(unit,a+h,b),r=PointOn(unit,a+h,b+h),s=PointOn(unit,a,b+h);
      ColorOf(color,.83+.32*p.z-.17*p.x,color==0xb2e5ef?.54:1);
@@ -65,10 +65,12 @@ partial class Flight {
  void DrawInsect(V x,V y,V z){
   glPushMatrix();glTranslated(pos.x,pos.y,pos.z);
   glMultMatrixd(new double[]{x.x,x.y,x.z,0,y.x,y.y,y.z,0,z.x,z.y,z.z,0,0,0,0,1});
-  glScaled(.001,.001,.001);glCallList(3);
+  double tuck=Math.Sin(Pi*kick/.46);
+  glRotated(24*tuck,0,-1,0);glScaled(.001,.001,.001);glCallList(3);
+  glPushMatrix();glScaled(1-.16*tuck,1-.32*tuck,1-.56*tuck);glCallList(5);glPopMatrix();
   for(int side=-1;side<=1;side+=2){
    glPushMatrix();glTranslated(0,0,2);
-   glRotated(side*(air?14+23*Math.Sin(68*time):5),1,0,0);
+   glRotated(side*(kick>0?5+tuck*(39+15*Math.Sin(time*50)):air?14+23*Math.Sin(68*time):5),1,0,0);
    glCallList(3+side);glPopMatrix();
   }
   glPopMatrix();

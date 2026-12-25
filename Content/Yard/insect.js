@@ -26,12 +26,15 @@ for(let s of [-1,1]){
  limb(0,black,[12,4*s,5],[16,6*s,5.8],.12)
  for(let i=-1;i<=1;i++){
   let a=[2.2*i,s,-1],b=[9*i-2,10*s,1],c=[15*i-4,14*s,-8],d=[19*i-6,17*s,-11]
-  limb(0,black,a,b,.52);limb(0,black,b,c,.4);limb(0,black,c,d,.28)
-  oval(0,ivory,b,[.64,.64,.64]);oval(0,ivory,c,[.48,.48,.48])
+  limb(2,black,a,b,.52);limb(2,black,b,c,.4);limb(2,black,c,d,.28)
+  oval(2,ivory,b,[.64,.64,.64]);oval(2,ivory,c,[.48,.48,.48])
  }
+ for(let i=0;i<6;i++)limb(s,'7aafbd',[-2-i*1.5,(4+i*2.7)*s,.21],[-1-i*2,(9+i*2.7)*s,.21],.095)
+ for(let i=0;i<5;i++)limb(0,black,[9+i*.62,s*(2+i*.44),3+i*.44],[9+i*.74,s*(3.3+i*.44),4.1+i*.45],.075)
  oval(s,'b2e5ef',[-7,13*s,0],[14,3.8,.19],[-8,12*s,0])
  limb(s,'476979',[0,2*s,.18],[-14,24*s,.18],.19)
  limb(s,'6c899a',[0,2*s,.18],[-12,15*s,.18],.13)
  limb(s,'6c899a',[-6,11*s,.18],[-6,17*s,.18],.12)
 }
 require('fs').writeFileSync(__dirname+'/insect.csv',rows.join('\n'))
+

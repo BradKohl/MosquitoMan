@@ -1,0 +1,123 @@
+#include "FlightMode.h"
+#include "Engine/World.h"
+#include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "DrawDebugHelpers.h"
+
+namespace {
+constexpr double SightRange=3600., HalfAngle=.64;
+FVector BirdPosition(double Clock){
+ return FVector(-6000*FMath::Sin(Clock*.75),500*FMath::Sin(Clock*1.5),520*FMath::Sin(Clock*2.));
+}
+FVector Facing(double Time,double Phase){
+ const double Az=.47*FMath::Sin(Time*.85+Phase),El=-.25+.12*FMath::Sin(Time*.62+Phase);
+ return FVector(-FMath::Cos(Az)*FMath::Cos(El),FMath::Sin(Az)*FMath::Cos(El),FMath::Sin(El));
+}
+}
+void AMosquitoPawn::LoadSubjects(){
+ TArray<FString> Rows;
+ FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/creatures.csv")));
+ for(const FString& Row:Rows){
+  TArray<FString> Col;Row.ParseIntoArray(Col,TEXT(","));
+  if(Col.Num()!=14)continue;
+  auto Point=[&](int32 I){return FVector(FCString::Atod(*Col[I]),FCString::Atod(*Col[I+1]),FCString::Atod(*Col[I+2]))*1000.;};
+  FMeadowSubject C;
+  C.Kind=FName(*Col[0]);C.Eye=Point(1);C.Nose=Point(4);C.Core=Point(7);C.End=Point(11);
+  C.Radius=FCString::Atod(*Col[10])*1000.;C.Phase=Subjects.Num()*2.399;
+  Subjects.Add(C);
+ }
+}
+void AMosquitoPawn::Detect(float Dt){
+ const FVector Here=GetActorLocation();
+ Alert=0;
+ FCollisionQueryParams Query(SCENE_QUERY_STAT(Sight),false,this);
+ for(auto& C:Subjects){
+  if(C.Kind!=TEXT("awake"))continue;
+  FVector V=Here-C.Eye,Axis=Facing(FlightClock,C.Phase);
+  const double Distance=V.Size();
+  bool Visible=Distance<SightRange&&V.GetSafeNormal().Dot(Axis)>FMath::Cos(HalfAngle)
+    &&!GetWorld()->LineTraceTestByChannel(C.Eye,Here,ECC_Visibility,Query);
+  double Rate=(.58+.54*FMath::Min(1.,VelocityMM.Size()/2000.)+(Flying?.19:0.))*(1-.65*Distance/SightRange)/(1+.24*Traits[3]);
+  C.Notice=FMath::Clamp(C.Notice+Dt*(Visible?Rate:-.77),0.,1.);
+  if(Visible&&C.Notice>=1&&Distance<1180&&Threat<=0){
+   Threat=.36f;EscapeFrom=Here;C.Notice=.18;Danger();
+  }
+  Alert=FMath::Max(Alert,float(C.Notice));
+  if(!ShowCones||Distance>11000)continue;
+  const FVector Side=FVector::UpVector.Cross(Axis).GetSafeNormal(),Vertical=Axis.Cross(Side);
+  const FColor Tint=C.Notice>.72?FColor(255,62,27):C.Notice>.1?FColor(255,165,40):FColor(255,222,135);
+  FVector Previous=C.Eye;
+  for(int32 I=0;I<=36;I++){
+   const double Angle=UE_PI*I/18.;
+   FVector Ray=Axis*FMath::Cos(HalfAngle)+(Side*FMath::Cos(Angle)+Vertical*FMath::Sin(Angle))*FMath::Sin(HalfAngle);
+   FVector Boundary=C.Eye+Ray*SightRange;
+   FHitResult Hit;
+   if(GetWorld()->LineTraceSingleByChannel(Hit,C.Eye,Boundary,ECC_Visibility,Query))Boundary=Hit.ImpactPoint;
+   if(I>0){
+    DrawDebugLine(GetWorld(),Previous,Boundary,Tint,false,-1.f,0,1.9f);
+    if(I%9==0)DrawDebugLine(GetWorld(),C.Eye,Boundary,Tint,false,-1.f,0,1.4f);
+   }
+   Previous=Boundary;
+  }
+ }
+}
+void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
+ if(!Pilot->ShowSenses||Pilot->Choosing)return;
+ auto* PC=GetOwningPlayerController();
+ if(!PC||!PC->PlayerCameraManager)return;
+ if(!MistSprite){
+  TArray64<uint8> Bytes;
+  for(int Y=0;Y<64;++Y)for(int X=0;X<64;++X){
+   const double A=FMath::Max(0.,1.-FMath::Sqrt(FMath::Square(X-31.5)+FMath::Square(Y-31.5))/32.);
+   Bytes.Add(255);Bytes.Add(255);Bytes.Add(255);Bytes.Add(uint8(255*A*A));
+  }
+  MistSprite=UTexture2D::CreateTransient(64,64,PF_B8G8R8A8,NAME_None,Bytes);
+  if(!MistSprite)return;
+  MistSprite->UpdateResource();
+ }
+ const FVector Camera=PC->PlayerCameraManager->GetCameraLocation(),Forward=PC->PlayerCameraManager->GetCameraRotation().Vector();
+ const double Focal=Canvas->SizeX*.5/FMath::Tan(UE_PI*Pilot->FieldAngle/360.);
+ const double Clock=Pilot->FlightClock;
+ FCollisionQueryParams Q(SCENE_QUERY_STAT(Scent),false,Pilot);
+ auto Halo=[&](const FVector& Center,double Radius,FLinearColor Color){
+  const double Depth=(Center-Camera).Dot(Forward);
+  if(Depth<20)return;
+  const FVector Screen=Project(Center);
+  float R=FMath::Min(float(Canvas->SizeY)*.58f,float(Focal*Radius/Depth));
+  if(Screen.X< -R||Screen.X>Canvas->SizeX+R||Screen.Y< -R||Screen.Y>Canvas->SizeY+R)return;
+  DrawTexture(MistSprite,Screen.X-R,Screen.Y-R,2*R,2*R,0,0,1,1,Color,BLEND_Additive);
+ };
+ for(const auto& C:Pilot->Subjects){
+  bool Bird=C.Kind==TEXT("bird");
+  const FVector Offset=Bird?Pilot->BirdOffset:FVector::ZeroVector;
+  const FVector Center=C.Core+Offset;
+  const double Distance=FVector::Dist(Camera,Center);
+  if(Distance>17000||(Center-Camera).Dot(Forward)<-2000)continue;
+  const double Fade=FMath::Clamp((17000.-Distance)/6000.,0.,1.)*FMath::Min(1.,Distance/(C.Radius*1.25));
+  const int Steps=1+FMath::CeilToInt(FVector::Dist(C.Core,C.End)/(C.Radius*1.15));
+  for(int I=0;I<Steps;++I){
+   FVector Pos=Center+(C.End-C.Core)*(double(I)/FMath::Max(1,Steps-1));
+   FHitResult H;
+   if(GetWorld()->LineTraceSingleByChannel(H,Camera,Pos,ECC_Visibility,Q)&&FVector::Dist(H.ImpactPoint,Pos)>C.Radius*1.1)continue;
+   Halo(Pos,C.Radius*1.78,FLinearColor(1.f,.012f,.042f,float(Fade*(.44+.12*FMath::Sin(6*Clock+C.Phase)))));
+  }
+  const double Scale=FMath::Min(1.,C.Radius*.0038);
+  bool Occluded=false;
+  int Count=Bird?76:24;
+  for(int I=0;I<Count;++I){
+   double F=double(I)/Count,Age=F*1.65,T=Clock-Age;
+   FVector Origin=C.Nose+(Bird?BirdPosition(T):FVector::ZeroVector);
+   FVector Exhale=C.Kind==TEXT("sleeper")?FVector::UpVector:C.Kind==TEXT("awake")?Facing(T,C.Phase):FVector(-1,0,.12);
+   FVector Mist=Origin+Exhale*((1-FMath::Exp(-Age*4))*460.*Scale)+FVector(70*Age,340*Age+54*FMath::Sin(6*T+C.Phase)*F,200*Age+65*F*FMath::Sin(8*T+C.Phase));
+   if(I%4==0)Occluded=GetWorld()->LineTraceTestByChannel(Camera,Mist,ECC_Visibility,Q);
+   if(Occluded)continue;
+   double Puff=.18+.82*FMath::Pow(.5+.5*FMath::Cos(3.7*T+C.Phase),3.);
+   Halo(Mist,(59+173*F)*Scale,FLinearColor(.38f,.84f,1.f,float(Fade*(1-F)*Puff*(Bird?.225:.49))));
+  }
+ }
+}
+

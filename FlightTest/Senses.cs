@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
+partial class Flight {
+ [DllImport("opengl32")]static extern void glDepthMask(byte enabled);
+ class Creature {
+  public string kind;
+  public V eye,nose,core,end;
+  public double radius,phase,suspicion;
+  public Creature(string row,int index){
+   string[] t=row.Split(',');kind=t[0];phase=index*2.399;
+   Func<int,V> v=i=>new V(double.Parse(t[i]),double.Parse(t[i+1]),double.Parse(t[i+2]));
+   eye=v(1);nose=v(4);core=v(7);radius=double.Parse(t[10]);end=v(11);
+  }
+  public V Look(double t){
+   double az=.47*Math.Sin(t*.85+phase),el=-.25+.12*Math.Sin(t*.62+phase);
+   return new V(-Math.Cos(az)*Math.Cos(el),Math.Sin(az)*Math.Cos(el),Math.Sin(el));
+  }
+ }
+ List<Creature> life=new List<Creature>();
+ bool cones=true,senses=true;
+ double kick;
+ const double reach=3.6,half=.64;
+ static V BirdAt(double t){return new V(-6*Math.Sin(t*.75),.5*Math.Sin(t*1.5),.52*Math.Sin(2*t));}
+ void ReadLife(){
+  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","creatures.csv")))life.Add(new Creature(row,life.Count));
+ }
+ static bool Slab(double v,double d,double h,ref double lo,ref double hi){
+  if(Math.Abs(d)<1e-9)return Math.Abs(v)<h;
+  double m=(-h-v)/d,n=(h-v)/d;lo=Math.Max(lo,Math.Min(m,n));hi=Math.Min(hi,Math.Max(m,n));return lo<hi;
+ }
+ static double Entry(Body b,V origin,V ray){
+  V p=origin-b.p,h=b.h;
+  if(!b.Round){
+   double lo=0,hi=1;
+   return Slab(p.x,ray.x,h.x,ref lo,ref hi)&&Slab(p.y,ray.y,h.y,ref lo,ref hi)&&Slab(p.z,ray.z,h.z,ref lo,ref hi)?lo:1;
+  }
+  V o=new V(p.x/h.x,p.y/h.y,p.z/h.z),r=new V(ray.x/h.x,ray.y/h.y,ray.z/h.z);
+  double a=r.Dot(r),q=o.Dot(r),c=o.Dot(o)-1,disc=q*q-a*c;
+  if(c<=0)return 0;
+  return a<1e-10||q>=0||disc<=0?1:Math.Min(1,(-q-Math.Sqrt(disc))/a);
+ }
+ double Sight(V from,V ray){
+  double fraction=1;
+  foreach(var b in nearby){
+   if(b.kind=="bird"||b.kind=="web")continue;
+   fraction=Math.Min(fraction,Entry(b,from,ray));
+  }
+  return fraction;
+ }
+ void Detect(double dt){
+  alert=0;
+  foreach(Creature c in life){
+   if(c.kind!="awake")continue;
+   V to=pos-c.eye;double r=to.Len;
+   bool inside=r<reach&&to.Unit.Dot(c.Look(flightClock))>Math.Cos(half);
+   bool seen=inside&&Sight(c.eye,to)>.999;
+   double gain=(.58+.54*Math.Min(1,vel.Len/2)+(air?.19:0))*(1-.65*r/reach)/(1+.24*traits[3]);
+   c.suspicion=Math.Max(0,Math.Min(1,c.suspicion+dt*(seen?gain:-.77)));
+   if(seen&&c.suspicion>=1&&r<1.18&&threat<=0){
+    target=pos;threat=.36;Danger();c.suspicion=.18;
+   }
+   alert=Math.Max(alert,c.suspicion);
+  }
+ }
+ // Camera-facing soft falloff. Depth tests preserve foreground silhouettes.
+ void Glow(V center,V side,V vertical,double radius,int tint,double strength){
+  const int N=16;
+  V last=side*radius;
+  for(int i=1;i<=N;i++){
+   double t=2*Pi*i/N;V d=(side*Math.Cos(t)+vertical*Math.Sin(t))*radius;
+   ColorOf(tint,1,strength);P(center);ColorOf(tint,1,0);P(center+last);P(center+d);last=d;
+  }
+ }
+ void DrawSenses(V side,V vertical){
+  if(!senses&&!cones)return;
+  glDepthMask(0);glBlendFunc(770,1);glBegin(4);
+  foreach(var c in life){
+   V at=c.kind=="bird"?BirdAt(flightClock):new V();
+   double dist=(c.core+at-pos).Len;
+   if(dist>17)continue;
+   double fade=Math.Min(1,(17-dist)/6)*Math.Min(1,dist/(c.radius*1.25));
+   if(senses){
+    double pulse=.72+.22*Math.Sin(6*flightClock+c.phase);
+    int steps=1+(int)Math.Ceiling((c.end-c.core).Len/(c.radius*1.15));
+    for(int i=0;i<steps;i++){
+     V p=c.core+at+(c.end-c.core)*(i/(double)Math.Max(1,steps-1));
+     Glow(p+(pos-p).Unit*c.radius*.72,side,vertical,c.radius*1.56,0xff122c,fade*pulse*.37);
+    }
+    double span=Math.Min(1,c.radius*3.8);
+    int samples=c.kind=="bird"?96:36;
+    for(int i=0;i<samples;i++){
+     double f=i/(double)samples,age=f*1.65,t=flightClock-age;
+     V p=c.nose+(c.kind=="bird"?BirdAt(t):new V());
+     V ex=c.kind=="sleeper"?Z:c.kind=="awake"?c.Look(t):new V(-1,0,.12);
+     p+=ex*((1-Math.Exp(-age*4))*.46*span)+new V(.07*age,.34*age+.054*Math.Sin(6*t+c.phase)*f,.2*age+.065*f*Math.Sin(8*t+c.phase));
+     double puff=.18+.82*Math.Pow(.5+.5*Math.Cos(3.7*t+c.phase),3);
+     Glow(p,side,vertical,(.060+.152*f)*span,0x9cefff,fade*(1-f)*puff*(c.kind=="bird"?.17:.29));
+    }
+   }
+  }
+  glEnd();glBlendFunc(770,771);
+  if(cones)foreach(Creature c in life){
+   if(c.kind!="awake"||(pos-c.eye).Len>11)continue;
+   V look=c.Look(flightClock),right=Z.Cross(look).Unit,upCone=look.Cross(right);
+   int color=c.suspicion>.72?0xff4628:c.suspicion>.1?0xffb934:0xffdf8a;
+   V prev=new V();
+   for(int i=0;i<=48;i++){
+    double t=i*Pi/24;
+    V dir=look*Math.Cos(half)+(right*Math.Cos(t)+upCone*Math.Sin(t))*Math.Sin(half);
+    V v=c.eye+dir*(reach*Sight(c.eye,dir*reach));
+    if(i>0){
+     glBegin(4);ColorOf(color,1,.035);P(c.eye);ColorOf(color,1,.093);P(prev);P(v);glEnd();
+     glBegin(1);ColorOf(color,1,.41);P(prev);P(v);
+     if(i%12==0){P(c.eye);P(v);}glEnd();
+    }
+    prev=v;
+   }
+  }
+  glDepthMask(1);
+ }
+ void VisionTest(){
+  Check(life.Count==53&&life.FindAll(v=>v.kind=="awake").Count==8&&life.FindAll(v=>v.kind=="bird").Count==16,"one sensor per subject");
+  var guard=life.Find(v=>v.kind=="awake");
+  Reset();pos=guard.eye-guard.Look(0)*.6;UpdateNearby();Detect(3);Check(guard.suspicion==0&&threat==0,"blind side");
+  pos=guard.eye+guard.Look(flightClock)*.63;UpdateNearby();
+  Body wall=new Body("box,333333,-10.4,-2.1,1.72,.04,2,1");nearby.Add(wall);
+  Detect(3);Check(guard.suspicion==0,"cover");nearby.Remove(wall);
+  Detect(.5);Check(guard.suspicion>0&&guard.suspicion<1,"alert grows");
+  pos=guard.eye-guard.Look(flightClock)*.7;Detect(1);Check(guard.suspicion==0,"alert decays");
+  pos=guard.eye+guard.Look(flightClock)*2.1;UpdateNearby();Detect(4);Check(guard.suspicion>.95&&threat==0,"outside arm reach");
+  pos=guard.eye+guard.Look(flightClock)*.63;Detect(3);Check(threat>0&&slow>0,"swat in reach");
+  Reset();pos=new V(11,-.72,1.21);UpdateNearby();Detect(4);Check(threat==0,"sleeping");
+  Reset();air=false;Jump();Check(kick>0,"jump pose");Step(.04);Jump();Check(kick>.4&&jumps==2,"second kick");Reset();
+ }
+}
+
