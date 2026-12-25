@@ -1,6 +1,14 @@
-# Mosquito Man 0.24.1 / High Alert - Recess
+# Mosquito Man 0.25 / Macro Grove
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Macro Vision demonstration
+
+Choose your founder, then press J once to line up with the open fly-through in the valley. Boost with Shift or press J again to visit the coneflower, alder, sleeping fox, lily pond, dew web and palm in order. H switches between the simplest meshes and adaptive detail at the same position. V keeps its sensory function.
+
+Five detail levels use distance to the subject bounds, with nominal boundaries at 0.39, 2.6, 6.5 and 19.5 metres. These correspond to 15, 100, 250 and 750 unmutated body lengths. Collision remains fixed. The display subjects have fixed poses. The Windows standalone adds textured shading, blended mesh transitions and near-focus blur that fades with speed and switches off during sensory vision. The Unreal prototype uses vertex colours sampled from the textures and discrete mesh transitions.
+
+The baked assets are included. Developers can regenerate them with node Content/Yard/macro.js. Run Test.cmd for regression checks, then set MM_CAPTURE=1 and run FlightCheck.exe macro for seven pairs of captures. Clear MM_CAPTURE before running FlightCheck.exe grove-run for frame timings.
 
 ## Recess
 

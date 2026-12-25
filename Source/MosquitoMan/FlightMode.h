@@ -8,6 +8,11 @@
 #include "WeatherModel.h"
 #include "FlightMode.generated.h"
 
+struct FMacroPatch {
+ FVector Center,Half;
+ int Level=0;
+ TWeakObjectPtr<class UProceduralMeshComponent> Mesh;
+};
 struct FPortraitPart { int32 Group; FString Hex; FVector Center,Radii; FQuat Axis; };
 struct FWildPerformer {
  int32 PreviousMood=0,Id=0,Count=0,Mode=0,Turn=0,Rank=0;
@@ -53,6 +58,11 @@ public:
  AMosquitoPawn();
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
+ TArray<FMacroPatch> MacroPatches;
+ bool MacroEnabled=true;
+ int MacroStop=0;
+ void BuildMacroGrove(AActor* Yard,USceneComponent* Root);
+ void GroveTick(APlayerController* PC);
  FWeatherModel Weather;
  TWeakObjectPtr<class UDirectionalLightComponent> OrbitSun;
  TWeakObjectPtr<class USkyLightComponent> OrbitFill;

@@ -116,6 +116,7 @@ static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,US
   if(Corridor.Contains(FMath::RoundToInt(Y*2)*1024+FMath::RoundToInt(X*2)))continue;
   if(FMath::Abs(X-36)<1.45&&FMath::Abs(Y-8)<1.45)continue;
   if((X>45.8&&X<67.8&&FMath::Abs(Y)<14)||(X>18&&X<48&&Y>0&&Y<4.9)||(X>42.8&&X<49&&Y>0&&Y<8.8)||(X>2.8&&X<23&&Y>4.4&&Y<12.6))continue;
+  if(FMath::Abs(X+45)<3.6&&FMath::Abs(Y)<2.95)continue;
   bool Skip=X>7.55&&X<18.45&&Y>-4.4&&Y<9.5;
   for(FVector2D C:{FVector2D(-9,-4),FVector2D(23,22),FVector2D(-34,25),FVector2D(33,-26)}){
    if(X>C.X-6.5&&X<C.X+6&&Y>C.Y-2.8&&Y<C.Y+5){Skip=true;break;}
@@ -169,9 +170,17 @@ void AFlightMode::StartPlay(){
  UStaticMesh* Bevel=MeadowDetailMesh(Cube,false,6);
  auto* Player=Cast<AMosquitoPawn>(World->GetFirstPlayerController()?World->GetFirstPlayerController()->GetPawn():nullptr);
  BuildDivide(Yard,Root,Cube);
+ TArray<FString> Colliders;
+ if(Player){
+  Player->BuildMacroGrove(Yard,Root);
+  FFileHelper::LoadFileToStringArray(Colliders,*(FPaths::ProjectContentDir()/TEXT("Yard/macro.csv")));
+  Lines.Append(Colliders);
+ }
  if(Player){Player->ReadMotion();Player->FoodWeb.roofs.Add(FVector(6,-150,31));Player->FoodWeb.roofs.Add(FVector(36,-302,4));}
  TMap<FString,UInstancedStaticMeshComponent*> Groups,Proxies;
+ int RowNumber=0;
  for(const FString& Line:Lines){
+  const bool Invisible=RowNumber++>=Lines.Num()-Colliders.Num();
   TArray<FString> T;Line.ParseIntoArray(T,TEXT(","));
   if(Player&&T.Num()>=8&&(T[0]=="crown"||(T[0]=="leaf"&&FCString::Atod(*T[5])>1.12)))
    Player->FoodWeb.roofs.Add(FVector(FCString::Atod(*T[2]),FCString::Atod(*T[3]),FCString::Atod(*T[4])));
@@ -218,13 +227,13 @@ void AFlightMode::StartPlay(){
   const FQuat Orientation=Strip?FRotationMatrix::MakeFromX(FVector(FCString::Atod(*T[8]),FCString::Atod(*T[9]),FCString::Atod(*T[10]))).ToQuat():Limb?FRotationMatrix::MakeFromZ(FVector(FCString::Atod(*T[8]),FCString::Atod(*T[9]),FCString::Atod(*T[10]))).ToQuat():FQuat::Identity;
   const FTransform Placement(Orientation,P*1000.,Size*10.);
   if(Proxy)Proxy->AddInstance(Placement);
-  Group->AddInstance(Placement);
+  if(!Invisible)Group->AddInstance(Placement);
   if(Player&&T[0]==TEXT("relic")){
    Player->Relics.Add(P*1000.);Player->RelicMeshes.Add(Group);
   }
   if(Player&&T[0]==TEXT("crab"))Player->Crabs.Add(P*1000.);
  }
- if(Player){Player->ReadPeople();Player->AnimateForest();}
+ if(Player){Player->Webs.AddUnique(FVector(-45190,1180,880));Player->ReadPeople();Player->AnimateForest();}
  auto* Mist=NewObject<UExponentialHeightFogComponent>(Yard);
  Mist->SetupAttachment(Root);Mist->SetMobility(EComponentMobility::Movable);
  if(Player){Player->OrbitSun=Sun;Player->OrbitFill=Fill;Player->StormFog=Mist;}
@@ -428,6 +437,7 @@ void AMosquitoPawn::Tick(float Dt){
   const bool Sea=PC->WasInputKeyJustPressed(EKeys::O);
   SetActorLocation(Sea?FVector(2000,106000,3450):FVector(40000,5000,3200));PC->SetControlRotation(Sea?FRotator(-7.5,90,0):FRotator(-4.6,4.6,0));
  }
+ GroveTick(PC);
  if(PC->WasInputKeyJustPressed(EKeys::F11))VisitDivide(PC);
  if(PC->WasInputKeyJustPressed(EKeys::Y))VisitRiver(PC);
  const bool WellTrip=PC->WasInputKeyJustPressed(EKeys::U);

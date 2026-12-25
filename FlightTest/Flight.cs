@@ -18,6 +18,7 @@ struct V {
  public V Unit{get{return this*(1/Math.Max(1e-10,Len));}}
 }
 class Body {
+ public bool macroProxy;
  public V[] grid;
  public Flight.Pose rotation;public int track;public V rest,bounds;public bool strip;public V p,h,axis; public double radius,halfLength; public string kind; public int color;
  public Body(string row){
@@ -371,9 +372,10 @@ void Mesh(Body b){
  }
 }
 void Compile(){
+ CompileCells();
  glNewList(palette+1,4864);glBegin(4);
  foreach(var b in yard){
- if(b.grid!=null||b.kind=="relic"||b.track!=0||b.kind=="bird"||b.kind=="plume")continue;Mesh(b);
+ if(b.macroProxy||b.grid!=null||b.kind=="relic"||b.track!=0||b.kind=="bird"||b.kind=="plume")continue;
  if(b.p.z>=0&&(b.kind=="stem"||b.h.z>1&&b.kind!="wood")&&b.p.x<8){
  double sz=Math.Max(.12,b.h.x);V p=new V(b.p.x,b.p.y,.002);
  V v=new V(-1,.65,0)*(b.h.z*2),d=new V(.65,1,0)*sz;
@@ -403,7 +405,7 @@ void Compile(){
  }
  glEnd();
  glBegin(1);
- foreach(var web in yard)if(web.kind=="spider"){
+ foreach(var web in yard)if(web.kind=="spider"&&!web.macroProxy){
  ColorOf(0xe5f6fb,.92);
  for(int i=0;i<12;i++){
   double t=i*Pi/6;V v=new V(0,Math.Cos(t),Math.Sin(t)),next=new V(0,Math.Cos(t+Pi/6),Math.Sin(t+Pi/6));
@@ -456,7 +458,7 @@ void Draw(){
   }
  }
  Atmosphere(s,u);glEnd();
- glEnable(2929);glEnable(2912);glFogfv(2918,pos.y< -85&&pos.y> -225?new float[]{.74f,.85f,.94f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,(float)(.018-.012*Math.Max(0,Math.Min(1,(-pos.y-22)/70))+.031*sky.strength));glCallList(palette+1);Shore();DrawMotion();DrawRelics();
+ glEnable(2929);glEnable(2912);glFogfv(2918,pos.y< -85&&pos.y> -225?new float[]{.74f,.85f,.94f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,(float)(.018-.012*Math.Max(0,Math.Min(1,(-pos.y-22)/70))+.031*sky.strength));glCallList(palette+1);DrawCells(eye,a,s,u,w,h);Shore();DrawMotion();DrawRelics();DrawMacro(eye);FocusMacro(w,h);
  
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
@@ -501,14 +503,16 @@ void Toggle(){
 void Init(){
  dc=GetDC(Handle);byte[] p=new byte[40];p[0]=40;p[2]=1;p[4]=37;p[9]=32;p[23]=24;
  if(!SetPixelFormat(dc,ChoosePixelFormat(dc,p),p)||!wglMakeCurrent(dc,wglCreateContext(dc)))throw new Exception("OpenGL initialization failed");
- Compile();CompileShore();CompileJoints();CompileInsect();CompileMotion();
+ CompileMacro();Compile();CompileShore();CompileJoints();CompileInsect();CompileMotion();
 }
 void LoadWorld(){
  sky.Update(0,hourOffset,0,0,false);
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;ReadLife();ReadCorridor();ReadDivide();vessels=Circulation("vascular");branches=Circulation("pulse");
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row));
- banks.AddRange(yard.FindAll(b=>b.kind=="mistbank"));yard.RemoveAll(b=>b.kind=="mistbank");yard.Add(terrain);LoadShelters();
+ banks.AddRange(yard.FindAll(b=>b.kind=="mistbank"));yard.RemoveAll(b=>b.kind=="mistbank");yard.Add(terrain);
+ foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","macro.csv")))yard.Add(new Body(row){macroProxy=true});
+ LoadShelters();
  relics.AddRange(yard.FindAll(b=>b.kind=="relic"));
  LoadMotion();SetupPeople();
  Reset();
@@ -565,6 +569,8 @@ void Test(){TestZoom();CampTest();VisionTest();
    if(args[0]=="recess-test"){g.RecessTest();return;}
    if(args[0]=="effects-panel"){g.RunGame(true);return;}
    if(args[0]=="soundtrack"){g.MixTest();return;}
+   if(args[0]=="grove-run"){g.GroveRun();return;}
+   if(args[0]=="macro"){g.MacroPhotos();return;}
    if(args[0]=="founder"){g.PreviewTest();File.Copy("Preview0.png","Founder.png",true);return;}
    using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();trial.RiverTest();trial.CoastTest();trial.EncounterTest();trial.MemoryTest();trial.ClimateTest();trial.WeatherTest();trial.RecessTest();}
    g.Test();g.ControllerTest();g.LivingTest();g.EvolutionTest();
@@ -752,6 +758,8 @@ void RunGame(bool previewPanel=false){
  if(e.KeyCode==Keys.F2){PondTour();pos=new V(4,-2.55,1.58);pitch=0;UpdateNearby();}
  if(e.KeyCode==Keys.F3)PondTour();
  if(e.KeyCode==Keys.O){PondTour();space=tap=armed=false;pos=new V(2,106,3.45);heading=new V(0,1,0);pitch=-.13;UpdateNearby();}
+ if(e.KeyCode==Keys.J){VisitMacro(stop);stop=(stop+1)%tourNames.Length;}
+ if(e.KeyCode==Keys.H){macro=!macro;ShowNote(macro?"Macro Vision   /   Adaptive":"Macro Vision   /   Base mesh");}
  if(e.KeyCode==Keys.Home){PondTour();space=tap=armed=false;pos=new V(40,5,3.2);heading=new V(1,.08,0).Unit;pitch=-.08;UpdateNearby();}
  if(e.KeyCode==Keys.F11)VisitDivide();
  if(e.KeyCode==Keys.Y)VisitRiver();
@@ -798,7 +806,7 @@ void RunGame(bool previewPanel=false){
   choice.Location=new Point((ClientSize.Width-choice.Width)/2,(ClientSize.Height-choice.Height)/2);
   string state=mutation+"|"+(draft>0?DraftText():ChoiceText());
   if(panelState!=state||now-lastPreview>=1.0/30){panelState=state;lastPreview=now;showcase=now;RenderPortrait();choice.Invalidate();}
-  Text="MOSQUITO MAN   /   HIGH ALERT / PULSE";return;
+  Text="MOSQUITO MAN   /   MACRO GROVE";return;
  }
  if(choice.Visible){panelState="";choice.Hide();Cursor.Hide();Cursor.Position=c;}
  double realDt=dt;Predict(dt);if(slow>0)dt*=.16;flightClock+=dt;PeopleTick(dt);Animate();WeatherTick();
@@ -810,7 +818,7 @@ void RunGame(bool previewPanel=false){
   lesson.Caption(hint,ClientSize.Width,plain?3:slow>0||threat>0||alert>.72||canPierce&&flow==4?1:canPierce||nearPond?2:0);
   lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,PromptTop(ClientSize.Height));
  }
- Text="MOSQUITO MAN   /   RECESS     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Home   /   School   F11   /   Divide     Y   /   River     V   /   Senses     L   /   Beach     U   /   Well")+"     [Esc] Settings";
+ Text="MOSQUITO MAN   /   MACRO GROVE    J Tour    H Detail   |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"J   /   Macro   Home   /   School   F11   /   Divide     Y   /   River     V   /   Senses     L   /   Beach     U   /   Well")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);

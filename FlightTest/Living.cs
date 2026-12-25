@@ -115,6 +115,7 @@ partial class Flight {
   baseline=false;flightClock=0;Animate();
  }
  class Track {
+  public DrawCell visibility=new DrawCell();
   public bool dive,paused; public double delay, startled=-10;
   public V pivot;
   public double[] data;
@@ -162,6 +163,7 @@ partial class Flight {
  }
  void CompileMotion(){
   for(int i=1;i<motions.Count;i++){
+   motions[i].visibility.Measure(motions[i].parts,true);
    glNewList(palette+2000+i,4864);glBegin(4);
    foreach(var b in motions[i].parts){V saved=b.p;b.p=b.rest;Mesh(b);b.p=saved;}
    glEnd();glEndList();
@@ -188,7 +190,8 @@ partial class Flight {
  }
  void DrawMotion(){
   for(int i=1;i<motions.Count;i++){
-   Pose p=motions[i].current;
+   Pose p=motions[i].current;var cell=motions[i].visibility;
+   if(!InFrame(cell,p.Apply(cell.center)))continue;
    glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+2000+i);glPopMatrix();
   }
   glBegin(4);
