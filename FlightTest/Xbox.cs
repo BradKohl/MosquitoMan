@@ -45,7 +45,7 @@ partial class Flight {
   int press=p.buttons&~oldButtons;oldButtons=p.buttons;
   bool rt=p.rt>115;
   bool pierce=rt&&!triggerDown;triggerDown=rt;
-  if(heldA&&!Held(AButton)){heldA=false;if(!keys.Contains(Keys.Space))space=armed=false;}
+  if(heldA&&!Held(AButton)){heldA=false;if(!keys.Contains(Keys.Space))ReleaseJump();}
   forward=strafe=lookX=lookY=0;precision=false;
   if(press!=0||rt||p.lt>90||Axis(p.lx)!=0||Axis(p.ly)!=0||Axis(p.rx)!=0||Axis(p.ry)!=0)padUsed=true;
   if((press&16)!=0){Toggle();if(menu)FocusSetting();return;}
@@ -86,7 +86,7 @@ partial class Flight {
   ApplyPad(new Pad{buttons=AButton,rt=200});Check(space&&clicked,"A and RT");
   clicked=false;ApplyPad(new Pad{rt=200});Check(!space&&!clicked,"release and trigger edge");
   ApplyPad(new Pad{buttons=BButton});Check(dodge>0,"dash");
-  ApplyPad(new Pad());choosing=true;ApplyPad(new Pad{buttons=8});ApplyPad(new Pad{buttons=AButton});
+  ApplyPad(new Pad());choosing=true;chosenMask=0;picks=1;mutation=0;ApplyPad(new Pad{buttons=8});ApplyPad(new Pad{buttons=AButton});
   Check(!choosing&&traits[1]>0,"pad mutation");traits[1]--;ApplyPad(new Pad());Reset();
  }
 }

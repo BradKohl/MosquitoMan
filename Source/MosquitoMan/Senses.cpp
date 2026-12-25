@@ -23,10 +23,10 @@ void AMosquitoPawn::LoadSubjects(){
  FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/creatures.csv")));
  for(const FString& Row:Rows){
   TArray<FString> Col;Row.ParseIntoArray(Col,TEXT(","));
-  if(Col.Num()!=14)continue;
+  if(Col.Num()!=15)continue;
   auto Point=[&](int32 I){return FVector(FCString::Atod(*Col[I]),FCString::Atod(*Col[I+1]),FCString::Atod(*Col[I+2]))*1000.;};
   FMeadowSubject C;
-  C.Kind=FName(*Col[0]);C.Eye=Point(1);C.Nose=Point(4);C.Core=Point(7);C.End=Point(11);
+  C.Kind=FName(*Col[0]);C.Track=FCString::Atoi(*Col[14]);C.Eye=Point(1);C.Nose=Point(4);C.Core=Point(7);C.End=Point(11);
   C.Radius=FCString::Atod(*Col[10])*1000.;C.Phase=Subjects.Num()*2.399;
   Subjects.Add(C);
  }
@@ -42,9 +42,33 @@ void AMosquitoPawn::Detect(float Dt){
   bool Visible=Distance<SightRange&&V.GetSafeNormal().Dot(Axis)>FMath::Cos(HalfAngle)
     &&!GetWorld()->LineTraceTestByChannel(C.Eye,Here,ECC_Visibility,Query);
   double Rate=(.58+.54*FMath::Min(1.,VelocityMM.Size()/2000.)+(Flying?.19:0.))*(1-.65*Distance/SightRange)/(1+.24*Traits[3]);
-  C.Notice=FMath::Clamp(C.Notice+Dt*(Visible?Rate:-.77),0.,1.);
-  if(Visible&&C.Notice>=1&&Distance<1180&&Threat<=0){
-   Threat=.36f;EscapeFrom=Here;C.Notice=.18;Danger();
+  double Heard=0;
+  for(int Sign:{-1,1}){
+   const FVector Ear=C.Eye+FVector(162,153*Sign,-25);
+   const FVector Out=FVector(.18,Sign,-.12).GetSafeNormal();
+   const FVector Delta=Here-Ear;
+   if(Delta.Size()<2400.&&Delta.GetSafeNormal().Dot(Out)>FMath::Cos(.9)){
+    const double Noise=Dash>.46?1.9:Flying?(QuietFlight?.09:.36+.85*FMath::Min(1.,VelocityMM.Size()/3000.)):FMath::Min(.32,VelocityMM.Size()/3600.);
+    const bool Muffled=GetWorld()->LineTraceTestByChannel(Ear,Here,ECC_Visibility,Query);
+    Heard=FMath::Max(Heard,Noise*(Swarm>=15?.8:1.)*(1.-Delta.Size()/2400.)*(Muffled?.12:1.)/(1.+.3*Traits[3]));
+   }
+   if(ShowCones&&Distance<11000){
+    FVector A,B;Out.FindBestAxisVectors(A,B);
+    FVector Prev=Ear;
+    for(int I=0;I<=32;I++){
+     const double T=I*UE_PI/16.;
+     const FVector Boundary=Ear+(Out*FMath::Cos(.9)+(A*FMath::Cos(T)+B*FMath::Sin(T))*FMath::Sin(.9))*2400.;
+     const FColor Blue(43,157,255);
+     if(I>0)DrawDebugLine(GetWorld(),Prev,Boundary,Blue,false,-1.f,0,1.8f);
+     if(I%8==0&&I<32)DrawDebugLine(GetWorld(),Ear,Boundary,Blue,false,-1.f,0,1.8f);
+     Prev=Boundary;
+    }
+   }
+  }
+  const double Signal=(Visible?Rate:0.)+Heard;
+  C.Notice=FMath::Clamp(C.Notice+Dt*(Signal>.08?Signal:-.77),0.,1.);
+  if((Visible||Heard>.08)&&C.Notice>=1&&Distance<1180&&Threat<=0){
+   Threat=.36f;EscapeFrom=Here;C.Notice=.18;Danger(C.Eye);
   }
   Alert=FMath::Max(Alert,float(C.Notice));
   if(!ShowCones||Distance>11000)continue;
@@ -94,13 +118,15 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
  for(const auto& C:Pilot->Subjects){
   bool Bird=C.Kind==TEXT("bird");
   const FVector Offset=Bird?Pilot->BirdOffset:FVector::ZeroVector;
-  const FVector Center=C.Core+Offset;
+  const FWindPose* Track=C.Track&&Pilot->Motion.IsValidIndex(C.Track)?&Pilot->Motion[C.Track]:nullptr;
+  const auto Pose=Track?Track->At(Clock):FTransform::Identity;
+  const FVector Center=Pose.TransformPosition(C.Core)+Offset;
   const double Distance=FVector::Dist(Camera,Center);
   if(Distance>17000||(Center-Camera).Dot(Forward)<-2000)continue;
   const double Fade=FMath::Clamp((17000.-Distance)/6000.,0.,1.)*FMath::Min(1.,Distance/(C.Radius*1.25));
   const int Steps=1+FMath::CeilToInt(FVector::Dist(C.Core,C.End)/(C.Radius*1.15));
   for(int I=0;I<Steps;++I){
-   FVector Pos=Center+(C.End-C.Core)*(double(I)/FMath::Max(1,Steps-1));
+   FVector Pos=Center+Pose.TransformVectorNoScale(C.End-C.Core)*(double(I)/FMath::Max(1,Steps-1));
    FHitResult H;
    if(GetWorld()->LineTraceSingleByChannel(H,Camera,Pos,ECC_Visibility,Q)&&FVector::Dist(H.ImpactPoint,Pos)>C.Radius*1.1)continue;
    Halo(Pos,C.Radius*1.78,FLinearColor(1.f,.012f,.042f,float(Fade*(.44+.12*FMath::Sin(6*Clock+C.Phase)))));
@@ -110,7 +136,7 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   int Count=Bird?76:24;
   for(int I=0;I<Count;++I){
    double F=double(I)/Count,Age=F*1.65,T=Clock-Age;
-   FVector Origin=C.Nose+(Bird?BirdPosition(T):FVector::ZeroVector);
+   FVector Origin=(Track?Track->At(T).TransformPosition(C.Nose):C.Nose)+(Bird?BirdPosition(T):FVector::ZeroVector);
    FVector Exhale=C.Kind==TEXT("sleeper")?FVector::UpVector:C.Kind==TEXT("awake")?Facing(T,C.Phase):FVector(-1,0,.12);
    FVector Mist=Origin+Exhale*((1-FMath::Exp(-Age*4))*460.*Scale)+FVector(70*Age,340*Age+54*FMath::Sin(6*T+C.Phase)*F,200*Age+65*F*FMath::Sin(8*T+C.Phase));
    if(I%4==0)Occluded=GetWorld()->LineTraceTestByChannel(Camera,Mist,ECC_Visibility,Q);

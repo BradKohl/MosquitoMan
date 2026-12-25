@@ -5,11 +5,11 @@ using System.Runtime.InteropServices;
 partial class Flight {
  [DllImport("opengl32")]static extern void glDepthMask(byte enabled);
  class Creature {
-  public string kind;
+  public int track;public string kind;
   public V eye,nose,core,end;
   public double radius,phase,suspicion;
   public Creature(string row,int index){
-   string[] t=row.Split(',');kind=t[0];phase=index*2.399;
+   string[] t=row.Split(',');kind=t[0];track=(int)double.Parse(t[14]);phase=index*2.399;
    Func<int,V> v=i=>new V(double.Parse(t[i]),double.Parse(t[i+1]),double.Parse(t[i+2]));
    eye=v(1);nose=v(4);core=v(7);radius=double.Parse(t[10]);end=v(11);
   }
@@ -59,6 +59,18 @@ partial class Flight {
   }
   return fraction;
  }
+ static V Ear(Creature c,int side){return c.eye+new V(.162,.153*side,-.025);}
+ static V HearingAxis(int side){return new V(.18,side,-.12).Unit;}
+ double Heard(Creature c){
+  double level=0;
+  for(int side=-1;side<=1;side+=2){
+   V ear=Ear(c,side),ray=pos-ear;
+   if(ray.Len>=2.4||ray.Unit.Dot(HearingAxis(side))<=Math.Cos(.9))continue;
+   double noise=dodge>0?1.9:air?(K(System.Windows.Forms.Keys.ControlKey)?.09:.36+.85*Math.Min(1,vel.Len/3)):Math.Min(.32,vel.Len/3.6);
+   level=Math.Max(level,noise*(swarm>=15?.8:1)*(1-ray.Len/2.4)*(Sight(ear,ray)<.999?.12:1)/(1+.3*traits[3]));
+  }
+  return level;
+ }
  void Detect(double dt){
   alert=0;
   foreach(Creature c in life){
@@ -67,9 +79,10 @@ partial class Flight {
    bool inside=r<reach&&to.Unit.Dot(c.Look(flightClock))>Math.Cos(half);
    bool seen=inside&&Sight(c.eye,to)>.999;
    double gain=(.58+.54*Math.Min(1,vel.Len/2)+(air?.19:0))*(1-.65*r/reach)/(1+.24*traits[3]);
-   c.suspicion=Math.Max(0,Math.Min(1,c.suspicion+dt*(seen?gain:-.77)));
-   if(seen&&c.suspicion>=1&&r<1.18&&threat<=0){
-    target=pos;threat=.36;Danger();c.suspicion=.18;
+   double heard=Heard(c),signal=(seen?gain:0)+heard;
+   c.suspicion=Math.Max(0,Math.Min(1,c.suspicion+dt*(signal>.08?signal:-.77)));
+   if((seen||heard>.08)&&c.suspicion>=1&&r<1.18&&threat<=0){
+    target=pos;threat=.36;Danger(c.eye);c.suspicion=.18;
    }
    alert=Math.Max(alert,c.suspicion);
   }
@@ -88,21 +101,23 @@ partial class Flight {
   glDepthMask(0);glBlendFunc(770,1);glBegin(4);
   foreach(var c in life){
    V at=c.kind=="bird"?BirdAt(flightClock):new V();
-   double dist=(c.core+at-pos).Len;
+   Pose pose=c.track>0?motions[c.track].current:new Pose();
+   V core=pose.Apply(c.core),end=pose.Apply(c.end);
+   double dist=(core+at-pos).Len;
    if(dist>17)continue;
    double fade=Math.Min(1,(17-dist)/6)*Math.Min(1,dist/(c.radius*1.25));
    if(senses){
     double pulse=.72+.22*Math.Sin(6*flightClock+c.phase);
     int steps=1+(int)Math.Ceiling((c.end-c.core).Len/(c.radius*1.15));
     for(int i=0;i<steps;i++){
-     V p=c.core+at+(c.end-c.core)*(i/(double)Math.Max(1,steps-1));
+     V p=core+at+(end-core)*(i/(double)Math.Max(1,steps-1));
      Glow(p+(pos-p).Unit*c.radius*.72,side,vertical,c.radius*1.56,0xff122c,fade*pulse*.37);
     }
     double span=Math.Min(1,c.radius*3.8);
     int samples=c.kind=="bird"?96:36;
     for(int i=0;i<samples;i++){
      double f=i/(double)samples,age=f*1.65,t=flightClock-age;
-     V p=c.nose+(c.kind=="bird"?BirdAt(t):new V());
+     V p=(c.track>0?motions[c.track].At(t).Apply(c.nose):c.nose)+(c.kind=="bird"?BirdAt(t):new V());
      V ex=c.kind=="sleeper"?Z:c.kind=="awake"?c.Look(t):new V(-1,0,.12);
      p+=ex*((1-Math.Exp(-age*4))*.46*span)+new V(.07*age,.34*age+.054*Math.Sin(6*t+c.phase)*f,.2*age+.065*f*Math.Sin(8*t+c.phase));
      double puff=.18+.82*Math.Pow(.5+.5*Math.Cos(3.7*t+c.phase),3);
@@ -113,6 +128,18 @@ partial class Flight {
   glEnd();glBlendFunc(770,771);
   if(cones)foreach(Creature c in life){
    if(c.kind!="awake"||(pos-c.eye).Len>11)continue;
+   for(int sign=-1;sign<=1;sign+=2){
+    V origin=Ear(c,sign),axis=HearingAxis(sign),horizontal=Z.Cross(axis).Unit,verticalAxis=axis.Cross(horizontal),last=origin;
+    for(int j=0;j<=32;j++){
+     double arc=j*Pi/16;
+     V edge=origin+(axis*Math.Cos(.9)+(horizontal*Math.Cos(arc)+verticalAxis*Math.Sin(arc))*Math.Sin(.9))*2.4;
+     if(j>0){
+      glBegin(4);ColorOf(0x239cff,1,.09);P(origin);ColorOf(0x4aaaff,1,.035);P(last);P(edge);glEnd();
+      glBegin(1);ColorOf(0x369bff,1,.58);P(last);P(edge);if(j%8==0){P(origin);P(edge);}glEnd();
+     }
+     last=edge;
+    }
+   }
    V look=c.Look(flightClock),right=Z.Cross(look).Unit,upCone=look.Cross(right);
    int color=c.suspicion>.72?0xff4628:c.suspicion>.1?0xffb934:0xffdf8a;
    V prev=new V();
@@ -134,8 +161,14 @@ partial class Flight {
   var perch=yard.Find(b=>b.kind=="wood"&&(b.p-new V(-56,6.79,1.82)).Len<.001);
   V contact;Check(perch!=null&&Math.Abs(perch.Gap(new V(-56,6.79,1.94),out contact)-.02)<.001&&contact.z>.99,"branch perch");
   Check(Entry(perch,new V(-56,6.79,2.82),Z*(-2))<.5,"branch cover");
-  Check(life.Count==75&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==8&&life.FindAll(v=>v.kind=="bird").Count==16,"one sensor per subject");
+  Check(life.Count==83&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==8&&life.FindAll(v=>v.kind=="bird").Count==16,"one sensor per subject");
   var guard=life.Find(v=>v.kind=="awake");
+  Reset();pos=Ear(guard,1)+HearingAxis(1)*.75;UpdateNearby();vel=new V(3,0,0);
+  double loud=Heard(guard);Check(loud>.6,"flight noise");
+  keys.Add(System.Windows.Forms.Keys.ControlKey);Check(Heard(guard)<.08,"precision noise");keys.Clear();
+  var barrier=new Body("box,dddddd,-9.9,-1.56,1.7,1,.04,1");nearby.Add(barrier);
+  Check(Heard(guard)<loud*.2,"muffled");nearby.Remove(barrier);
+  Detect(2);Check(threat>0,"audible swat");
   Reset();pos=guard.eye-guard.Look(0)*.6;UpdateNearby();Detect(3);Check(guard.suspicion==0&&threat==0,"blind side");
   pos=guard.eye+guard.Look(flightClock)*.63;UpdateNearby();
   Body wall=new Body("box,333333,-10.4,-2.1,1.72,.04,2,1");nearby.Add(wall);

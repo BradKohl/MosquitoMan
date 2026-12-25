@@ -6,7 +6,13 @@
 #include "FlightOptions.h"
 #include "FlightMode.generated.h"
 
-struct FMeadowSubject { FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
+struct FWindPose {
+ FVector Pivot=FVector::ZeroVector;
+ TArray<FVector4> Samples;
+ TWeakObjectPtr<USceneComponent> Node;
+ FTransform At(double Time) const;
+};
+struct FMeadowSubject { int32 Track=0; FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
 
 UCLASS()
 class AFlightMode : public AGameModeBase {
@@ -28,7 +34,12 @@ public:
  bool NearFood=false, OnFood=false, CanPierce=false;
  int32 MealsLearned=0;
  float Meal=0;
- int32 Eggs=0;
+ int32 Eggs=0,Swarm=0,Brood=0,Choices=1,Picked=0,Generation=1;
+ double Cycle=0;
+ bool Draining=false,Royal=false,SaveOK=true;
+ bool ReadyEgg() const{return !Draining&&Cycle>=20&&Eggs<10;}
+ void Hatch();
+ void Inherit(int32 I);
  bool ThirdPerson=false;
  float Threat=0; bool AutoSlow=true,Choosing=false;
  float Slow=0,Alert=0,Lockout=0;
@@ -43,7 +54,18 @@ public:
  TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> BirdMeshes;
  float FlightClock=0;
  FVector BirdOffset=FVector::ZeroVector;
- void Danger();
+ void Danger(FVector Point);
+ FVector DangerPoint=FVector::ZeroVector;
+ TArray<FWindPose> Motion;
+ void ReadMotion();
+ void AnimateForest();
+ void SnapNearby();
+ void SpawnSac(FVector P);
+ TWeakObjectPtr<USceneComponent> Ride;
+ UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> SpawnMesh;
+ TArray<FVector> Sacs;
+ float Feedback=0;
+ bool BlockedEgg=false,NearPond=false,OnPond=false,PlaceEgg=false,TapFlight=false,QuietFlight=false;
  bool QuietScore=false,NightScore=false;
  UPROPERTY() TObjectPtr<class UTexture2D> SwatPalm;
  UPROPERTY() TObjectPtr<class USoundWaveProcedural> ScoreWave;

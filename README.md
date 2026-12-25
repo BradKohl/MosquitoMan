@@ -1,14 +1,30 @@
-# Mosquito Man 0.9 / Treetops
+# Mosquito Man 0.10 / Living Swarm
 
 Press V or controller View to start a low pass from the west edge of the meadow. Use H to hide flight instruments, then roll the wheel back for the shoulder view. The V shortcut resets the current meal and vitals. Tab or Menu opens settings even with the HUD hidden.
+
+## Living Swarm
+
+Tap Space or Xbox A in flight to gain height. Hold for 0.17 seconds to leave flight and land on the closest surface within five body lengths, including the ceiling. Out of range you drop. Tap while grounded to jump. The orange arrow points toward danger during Skeeter-Time. AHEAD or BEHIND identifies the hemisphere.
+
+Blue cones mark hearing on both sides of each awake human. Boosting and dashing attract attention. Holding Ctrl or LT reduces flight noise, as does cover. Stop moving on a surface for silence. Muting wing audio has no effect on detection. G or right stick toggles both sight and hearing overlays.
+
+The blue bar fills in 20 simulation seconds. Hold Space or A to land on water. Press E or Xbox X once when charged. A sac appears instantly. The bar drains over five seconds and starts recharging. No meal required. Leave one body length between sacs. Your last sac is your respawn point.
+
+Each death grants one mutation plus an extra distinct pick at 3, 6 and 10 sacs that life. Choose 1-4 or use D-pad and A. Ten sacs also give the next generation one emergency return to the nest at half health. A rescue does not replenish the egg allowance.
+
+At death, sacs join the permanent swarm in Saved/Swarm.txt. Each adds 1% flight endurance up to 50%. At 5, feeding restores health 30% faster. At 15, noise detection drops 20%. At 30, maximum Skeeter-Time grows to three seconds. Nest locations and chosen trait levels last for this session. The design document describes possible future features.
 
 ## Treetops tour
 
 Press F6 to visit a squirrel and a woodpecker, F7 to fly to a bear by the western edge, or F8 to see the branching canopy. Each shortcut resets vitals and the current meal like C. For the screenshot framing set FOV to 75, turn off sense effects with T and hide instruments with H. The screenshots are from the Windows preview.
 
-The meadow now has 197 trees. Land on the limbs or use them as cover. Eight squirrels and eight woodpeckers share eight perch trees. Six brown bears stand around the perimeter. These new animals stay in place and emit CO2 and red pulses. Aim at the body or head to feed. The generator in Content/Yard/woodland.js runs as part of generate.js.
+The meadow has 205 trees. Branches sway and leaves flutter. Eight squirrels cross between pairs of trees, woodpeckers peck in bursts and six bears patrol the edges. Aim at the body or head to feed. The generator in Content/Yard/woodland.js runs as part of generate.js.
+
+Press F9 for a deer or F10 for a rabbit. Four deer and four rabbits live in separate clearings away from people and bear patrols.
 
 ## How to start
+
+Extract the entire archive. On Windows double-click FirstBlood.exe for the compiled preview. Keep Content beside it.
 
 - Windows UE 5.8. Double-click LaunchValley.cmd. It builds the editor module if absent, then launches game mode. Use BuildUnreal.cmd to rebuild after editing sources or to install missing dependencies. Close the previous Unreal window first.
 - Apple silicon. This is source code. On a Mac with Unreal Engine 5.8 and Xcode including Metal tools installed, open Terminal in the extracted folder and run `bash BuildMac.sh`. Set UE58 to the engine installation directory if it isn't in /Users/Shared/Epic Games/UE_5.8. The script builds the Mac editor target and starts game mode.
@@ -19,7 +35,7 @@ The meadow now has 197 trees. Land on the limbs or use them as cover. Eight squi
 
 The automatic profile uses SteamDeck=1 or recognizable Deck GPU strings first, then Apple M4 family on Mac, then a laptop fallback for other Macs and selected integrated graphics. Other hardware defaults to Desktop. A manual selection overrides detection. The M4 profile includes M4 Macs beyond the Air. No RAM size is assumed.
 
-Each entry lists target 3D render width and frame cap. These are settings, not performance measurements. The render scale stays between 40% and 100% of the current viewport width. The window retains its aspect ratio and UI resolution. A window smaller than the target uses native width. In-editor PIE skips global graphics changes. Use standalone game mode for testing.
+Each entry lists target 3D render width and frame cap. Actual performance varies by device. The render scale stays between 40% and 100% of the current viewport width. The window retains its aspect ratio and UI resolution. A window smaller than the target uses native width. In-editor PIE skips global graphics changes. Use standalone game mode for testing.
 
 | Device | Performance | Balanced (default) | Quality |
 |---|---|---|---|
@@ -53,23 +69,24 @@ Press C for a practice view over the nearest picnic. Fly toward the red blanket,
 * Wheel back for four shoulder distances, forward for first person. Esc opens Windows settings. Tab opens Unreal settings. Drag the horizontal FOV slider from 75 to 130 degrees, reset to 105. Both tests use Saved/FOV.txt and Saved/Skeeter.txt.
 * Auto Skeeter-Time starts enabled. Switch it off in settings. An imminent swat, predicted hard collision or nearby predator or web can slow simulation to 16% speed for up to 2.5 seconds depending on stamina, followed by a cooldown. Look input stays live. Proximity checks can trigger early and cannot guarantee a save.
 * Hold Space to land on exposed skin or fur. Stop moving and aim down within about 26 degrees of the surface beneath your feet. The mint indicator means you can click once to pierce. You can release the mouse button. Click again, move, look away or jump to detach. The progress bar tracks five cumulative seconds of feeding. The coaching text retires after three complete meals in a session. Watch the amber awareness bar for a possible swat. Escape at least 26 cm from the attack point. Return to finish the meal.
-* After a meal land on a pond and press E. The next generation starts above that pond. After death press 1 for speed, 2 for health, 3 for agility, or 4 for stealth. Traits and nests persist during the current session only.
+* Look down to see each golden egg sac. The newest one sets your spawn.
 * B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Five synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js.
 
 Base health lasts 30 minutes without feeding. A full stamina bar lasts 7 minutes 30 seconds in flight. Recovery rates and collision damage are unchanged. Timings use simulation time.
 
 ## Meadow senses
 
-Press G to show or hide the scanning vision cones (right stick click in Unreal). T toggles windblown CO2 and red pulses on nearby creatures. These display switches leave detection active. All 75 subjects emit both cues. A glow can also mark danger. You can feed on humans, dogs, cats, squirrels, woodpeckers and bears.
+Press G to show or hide the scanning vision cones (right stick click in Unreal). T toggles windblown CO2 and red pulses on nearby creatures. These display switches leave detection active. All 83 subjects emit both cues. A glow can also mark danger. You can feed on humans, dogs, cats, squirrels, woodpeckers, bears, deer and rabbits.
 
 Each of the eight awake humans scans independently. Stay behind them or break sight behind solid cover to lose attention. The amber bar shows the highest awareness. Moving fast and flying close inside the cone attract attention. Stealth slows detection. Vision reaches 3.6 metres. At full awareness a human can start a swat within 1.18 metres if you are still visible. Sleeping humans have no vision cone.
 
 Roll back and tap Space on a surface to see the body pitch, legs tuck and wings flare. Tap again in midair to repeat the animation. In first person the proboscis bobs.
 
 ## Scope
-The 240 by 180 metre field contains four picnic camps, a bedroom, five water locations and patrolling birds. People and ground animals stay in place. Rounded models have denser visible geometry with separate simple collision shapes. Predator and web hazards use proximity. Ground animal movement, articulated swats, chemical scent simulation, temperature, inherited saves and human patrols remain future work. A photographic palm cutout follows the strike in screen space. It is a visual effect with no separate collision. Grass detail and trail effects vary between renderers. Unreal uses the Entry map and constructs scenery at runtime. One metre is 1,000 Unreal units.
+The 240 by 180 metre field contains four picnic camps, a bedroom, five water locations and patrolling birds. People and camp pets stay in place. Rounded models have denser visible geometry with separate simple collision shapes. Predator and web hazards use proximity. Articulated swats, chemical scent simulation, temperature, full run saves and human patrols remain future work. A photographic palm cutout follows the strike in screen space. It is a visual effect with no separate collision. Grass detail and trail effects vary between renderers. Unreal uses the Entry map and constructs scenery at runtime. One metre is 1,000 Unreal units.
 
 Test.cmd runs Windows-only checks. Set MM_CAPTURE=1 to write 15 camera test frames. FlightCheck.exe render camp uses the picnic viewpoint. The deterministic node scripts generate.js, insect.js and buzz.js in Content/Yard reproduce the included CSV and wing effects. No Node installation is needed to play.
+
 
 
 

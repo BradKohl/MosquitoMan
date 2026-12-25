@@ -1,5 +1,14 @@
 // Rebuild only the trees, preserving the gameplay seed and the meadow flight lanes.
-module.exports=function(rows,put,add){
+module.exports=function(rows,emit,add){
+ const motion=require('./motion')()
+ let id=0,windIndex=0,animal=0,bearIndex=0
+ function put(kind,c,...v){
+  let key=id
+  if(kind==='crown')key=motion.wind[windIndex][1]
+  if(kind==='wood'&&v[2]>2.7&&v[3]<.3)key=motion.wind[windIndex][0]
+  emit(kind,c,...v)
+  if(key)rows[rows.length-1]+=','+key
+ }
  const trees=[],keep=[]
  for(let i=0;i<rows.length;i++){
   const [kind,c,x,y,z]=rows[i].split(',')
@@ -17,7 +26,7 @@ module.exports=function(rows,put,add){
  }
  const palettes=[['315a40','477440','76963e','a3b744'],['425e37','718439','a4a435','d1b543'],['315946','53784a','709642','98ad48'],['77412c','a95829','dc8434','f3b542']]
  function tree([x,y,h],index,home=false){
-  const at=(a,b,z)=>[x+a,y+b,z],leaf=(...v)=>put('crown',...v)
+  windIndex=index%4;const at=(a,b,z)=>[x+a,y+b,z],leaf=(...v)=>put('crown',...v)
   const colors=palettes[home?1:index%11===0?3:index%3]
   const w=home?.52:.32+h*.032
   limb(at(0,0,0),at(0,0,h*.59),w,1)
@@ -65,7 +74,7 @@ module.exports=function(rows,put,add){
   return (c,a,b,h,w,l,d,k='detail')=>put(k,c,x+a,y+b,z+h,w,l,d)
  }
  function squirrel(x,y,z){
-  const m=model(x,y,z)
+  const group=motion.leap(animal,x,y,false);id=group;const m=model(x,y,z)
   m('ba5725',0,0,.183,.216,.244,.33,'pet')
   m('e99548',0,-.087,.19,.161,.11,.232)
   m(cream,-.016,-.128,.204,.112,.052,.184)
@@ -84,15 +93,17 @@ module.exports=function(rows,put,add){
   }
   m('744025',0,-.206,.239,.079,.08,.105)
   m('503326',0,-.206,.28,.093,.088,.044)
-  for(let j=0;j<19;j++){
+  id=motion.leap(animal,x,y,true);for(let j=0;j<19;j++){
    let t=j/18,u=.087+.27*Math.sin(t*2.96),v=.105+.495*t+.057*Math.sin(t*5),d=.095+.105*Math.sin(t*2.6)
    m(j>15?'ffbe74':j%3?'c65b24':'a44723',0,u,v,d,d*1.08,d*1.23)
    m('ed8d38',-.029,u+.032,v+.02,d*.82,d*.95,d)
   }
-  add('squirrel',[x,y-.16,z+.38],[x,y-.245,z+.35],[x,y,z+.22],.19,[x,y+.21,z+.39])
+  id=0;add('squirrel',[x,y-.16,z+.38],[x,y-.245,z+.35],[x,y,z+.22],.19,[x,y+.21,z+.39],group)
  }
  function pecker(x,y,z){
-  const body=model(x,y,z),m=(c,a,b,h,w,l,d,k)=>body(c,b,a,h,l,w,d,k)
+  const head=motion.peck(animal++),body=model(x,y,z),m=(c,a,b,h,w,l,d,k)=>{
+   id=h>.1?head:0;body(c,b,a,h,l,w,d,k);id=0
+  }
   m('212437',0,0,0,.183,.142,.351,'pet')
   m('eee0bf',.051,0,.025,.121,.146,.25)
   m('202331',.046,0,.175,.175,.153,.167,'pet')
@@ -109,19 +120,20 @@ module.exports=function(rows,put,add){
   }
   m('b21f27',.016,0,-.134,.12,.109,.102)
   m('1b2333',-.044,0,-.198,.084,.099,.235)
-  add('woodpecker',[x,y+.08,z+.18],[x,y+.19,z+.18],[x,y,z],.16,[x,y+.04,z+.18])
+  add('woodpecker',[x,y+.08,z+.18],[x,y+.19,z+.18],[x,y,z],.16,[x,y+.04,z+.18],head)
  }
  for(let [i,[x,y]] of [[-56,6],[-31,-14],[26,11],[44,-16],[72,13],[-89,-15],[14,-32],[7,35]].entries()){
   tree([x,y,6.7],i,true)
   limb([x,y,1.82],[x,y+1.58,1.82],.2,1)
-  limb([x,y+1.51,1.82],[x+.24,y+2.18,2.46],.115,2)
-  limb([x,y+1.52,1.82],[x-.24,y+2.21,2.07],.073,3)
-  put('crown','849c38',x+.25,y+2.33,2.52,1.1,.95,.79)
-  put('crown','b4b942',x-.25,y+2.33,2.18,.83,.86,.55)
+
+  tree([x,y+5.04,6.2],i+1,false)
+  limb([x,y+5.04,1.82],[x,y+3.66,1.82],.2,1)
+  limb([x,y+5.04,1.12],[x,y+4.19,1.82],.12,2)
   squirrel(x,y+.96,1.92);pecker(x-.145,y-.385,2.40)
  }
  function bear(x,y){
-  const m=model(x,y,0)
+  const base=motion.walk(bearIndex,x,y,0),left=motion.walk(bearIndex,x,y,-1),right=motion.walk(bearIndex++,x,y,1)
+  id=base;const m=model(x,y,0)
   m('51382d',0,.22,.93,1.03,1.73,1.14,'pet')
   m('604233',-.03,-.19,1.14,1.02,1.07,.93,'pet')
   m('664333',-.19,-.68,1.19,.86,.82,.804,'pet')
@@ -135,14 +147,17 @@ module.exports=function(rows,put,add){
    m(eye,-.392+s*.174,-.972-s*.1,1.277,.089,.083,.089)
    m('ffdeac',-.419+s*.174,-1.001-s*.1,1.294,.021,.022,.024)
    for(let j of [-1,1]){
-    let b=.145+j*.526+s*.085
+    id=s*j>0?left:right;let b=.145+j*.526+s*.085
     m('483028',s*.308,b,.56,.427,.518,1.04,'pet')
     m('382827',s*.308,b-.096,.143,.437,.617,.27,'pet')
     for(let i=-1;i<=1;i++)m('bd9f79',s*.308+i*.092,b-.388,.102,.046,.091,.052)
    }
+   id=base
   }
-  add('bear',[x-.41,y-.98,1.27],[x-.57,y-1.17,1.14],[x-.17,y-.59,1.13],.76,[x,y+.46,.95])
+  id=0;add('bear',[x-.41,y-.98,1.27],[x-.57,y-1.17,1.14],[x-.17,y-.59,1.13],.76,[x,y+.46,.95],base)
  }
  for(let p of [[-110,18],[-104,-53],[108,26],[105,-42],[23,81],[-27,-82]])bear(...p)
+ require('./quiet')((track,...args)=>{id=track;put(...args);id=0},add,motion)
+ motion.save()
 }
 

@@ -2,7 +2,7 @@
 // species, eyes, breath origin, aura center, aura radius, second aura endpoint
 module.exports=function(put,world){
  const rows=[]
- function add(kind,e,n,p,r,q=p){rows.push([kind,...[...e,...n,...p,r,...q].map(x=>x.toFixed(4))].join(','))}
+ function add(kind,e,n,p,r,q=p,track=0){rows.push([kind,...[...e,...n,...p,r,...q,track].map(x=>x.toFixed(4))].join(','))}
  function detail(c,...v){put('detail',c,...v)}
  add('sleeper',[11,-.72,1.13],[11,-.68,1.14],[11,-.72,1],.3,[10.64,-.17,.86])
  for(let [x,y] of [[-9,-4],[23,22],[-34,25],[33,-26]]){

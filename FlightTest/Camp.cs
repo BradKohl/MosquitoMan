@@ -26,13 +26,14 @@ partial class Flight {
   nearby.Clear();localCenter=pos;
   foreach(Body b in yard){
    if(b.kind=="detail"||b.kind=="plume")continue;
-   if(b.kind=="bird"){nearby.Add(b);continue;}
+   if(b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
    V d=pos-b.p;
    if(Math.Abs(d.x)<b.h.x+4&&Math.Abs(d.y)<b.h.y+4&&Math.Abs(d.z)<b.h.z+4)nearby.Add(b);
   }
  }
- void Danger(){
-  if(autoSlow&&lockout<=0&&energy>.01){slow=energy*2.5;lockout=slow+1.5;}
+ void Danger(){Danger(pos+Aim);}
+ void Danger(V origin){
+  if(autoSlow&&lockout<=0&&energy>.01){dangerPoint=origin;slow=energy*(swarm>=30?3:2.5);lockout=slow+1.5;}
  }
  void Predict(double dt){
   UpdateNearby();slow=Math.Max(0,slow-dt);lockout-=dt;
@@ -42,22 +43,24 @@ partial class Flight {
    double d=v.Len;
    
    if(b.kind=="spider"){
-    if(d<.95)Danger();
+    if(d<.95)Danger(b.p);
     if(Math.Abs(v.x)<.032&&d<.54)health=0;
    }
    if(b.kind=="snake"||b.kind=="lizard"||b.kind=="bird"){
-    if(d<.65)Danger();
+    if(d<.65)Danger(b.p);
     if(d<.156)health=0;
    }
    if(vel.Len>2.6&&lockout<=0){
     V n;double gap=b.Gap(pos,out n),closing=-vel.Dot(n);
-    if(closing>2.6&&gap<closing*.14&&gap>=R)Danger();
+    if(closing>2.6&&gap<closing*.14&&gap>=R)Danger(pos-n*gap);
    }
   }
  }
  void Choose(int i){
   if(!choosing||i<0||i>3)return;
-  traits[i]++;choosing=false;keys.Clear();
+  if((chosenMask&(1<<i))!=0)return;
+  chosenMask|=1<<i;traits[i]++;choosing=--picks>0;keys.Clear();
+  if(choosing)while((chosenMask&(1<<mutation))!=0)mutation=(mutation+1)%4;
  }
  void SetupSlow(){
   var path=Path.Combine(Path.GetDirectoryName(fovFile),"Skeeter.txt");
