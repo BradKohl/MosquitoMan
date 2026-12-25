@@ -18,15 +18,27 @@ struct V {
  public V Unit{get{return this*(1/Math.Max(1e-10,Len));}}
 }
 class Body {
- public V p,h; public string kind; public int color;
+ public V p,h,axis; public double radius,halfLength; public string kind; public int color;
  public Body(string row){
  var t=row.Split(','); kind=t[0]; color=Convert.ToInt32(t[1],16);
  p=new V(double.Parse(t[2]),double.Parse(t[3]),double.Parse(t[4]));
  h=new V(double.Parse(t[5]),double.Parse(t[6]),double.Parse(t[7]))*.5;
+ if(kind=="wood"){
+  axis=new V(double.Parse(t[8]),double.Parse(t[9]),double.Parse(t[10])).Unit;
+  radius=h.x;halfLength=h.z;
+  h=new V(Math.Abs(axis.x),Math.Abs(axis.y),Math.Abs(axis.z))*halfLength+new V(radius,radius,radius);
+ }
  }
  public bool Round{get{return kind!="box"&&kind!="stem";}}
  public double Gap(V q,out V n){
  V v=q-p;
+ if(kind=="wood"){
+  double axial=v.Dot(axis); V radial=v-axis*axial;
+  double side=radial.Len-radius,cap=Math.Abs(axial)-halfLength;
+  V top=axis*(axial<0?-1:1);
+  if(side>0&&cap>0){V edge=radial.Unit*side+top*cap;n=edge.Unit;return edge.Len;}
+  n=cap>side?top:radial.Unit;return Math.Max(side,cap);
+ }
  if(Round){
  V u=new V(v.x/h.x,v.y/h.y,v.z/h.z);
  V g=new V(u.x/h.x,u.y/h.y,u.z/h.z);
@@ -195,8 +207,22 @@ V PointOn(Body b,double a,double t){
  V h=b.h;return b.p+new V(Math.Cos(a)*Math.Cos(t)*h.x,Math.Sin(a)*Math.Cos(t)*h.y,Math.Sin(t)*h.z);
 }
 void Mesh(Body b){
+ if(b.kind=="wood"){
+  V axis=b.axis,across=axis.Cross(Math.Abs(axis.z)<.93?Z:new V(1,0,0)).Unit,along=axis.Cross(across);
+  V basePt=b.p-axis*b.halfLength,endPt=b.p+axis*b.halfLength;
+  int sides=b.radius>.14?18:10;
+  for(int i=0;i<sides;i++){
+   double a=i*2*Pi/sides,q=(i+1)*2*Pi/sides;
+   V d=(across*Math.Cos(a)+along*Math.Sin(a))*b.radius,e=(across*Math.Cos(q)+along*Math.Sin(q))*b.radius;
+   ColorOf(b.color,.82+.27*d.Unit.Dot(new V(.35,-.55,.76))+.07*Math.Sin(i*9));
+   Tri(basePt+d,basePt+e,endPt+e);Tri(basePt+d,endPt+e,endPt+d);
+   ColorOf(b.color,.67);Tri(basePt,basePt+e,basePt+d);
+   ColorOf(b.color,1.14);Tri(endPt,endPt+d,endPt+e);
+  }
+  return;
+ }
  if(b.Round){
- int count=b.kind=="web"?12:b.kind=="leaf"?(b.h.x>.4?20:12):b.kind=="bird"?20:b.kind=="plume"?12:28;
+ int count=b.kind=="crown"?10:b.kind=="web"?12:b.kind=="leaf"?(b.h.x>.4?20:12):b.kind=="bird"?20:b.kind=="plume"?12:28;
  for(int i=0;i<count;i++)for(int j=0;j<count/2;j++){
  double s=2*Pi/count,a=i*s,t=j*s-Pi/2;
  V p=PointOn(b,a,t),q=PointOn(b,a+s,t),u=PointOn(b,a+s,t+s),v=PointOn(b,a,t+s);
@@ -219,13 +245,21 @@ void Compile(){
  glNewList(1,4864);glBegin(4);
  foreach(var b in yard){
  if(b.kind=="bird"||b.kind=="plume")continue;Mesh(b);
- if((b.kind=="stem"||b.h.z>1)&&b.p.x<8){
+ if((b.kind=="stem"||b.h.z>1&&b.kind!="wood")&&b.p.x<8){
  double sz=Math.Max(.12,b.h.x);V p=new V(b.p.x,b.p.y,.002);
  V v=new V(-1,.65,0)*(b.h.z*2),d=new V(.65,1,0)*sz;
  ColorOf(0x415e38,1);Tri(p-d,p+d,p+v+d);Tri(p-d,p+v-d,p+v+d);
  }
  }
- PaintMeadow();var rng=new Random(58);
+ PaintMeadow();
+ foreach(var c in life)if(c.kind=="bear"){
+  V mid=c.end+new V(.16,-.3,.024-c.end.z);
+  for(int i=0;i<32;i++){
+   double a=i*Pi/16,b=a+Pi/16;
+   ColorOf(0x514933,.93);Tri(mid,mid+new V(Math.Cos(a)*.74,Math.Sin(a)*1.21,0),mid+new V(Math.Cos(b)*.74,Math.Sin(b)*1.21,0));
+  }
+ }
+ var rng=new Random(58);
  for(int i=0;i<31000;i++){
  double x=rng.NextDouble()*23-15,y=rng.NextDouble()*22-11;
  if((x-2)*(x-2)+(y-2)*(y-2)<1.8||Math.Abs(x+9)<2&&Math.Abs(y+4)<1.39||Math.Abs(x+5)<1.65&&Math.Abs(y+5)<1.55||Math.Pow((x+13)/2.08,2)+Math.Pow((y+1)/1.56,2)<1)continue;
@@ -389,8 +423,10 @@ void Test(){TestZoom();CampTest();VisionTest();
     }
     g.quietScore=true;for(int j=0;j<180;j++)g.MixBlock();
     g.Check(!Array.Exists(g.pcm,x=>Math.Abs((int)x)>5),"mute music");
-    g.Reset();if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
-    foreach(int degrees in new int[]{75,130,105}){
+    g.Reset();if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
+    if(args.Length>1&&args[1]=="grove"){
+     for(int i=6;i<=8;i++){g.Grove(i);g.zoom=0;g.fov.Value=75;g.Draw();File.Copy("capture0-75.png","grove"+i+".png",true);}
+    }else foreach(int degrees in new int[]{75,130,105}){
      g.fov.Value=degrees;
      for(int i=0;i<5;i++){g.zoom=i;g.Ease(1);g.Draw();}
     }
@@ -400,6 +436,12 @@ void Test(){TestZoom();CampTest();VisionTest();
   return;
  }
  g.RunGame();
+}
+void Grove(int view){
+ Reset();
+ if(view==6){pos=new V(-57.93,6.47,2.18);pitch=2*Pi/180;}
+ if(view==7){pos=new V(-112.2,15.7,1.02);heading=new V(1,1,0).Unit;pitch=-Pi/180;}
+ if(view==8){pos=new V(-66.75,7.05,1.38);pitch=Pi/11;}
 }
 void RunGame(){
  ClientSize=new Size(1280,720);MinimumSize=new Size(640,400);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
@@ -435,6 +477,7 @@ void RunGame(){
  if(e.KeyCode==Keys.V)ValleyStart();
  if(e.KeyCode==Keys.H)gallery=!gallery;
  if(e.KeyCode==Keys.J)steady=!steady;
+ if(e.KeyCode>=Keys.F6&&e.KeyCode<=Keys.F8)Grove(6+(int)e.KeyCode-(int)Keys.F6);
  if(e.KeyCode==Keys.C){Reset();pos=new V(-15,-4,3);pitch=-.26;}
  if(e.KeyCode==Keys.M)quietScore=!quietScore;
  if(e.KeyCode==Keys.N)nightScore=!nightScore;

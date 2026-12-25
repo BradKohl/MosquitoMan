@@ -32,6 +32,16 @@ partial class Flight {
  }
  static double Entry(Body b,V origin,V ray){
   V p=origin-b.p,h=b.h;
+  if(b.kind=="wood"){
+   double lo=0,hi=1,z=p.Dot(b.axis),dz=ray.Dot(b.axis);
+   if(!Slab(z,dz,b.halfLength,ref lo,ref hi))return 1;
+   V radial=p-b.axis*z,delta=ray-b.axis*dz;
+   double aa=delta.Dot(delta),bb=delta.Dot(radial),cc=radial.Dot(radial)-b.radius*b.radius;
+   if(aa<1e-12)return cc<=0?lo:1;
+   double det=bb*bb-aa*cc;if(det<0)return 1;
+   lo=Math.Max(lo,(-bb-Math.Sqrt(det))/aa);hi=Math.Min(hi,(-bb+Math.Sqrt(det))/aa);
+   return lo<=hi?lo:1;
+  }
   if(!b.Round){
    double lo=0,hi=1;
    return Slab(p.x,ray.x,h.x,ref lo,ref hi)&&Slab(p.y,ray.y,h.y,ref lo,ref hi)&&Slab(p.z,ray.z,h.z,ref lo,ref hi)?lo:1;
@@ -121,7 +131,10 @@ partial class Flight {
   glDepthMask(1);
  }
  void VisionTest(){
-  Check(life.Count==53&&life.FindAll(v=>v.kind=="awake").Count==8&&life.FindAll(v=>v.kind=="bird").Count==16,"one sensor per subject");
+  var perch=yard.Find(b=>b.kind=="wood"&&(b.p-new V(-56,6.79,1.82)).Len<.001);
+  V contact;Check(perch!=null&&Math.Abs(perch.Gap(new V(-56,6.79,1.94),out contact)-.02)<.001&&contact.z>.99,"branch perch");
+  Check(Entry(perch,new V(-56,6.79,2.82),Z*(-2))<.5,"branch cover");
+  Check(life.Count==75&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==8&&life.FindAll(v=>v.kind=="bird").Count==16,"one sensor per subject");
   var guard=life.Find(v=>v.kind=="awake");
   Reset();pos=guard.eye-guard.Look(0)*.6;UpdateNearby();Detect(3);Check(guard.suspicion==0&&threat==0,"blind side");
   pos=guard.eye+guard.Look(flightClock)*.63;UpdateNearby();

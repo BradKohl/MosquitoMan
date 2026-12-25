@@ -1,6 +1,12 @@
-# Mosquito Man 0.8 / Wingbeats
+# Mosquito Man 0.9 / Treetops
 
 Press V or controller View to start a low pass from the west edge of the meadow. Use H to hide flight instruments, then roll the wheel back for the shoulder view. The V shortcut resets the current meal and vitals. Tab or Menu opens settings even with the HUD hidden.
+
+## Treetops tour
+
+Press F6 to visit a squirrel and a woodpecker, F7 to fly to a bear by the western edge, or F8 to see the branching canopy. Each shortcut resets vitals and the current meal like C. For the screenshot framing set FOV to 75, turn off sense effects with T and hide instruments with H. The screenshots are from the Windows preview.
+
+The meadow now has 197 trees. Land on the limbs or use them as cover. Eight squirrels and eight woodpeckers share eight perch trees. Six brown bears stand around the perimeter. These new animals stay in place and emit CO2 and red pulses. Aim at the body or head to feed. The generator in Content/Yard/woodland.js runs as part of generate.js.
 
 ## How to start
 
@@ -54,7 +60,7 @@ Base health lasts 30 minutes without feeding. A full stamina bar lasts 7 minutes
 
 ## Meadow senses
 
-Press G to show or hide the scanning vision cones (right stick click in Unreal). T toggles windblown CO2 and red pulses on nearby creatures. These display switches leave detection active. All 53 subjects emit both cues. A glow can also mark danger. Only humans, dogs and cats are feeding targets.
+Press G to show or hide the scanning vision cones (right stick click in Unreal). T toggles windblown CO2 and red pulses on nearby creatures. These display switches leave detection active. All 75 subjects emit both cues. A glow can also mark danger. You can feed on humans, dogs, cats, squirrels, woodpeckers and bears.
 
 Each of the eight awake humans scans independently. Stay behind them or break sight behind solid cover to lose attention. The amber bar shows the highest awareness. Moving fast and flying close inside the cone attract attention. Stealth slows detection. Vision reaches 3.6 metres. At full awareness a human can start a swat within 1.18 metres if you are still visible. Sleeping humans have no vision cone.
 
@@ -64,6 +70,7 @@ Roll back and tap Space on a surface to see the body pitch, legs tuck and wings 
 The 240 by 180 metre field contains four picnic camps, a bedroom, five water locations and patrolling birds. People and ground animals stay in place. Rounded models have denser visible geometry with separate simple collision shapes. Predator and web hazards use proximity. Ground animal movement, articulated swats, chemical scent simulation, temperature, inherited saves and human patrols remain future work. A photographic palm cutout follows the strike in screen space. It is a visual effect with no separate collision. Grass detail and trail effects vary between renderers. Unreal uses the Entry map and constructs scenery at runtime. One metre is 1,000 Unreal units.
 
 Test.cmd runs Windows-only checks. Set MM_CAPTURE=1 to write 15 camera test frames. FlightCheck.exe render camp uses the picnic viewpoint. The deterministic node scripts generate.js, insect.js and buzz.js in Content/Yard reproduce the included CSV and wing effects. No Node installation is needed to play.
+
 
 
 

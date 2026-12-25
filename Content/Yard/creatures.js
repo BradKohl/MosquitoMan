@@ -1,6 +1,6 @@
 // One breathing source per creature. Coordinates in metres.
 // species, eyes, breath origin, aura center, aura radius, second aura endpoint
-module.exports=function(put){
+module.exports=function(put,world){
  const rows=[]
  function add(kind,e,n,p,r,q=p){rows.push([kind,...[...e,...n,...p,r,...q].map(x=>x.toFixed(4))].join(','))}
  function detail(c,...v){put('detail',c,...v)}
@@ -54,5 +54,6 @@ module.exports=function(put){
    }
   }
  }
+ require('./woodland')(world,put,add)
  require('fs').writeFileSync(__dirname+'/creatures.csv',rows.join('\n'))
 }

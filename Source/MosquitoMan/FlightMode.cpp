@@ -123,17 +123,21 @@ void AFlightMode::StartPlay(){
  if(!Cube||!Ball||!FFileHelper::LoadFileToStringArray(Lines,*(FPaths::ProjectContentDir()/TEXT("Yard/yard.csv")))){
   UE_LOG(LogTemp,Error,TEXT("Cannot load the flight yard"));return;
  }
+ UStaticMesh* Wood=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+ if(!Wood)Wood=Cube;
+ UStaticMesh* Canopy=MeadowDetailMesh(Ball,true,5);
  UStaticMesh* Smooth=MeadowDetailMesh(Ball,true,16);
  UStaticMesh* Bevel=MeadowDetailMesh(Cube,false,6);
  TMap<FString,UInstancedStaticMeshComponent*> Groups,Proxies;
  for(const FString& Line:Lines){
   TArray<FString> T;Line.ParseIntoArray(T,TEXT(","));
-  if(T.Num()!=8)continue;
+  const bool Limb=T.Num()==11&&T[0]==TEXT("wood");
+  if(!Limb&&T.Num()!=8)continue;
   const bool Box=T[0]==TEXT("box")||T[0]==TEXT("stem");
   auto& Proxy=Proxies.FindOrAdd(T[0]);
   if(!Proxy&&T[0]!=TEXT("detail")&&T[0]!=TEXT("bird")&&T[0]!=TEXT("plume")){
    Proxy=NewObject<UInstancedStaticMeshComponent>(Yard);
-   Proxy->SetupAttachment(Root);Proxy->SetStaticMesh(Box?Cube:Ball);
+   Proxy->SetupAttachment(Root);Proxy->SetStaticMesh(Limb?Wood:Box?Cube:Ball);
    Proxy->SetCollisionProfileName(TEXT("BlockAll"));Proxy->ComponentTags.Add(FName(*T[0]));
    Proxy->SetVisibility(false);Proxy->SetCastShadow(false);Proxy->RegisterComponent();
   }
@@ -141,7 +145,7 @@ void AFlightMode::StartPlay(){
   if(!Group){
    Group=NewObject<UInstancedStaticMeshComponent>(Yard);
    Group->SetupAttachment(Root);
-   Group->SetStaticMesh(Box?Bevel:Smooth);
+   Group->SetStaticMesh(Limb?Wood:T[0]==TEXT("crown")?Canopy:Box?Bevel:Smooth);
    Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
    Group->ComponentTags.Add(FName(*T[0]));
    Group->RegisterComponent();
@@ -156,7 +160,8 @@ void AFlightMode::StartPlay(){
   }
   FVector P(FCString::Atod(*T[2]),FCString::Atod(*T[3]),FCString::Atod(*T[4]));
   FVector Size(FCString::Atod(*T[5]),FCString::Atod(*T[6]),FCString::Atod(*T[7]));
-  const FTransform Placement(FQuat::Identity,P*1000.,Size*10.);
+  const FQuat Orientation=Limb?FRotationMatrix::MakeFromZ(FVector(FCString::Atod(*T[8]),FCString::Atod(*T[9]),FCString::Atod(*T[10]))).ToQuat():FQuat::Identity;
+  const FTransform Placement(Orientation,P*1000.,Size*10.);
   if(Proxy)Proxy->AddInstance(Placement);
   Group->AddInstance(Placement);
  }
@@ -309,6 +314,9 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::R))Respawn();
  if(PC->WasInputKeyJustPressed(EKeys::H)){Options.Clean=!Options.Clean;Options.Save();}
  if(PC->WasInputKeyJustPressed(EKeys::V)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)){Respawn();SetActorLocation(FVector(-71000,0,2300));PC->SetControlRotation(FRotator(-3,0,0));}
+ if(PC->WasInputKeyJustPressed(EKeys::F6)){Respawn();SetActorLocation(FVector(-57930,6470,2180));PC->SetControlRotation(FRotator(2,0,0));}
+ if(PC->WasInputKeyJustPressed(EKeys::F7)){Respawn();SetActorLocation(FVector(-112200,15700,1020));PC->SetControlRotation(FRotator(-1,45,0));}
+ if(PC->WasInputKeyJustPressed(EKeys::F8)){Respawn();SetActorLocation(FVector(-66750,7050,1380));PC->SetControlRotation(FRotator(16.36,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::C)){Respawn();SetActorLocation(FVector(-15000,-4000,3000));PC->SetControlRotation(FRotator(-15,0,0));}
  if((PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&!Flying&&Jumps<2){
   Kick=.46f;Falling=true;VelocityMM=Surface*2150.;++Jumps;Grace=.1f;
