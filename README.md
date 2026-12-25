@@ -1,4 +1,4 @@
-# Mosquito Man 0.25 / Macro Grove
+# Mosquito Man 0.25.1 / Macro Grove
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
 
@@ -223,7 +223,7 @@ The Windows UE 5.8 editor target compiled and linked. The Windows preview and st
 ## First flight
 Press C for a practice view over the nearest picnic. Fly toward the red blanket, avoiding the web between the posts. The open strips beyond the camps are for high-speed flight. The original bedroom is still straight ahead from the starting pond. R returns to the latest spawn. C and R reset current health and meal progress.
 
-* Mouse steers. WASD moves. Q ascends, Z descends. Shift gives fast flight or running, Ctrl gives precision flight and X dashes.
+* Mouse steers. WASD moves. Hold mouse button 4 to move forward or button 5 to move backward in flight or on surfaces. Q ascends, Z descends. Shift gives fast flight or running, Ctrl gives precision flight and X dashes.
 * Hold Space to drop or attach. Release and hold to fly again. Tap on a surface to jump, or tap twice for a double jump.
 * Wheel back for four shoulder distances, forward for first person. Esc opens Windows settings. Tab opens Unreal settings. Drag the horizontal FOV slider from 75 to 130 degrees, reset to 105. Both tests use Saved/FOV.txt and Saved/Skeeter.txt.
 * Auto Skeeter-Time starts enabled. Switch it off in settings. An imminent swat, predicted hard collision or nearby predator or web can slow simulation to 16% speed for up to 2.5 seconds depending on stamina, followed by a cooldown. Look input stays live. Proximity checks can trigger early and cannot guarantee a save.

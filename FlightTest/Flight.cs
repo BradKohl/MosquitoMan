@@ -230,6 +230,11 @@ protected override bool IsInputKey(Keys keyData){
  if(!menu&&(key==Keys.Up||key==Keys.Down||key==Keys.Left||key==Keys.Right))return true;
  return base.IsInputKey(keyData);
 }
+double TravelAxis(MouseButtons buttons){
+ bool ahead=(buttons&MouseButtons.XButton1)!=0||K(Keys.W)||K(Keys.Up);
+ bool back=(buttons&MouseButtons.XButton2)!=0||K(Keys.S)||K(Keys.Down);
+ return (ahead?1:forward)-(back?1:0);
+}
 bool K(Keys k){return keys.Contains(k)||ControllerKey(k);}
 void Reset(){
  bodyF=75;thermal=trend=extreme=0;
@@ -262,7 +267,9 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  if(energy<=0&&air){air=false;fall=true;}
  bool ground=!air&&!fall;
  V side=up.Cross(heading);
- V wish=((air?Aim:heading)*((K(Keys.W)||K(Keys.Up)?1:forward)-(K(Keys.S)||K(Keys.Down)?1:0))+side*((K(Keys.D)||K(Keys.Right)?1:strafe)-(K(Keys.A)||K(Keys.Left)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
+ MouseButtons buttons=Visible&&!menu&&ContainsFocus?Control.MouseButtons:MouseButtons.None;
+ if((buttons&(MouseButtons.XButton1|MouseButtons.XButton2))!=0)padUsed=false;
+ V wish=((air?Aim:heading)*TravelAxis(buttons)+side*((K(Keys.D)||K(Keys.Right)?1:strafe)-(K(Keys.A)||K(Keys.Left)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
  bool run=K(Keys.ShiftKey);
  double speed=air?(K(Keys.ControlKey)?.32:run?16:2):(run?1.2:.44);
  if(!K(Keys.ControlKey)&&wish.Len>.01)speed*=RushSpeed;
@@ -518,7 +525,13 @@ void LoadWorld(){
  Reset();
 }
 void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
-void Test(){TestZoom();CampTest();VisionTest();
+void Test(){
+ Check(TravelAxis(MouseButtons.XButton1)==1&&TravelAxis(MouseButtons.XButton2)==-1,"thumb directions");
+ Check(TravelAxis(MouseButtons.XButton1|MouseButtons.XButton2)==0&&TravelAxis(MouseButtons.None)==0,"thumb cancel and release");
+ keys.Add(Keys.W);
+ Check(TravelAxis(MouseButtons.XButton1)==1&&TravelAxis(MouseButtons.XButton2)==0&&TravelAxis(MouseButtons.None)==1,"keyboard overlap");
+ keys.Remove(Keys.W);
+ TestZoom();CampTest();VisionTest();
  Check(ReadAngle("74")==75&&ReadAngle("140")==130&&ReadAngle("bad")==105&&ReadAngle(" 91 ")==91,"FOV settings");
  Check(HalfWidth(75)<HalfWidth(105)&&HalfWidth(105)<HalfWidth(130),"FOV projection");
  for(int i=0;i<120;i++)Step(1.0/120);

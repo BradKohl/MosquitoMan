@@ -420,7 +420,7 @@ void AMosquitoPawn::Tick(float Dt){
  const double Lean=Flying&&!Feeding?FMath::Clamp(Turn/FMath::Max(.001f,Dt)/160.f,-1.f,1.f)*Options.Bank*FMath::Min(1.,VelocityMM.Size()/1800.):0.;
  Options.Roll=FMath::FInterpTo(Options.Roll,float(Lean),Dt,5.f);
  EyeCamera->SetWorldRotation(FRotator(Look.Pitch,Look.Yaw,Options.Roll));
- if(X!=0||Y!=0||PC->IsInputKeyDown(EKeys::W))PadActive=false;
+ if(X!=0||Y!=0||PC->IsInputKeyDown(EKeys::ThumbMouseButton)||PC->IsInputKeyDown(EKeys::ThumbMouseButton2)||PC->IsInputKeyDown(EKeys::W))PadActive=false;
  if(RX!=0||RY!=0||FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))>.12f||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom))PadActive=true;
  PC->SetControlRotation(Look);
  if(PC->WasInputKeyJustPressed(EKeys::B))ToggleEffect(0);
@@ -491,7 +491,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  bool Run=Key(EKeys::LeftShift)||Key(EKeys::Gamepad_LeftThumbstick);
  const bool Precise=!Flying&&!Falling&&ZoomLevel==0&&Eye.Dot(Surface)<-.84;
  const FVector Along=Precise?FVector::CrossProduct(Side,Surface).GetSafeNormal():Eye;
- FVector Wish=Along*((Key(EKeys::W)||Key(EKeys::Up))-(Key(EKeys::S)||Key(EKeys::Down)))+Side*((Key(EKeys::D)||Key(EKeys::Right))-(Key(EKeys::A)||Key(EKeys::Left)));
+ FVector Wish=Along*((Key(EKeys::ThumbMouseButton)||Key(EKeys::W)||Key(EKeys::Up))-(Key(EKeys::ThumbMouseButton2)||Key(EKeys::S)||Key(EKeys::Down)))+Side*((Key(EKeys::D)||Key(EKeys::Right))-(Key(EKeys::A)||Key(EKeys::Left)));
  Wish+=Along*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))+Side*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
  if(Flying)Wish+=FVector::UpVector*((Key(EKeys::Q)||Key(EKeys::Gamepad_RightShoulder))-(Key(EKeys::Z)||Key(EKeys::Gamepad_LeftShoulder)));
  else Wish=FVector::VectorPlaneProject(Wish,Surface);
