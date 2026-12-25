@@ -50,6 +50,7 @@ void AMosquitoPawn::ReadMotion(){
   A.Radius=A.Data[5]*1000.;A.Duration=A.Data[6];A.Rank=int(A.Data[7]);
   A.Next=.25+FMath::Fmod(A.Id*1.618,5.);
  }
+ ReadHabitat();
 }
 void AMosquitoPawn::Encounters(){
  const double T=FlightClock;
@@ -60,13 +61,12 @@ void AMosquitoPawn::Encounters(){
   const auto& Base=Motion[A.Id];
   A.Point=Base.At(Base.Startled>=0?FMath::Clamp(T-Base.Startled,0.,3.999):T).TransformPosition(A.Local);
  }
- for(auto& A:Wildlife)if(T>=A.Next){
-  FWildPerformer* B=nullptr;double Best=A.Radius;
-  for(auto& Candidate:Wildlife){
-   if(&Candidate==&A||Candidate.Start+Candidate.Duration+.85>T)continue;
-   double D=FVector::Dist(A.Point,Candidate.Point);
-   if(D<Best&&D<Candidate.Radius&&D>80){Best=D;B=&Candidate;}
-  }
+ HabitatTick();
+ for(int I=0;I<FoodWeb.n;I++){
+  auto& A=Wildlife[I];auto& S=FoodWeb.animals[I];
+  if(T<A.Next||T<S.hide)continue;
+  FWildPerformer* B=S.pal<0?nullptr:&Wildlife[S.pal];
+  if(B&&(T<B->Start+B->Duration||FoodWeb.animals[S.pal].mood!=5))B=nullptr;
   if(B&&A.Turn%3!=2){
    FVector V=(B->Point-A.Point).GetSafeNormal2D();
    A.Begin(T,B->Rank>A.Rank?2:1,V);
@@ -82,7 +82,7 @@ void AMosquitoPawn::Encounters(){
   FQuat Twist(FVector::UpVector,Sample(3));
   double U=Frame/32,GestureEnvelope=FMath::Square(FMath::Sin(UE_PI*U)),Flutter=GestureEnvelope*FMath::Sin(8*UE_PI*U);
   for(int J=0;J<A.Count;J++){
-   auto& M=Motion[A.Id+J];FVector D=Shift;
+   auto& M=Motion[A.Id+J];FVector D=Shift+M.Gesture.GetTranslation();
    if(J>0)switch(int(A.Data[404])){
     case 1:if(J==3)D.Z+=46*Flutter;break;
     case 2:D.Z+=65*Flutter;break;

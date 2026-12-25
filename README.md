@@ -1,6 +1,16 @@
-# Mosquito Man 0.20 / High Alert - Glasswater
+# Mosquito Man 0.21 / High Alert - Wild Memory
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Wild Memory
+
+For vein alignment, land, scroll all the way into first person and look steeply down at your feet. The arrow keys, WASD and left stick now move at 6 mm per second at normal body size. Release to stop immediately, then click to feed. Look up, zoom out or take off to regain speed. Explicit dashes and jumps remain available.
+
+Watch the banks from Kingfisher Bridge. Hungry predators select targets by diet, distance and previous encounters. Animals steer within their home ranges, flee familiar threats earlier and seek out friends. Birds keep their flight paths and can change altitude. Smaller prey are absent for 12 to 20 seconds after capture and get a grace period on return. Birds and rodents escape from close calls. The animal carrying you cannot be taken.
+
+Bites increase an individual's wariness. Nearby friends can learn from a bite too. Press V for a short callout when you witness a nearby catch. Comic captions use coral for warnings, mint for opportunities and yellow for general guidance.
+
+Relationship scores and swarm wariness save to Saved/Habitat.txt about every 30 seconds of simulation and on normal exit. Keep the Saved folder when moving between versions. Active hunts and population timers start fresh on launch. Developers can regenerate the Unreal behavior header from FlightTest/Ecology.cs using node Tests/SyncHabitat.js.
 
 ## Glasswater
 

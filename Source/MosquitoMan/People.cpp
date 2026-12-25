@@ -24,6 +24,8 @@ void AMosquitoPawn::ReadPeople(){
 }
 void AMosquitoPawn::Bitten(UPrimitiveComponent* Part){
  BittenTrack=-1;if(!Part)return;
+ for(const auto& A:Wildlife)for(int J=0;J<A.Count;J++)
+  if(Motion[A.Id+J].Node.Get()==Part->GetAttachParent())FoodWeb.Bite(A.Id,FlightClock,Flow==4);
  for(auto& C:Subjects)if(C.Human){
   const bool Nap=C.Kind=="sleeper";
   for(int I=C.Track;I<C.Track+(Nap?1:12);++I){

@@ -28,6 +28,7 @@ partial class Flight {
   PeopleTick(0,true);Animate();
  }
  void Bitten(Body part){
+  if(part!=null)habitat.Bite(part.track,flightClock,flow==4);
   Person h;
   if(part==null||!owner.TryGetValue(part.track,out h))return;
   if(flow==4){h.c.suspicion=Math.Max(.68,h.c.suspicion);h.checkUntil=flightClock+5;}

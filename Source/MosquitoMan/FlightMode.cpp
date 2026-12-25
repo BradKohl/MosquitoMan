@@ -451,8 +451,10 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  const FVector Eye=PC->GetControlRotation().Vector();
  const FVector Side=FRotationMatrix(PC->GetControlRotation()).GetUnitAxis(EAxis::Y);
  bool Run=Key(EKeys::LeftShift)||Key(EKeys::Gamepad_LeftThumbstick);
- FVector Wish=Eye*(Key(EKeys::W)-Key(EKeys::S))+Side*(Key(EKeys::D)-Key(EKeys::A));
- Wish+=Eye*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))+Side*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
+ const bool Precise=!Flying&&!Falling&&ZoomLevel==0&&Eye.Dot(Surface)<-.84;
+ const FVector Along=Precise?FVector::CrossProduct(Side,Surface).GetSafeNormal():Eye;
+ FVector Wish=Along*((Key(EKeys::W)||Key(EKeys::Up))-(Key(EKeys::S)||Key(EKeys::Down)))+Side*((Key(EKeys::D)||Key(EKeys::Right))-(Key(EKeys::A)||Key(EKeys::Left)));
+ Wish+=Along*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))+Side*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
  if(Flying)Wish+=FVector::UpVector*((Key(EKeys::Q)||Key(EKeys::Gamepad_RightShoulder))-(Key(EKeys::Z)||Key(EKeys::Gamepad_LeftShoulder)));
  else Wish=FVector::VectorPlaneProject(Wish,Surface);
  Wish=Wish.GetClampedToMaxSize(1.);
@@ -463,6 +465,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  Speed*=1.+.12*Traits[0];
  if(Dash<.46f){
   if(Falling)VelocityMM+=(Wish*3000.-FVector::UpVector*8000.)*Dt;
+  else if(Precise)VelocityMM=Wish*(6.*BodyScale);
   else VelocityMM=FMath::VInterpTo(VelocityMM,Wish*Speed,Dt,(Flying?10.f:28.f)*(1.f+.2f*Traits[2]));
  }
  FHitResult Hit;
@@ -554,6 +557,21 @@ void AFlightHUD::DrawHUD(){
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
  DrawSenses(M);DrawHeat(M);
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
+ auto Comic=[&](FString Words,float Top,int Style){
+  Words=Words.ToUpper();
+  const FLinearColor Ink(.012f,.005f,.035f),Paper=Style==1?FLinearColor(1,.26f,.17f):Style==2?FLinearColor(.16f,1,.72f):FLinearColor(1,.81f,.04f);
+  float TW=0,TH=0;GetTextSize(Words,TW,TH,nullptr,1.f);
+  const float FontScale=FMath::Min(1.55f,(2*X-68)/FMath::Max(1.f,TW));
+  TW*=FontScale;TH*=FontScale;
+  float L=X-TW*.5f-19,W=TW+38,BH=TH+12;
+  DrawRect(Ink,L+4,Top+4,W+3,BH+3);
+  DrawRect(FLinearColor(.72f,.08f,.76f),L+3,Top+3,W+2,BH+2);
+  DrawRect(Ink,L-2,Top-2,W+4,BH+4);
+  DrawRect(Paper,L,Top,W,BH);
+  for(int J=0;J<3;J++)DrawLine(L+2+J*4,Top+BH-4,L+6+J*4,Top+BH-13,Ink,2.f);
+  DrawText(Words,Ink,L+19,Top+6,nullptr,FontScale);
+  DrawText(Words,Ink,L+20,Top+6,nullptr,FontScale);
+ };
  if(M->Threat>0 && M->SwatPalm){
   const float Progress=1-FMath::Clamp(M->Threat/.36f,0.f,1.f);
   const FVector Offset=(M->EscapeFrom-M->GetActorLocation())/260.;
@@ -585,7 +603,7 @@ void AFlightHUD::DrawHUD(){
      DrawLine(Tip.X,Tip.Y,Tail.X,Tail.Y,I?FLinearColor::Yellow:FLinearColor(1,.09f,.02f),5.f);
     }
    }
-   DrawText(Back?TEXT("BEHIND"):TEXT("AHEAD"),FLinearColor::White,X-25,91);
+   DrawText(Back?TEXT("BEHIND"):TEXT("AHEAD"),FLinearColor::White,X-25,107);
   }
   if(M->NearPond){
    FString Prompt=M->PadActive?TEXT("Hold A to land on water"):TEXT("Hold Space to land on water");
@@ -599,8 +617,7 @@ void AFlightHUD::DrawHUD(){
     else if(!M->ReadyEgg())Prompt=FString::Printf(TEXT("Charging   %ds"),FMath::CeilToInt(20.-M->Cycle));
     Prompt+=FString::Printf(TEXT("    %d/100"),10*M->Eggs+M->Laid);
    }
-   DrawRect(FLinearColor(.01f,.035f,.04f,.92f),X-188,H*.66,376,34);
-   DrawText(Prompt,FLinearColor(.58f,1,.88f),X-173,H*.66+8,nullptr,1.13f);
+   Comic(Prompt,H*.66f,2);
   }
  }
  if(!M->Full&&!M->Choosing&&!M->SettingsOpen&&!M->Options.Clean){
@@ -622,13 +639,12 @@ void AFlightHUD::DrawHUD(){
   }
   if(Teach&&!M->NearPond&&(M->OnFood||M->NearFood)){
    const TCHAR* Hint=M->Feeding?TEXT("Feeding   /   Click to release"):M->CanPierce?TEXT("Left click to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold Space to land on skin or fur");
-   DrawRect(FLinearColor(.012f,.024f,.027f,.92f),X-150,Y,300,34);
    if(M->PadActive)Hint=M->Feeding?TEXT("Feeding   /   RT to release"):M->CanPierce?TEXT("Press RT to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold A to land on skin or fur");
-   DrawText(Hint,M->CanPierce?Mint:FLinearColor::White,X-136,Y+8,nullptr,1.14f);
+   Comic(Hint,Y,M->CanPierce?2:0);
   }
  }
- if(!M->Options.Clean&&(M->Slow>0||M->Alert>.72f||M->Threat>0))DrawText(M->Slow>0?TEXT("SKEETER-TIME"):M->Threat>0?TEXT("DODGE"):TEXT("SPOTTED"),FLinearColor::Yellow,X-50,70);
- if(M->NoteTime>0&&!M->Choosing&&!M->Options.Clean)DrawText(M->Note,FLinearColor::Yellow,X-160,H*.78f,nullptr,1.2f);
+ if(!M->Options.Clean&&(M->Slow>0||M->Alert>.72f||M->Threat>0))Comic(M->Slow>0?TEXT("SKEETER-TIME!"):M->Threat>0?TEXT("DODGE!"):TEXT("SPOTTED!"),58,1);
+ if(M->NoteTime>0&&!M->Choosing&&!M->Options.Clean)Comic(M->Note,H*.78f,0);
  if(M->Choosing&&M->Draft)DrawGenes(M);
  else if(M->Choosing){
   const float CX=X-FMath::Clamp((Canvas->SizeX-580)*.5f,0.f,139.f);

@@ -4,11 +4,12 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/HUD.h"
 #include "FlightOptions.h"
+#include "Ecology.h"
 #include "FlightMode.generated.h"
 
 struct FPortraitPart { int32 Group; FString Hex; FVector Center,Radii; FQuat Axis; };
 struct FWildPerformer {
- int32 Id=0,Count=0,Mode=0,Turn=0,Rank=0;
+ int32 PreviousMood=0,Id=0,Count=0,Mode=0,Turn=0,Rank=0;
  FVector Local=FVector::ZeroVector,Point=FVector::ZeroVector,Dir=FVector::ZeroVector;
  double Radius=0,Duration=0,Next=0,Start=-100;
  TArray<double> Data;
@@ -144,6 +145,11 @@ public:
  double Exposure=0,Tension=0,Pulse=1,Rise=0;
  int32 HitFrame=12000,DeathFrame=24000,Hits=0;
  TArray<FWildPerformer> Wildlife;
+ FWildHabitat FoodWeb;
+ double HabitatSaveTime=30,SeenHunt=-100;
+ void HabitatTick();
+ void SaveHabitat();
+ void ReadHabitat();
  void Encounters();
  void ReadMotion();
  void AnimateForest();

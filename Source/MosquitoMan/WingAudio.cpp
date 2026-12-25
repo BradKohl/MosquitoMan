@@ -102,6 +102,7 @@ void AMosquitoPawn::WingAudioTick(){
 void AMosquitoPawn::EndPlay(const EEndPlayReason::Type Reason){
  if(IsValid(WingVoice))WingVoice->Stop();
  if(IsValid(ScoreVoice))ScoreVoice->Stop();
+ SaveHabitat();
  Super::EndPlay(Reason);
 }
 

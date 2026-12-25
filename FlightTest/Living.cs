@@ -20,7 +20,7 @@ partial class Flight {
   public V Apply(V p){return Rotate(p)+delta;}
  }
  class Performer {
-  public int id,count,mode,turn;
+  public int id,count,mode,turn,previousMood;
   public V local,point,dir;
   public double radius,duration,rank,next,start=-100;
   public double[] data;
@@ -46,14 +46,13 @@ partial class Flight {
    a.point=track.At(track.startled>=0?Math.Min(3.999,Math.Max(0,t-track.startled)):t).Apply(a.local);
    for(int j=0;j<a.count;j++)motions[a.id+j].gesture=new Pose();
   }
-  foreach(var a in wildlife){
+  HabitatTick(t);
+  for(int index=0;index<wildlife.Count;index++){
+   var a=wildlife[index];var state=habitat.animals[index];
+   if(t<state.hide)continue;
    if(t>=a.next){
-    Performer b=null;double best=a.radius;
-    foreach(var candidate in wildlife){
-     if(candidate==a||candidate.start+candidate.duration+.85>t)continue;
-     double d=(candidate.point-a.point).Len;
-     if(d<best&&d<candidate.radius&&d>.08){best=d;b=candidate;}
-    }
+    Performer b=state.pal<0?null:wildlife[state.pal];
+    if(b!=null&&(t<b.start+b.duration||habitat.animals[state.pal].mood!=5))b=null;
     if(b!=null&&a.turn%3!=2){
      V v=b.point-a.point;v.z=0;v=v.Unit;
      a.Begin(t,b.rank>a.rank?2:1,v);
@@ -70,7 +69,7 @@ partial class Flight {
    double dz=a.data[k+2]+(a.data[k+6]-a.data[k+2])*f,yaw=a.data[k+3]+(a.data[k+7]-a.data[k+3])*f;
    V offset=a.dir*dx+Z.Cross(a.dir)*dy+Z*dz;
    Pose pose=new Pose{yaw=yaw};
-   pose.delta=a.point-pose.Rotate(a.point)+offset;
+   pose.delta=a.point-pose.Rotate(a.point)+offset+motions[a.id].gesture.delta;
    double u=frame/32,pulse=Math.Pow(Math.Sin(Pi*u),2),flutter=pulse*Math.Sin(8*Pi*u);
    int accent=(int)a.data[404];
    for(int j=0;j<a.count;j++){
@@ -104,6 +103,8 @@ partial class Flight {
    }
   }
   Console.WriteLine("66s wildlife: "+solo.Count+" solo, "+acted.Count+" social");
+  Console.WriteLine("Chases "+habitat.chases+" captures "+habitat.catches+" greetings "+habitat.greetings);
+  Check(habitat.chases>0&&habitat.catches>0&&habitat.greetings>0,"live habitat");
   Check(acted.Count>65&&solo.Count>140,"wildlife exchange coverage");
   flightClock=0;Animate();
  }
@@ -137,6 +138,7 @@ partial class Flight {
  Body riding;
  void LoadMotion(){
   foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","encounters.csv")))wildlife.Add(new Performer(row));
+  habitat=new Habitat(wildlife);
   foreach(string l in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","motion.csv")))motions.Add(new Track(l));
   foreach(var b in yard)if(b.track>0){motions[b.track].parts.Add(b);b.rest=b.p;}
   foreach(var c in life)c.flyingBird=c.track>0&&motions[c.track].parts.Exists(part=>part.kind=="bird");

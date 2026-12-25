@@ -3,6 +3,17 @@ partial class Flight{
  int flow=1;
  bool capillary;
  void PierceTest(){
+  Reset();air=fall=false;zoom=0;pitch=-Pi/2;var skin=new Body("pet,884422,0,0,50,.4,.4,.4");
+  pos=skin.p+Z*(.2+R);UpdateNearby();nearby.Add(skin);
+  keys.Add(System.Windows.Forms.Keys.Up);surge=4;vel=heading;
+  Step(.05);Check(Math.Abs(pos.x-.0003*BodyScale)<.000001,"50ms precision tap");
+  keys.Clear();Step(.01);Check(vel.Len==0&&feet==skin&&canPierce,"precision brake and immediate aim");
+  nearby.Remove(skin);
+  foreach(int test in new[]{0,1,2}){
+   fall=false;air=test==2;pitch=test==1?0:-Pi/2;zoom=test==0?1:0;vel=new V();
+   keys.Add(System.Windows.Forms.Keys.W);Step(.05);Check(vel.Len>.1,"restore speed "+test);keys.Clear();
+  }
+  zoom=0;Reset();UpdateNearby();
   foreach(int speed in new[]{1,2,4}){
    Reset();Body targetPart=new Body("pet,884422,0,0,10,.4,.4,.4");
    double[] branch=Array.Find(branches,b=>Math.Abs(b[6]-(speed==4?1:.82))<.001&&Math.Abs(b[0])<.001);

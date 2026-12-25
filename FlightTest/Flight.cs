@@ -150,7 +150,46 @@ bool air,fall,space,feeding,menu,armed,full;
 Body feet;
 bool clicked,nearFood,canPierce;
 int learned;
-Label lesson;
+class ComicPrompt:Label{
+ static readonly Color ink=Color.FromArgb(29,13,46);
+ public ComicPrompt(){
+  DoubleBuffered=true;BackColor=ink;Height=53;UseMnemonic=false;
+  Font=new Font("Arial Black",15,FontStyle.Bold|FontStyle.Italic,GraphicsUnit.Point);
+ }
+ public void Caption(string message,int available,int tone){
+  string words=message.ToUpperInvariant();
+  Color fill=tone==1?Color.FromArgb(255,108,79):tone==2?Color.FromArgb(85,255,191):Color.FromArgb(255,229,56);
+  if(Text==words&&ForeColor==fill&&available==lastWidth)return;
+  lastWidth=available;Text=words;ForeColor=fill;
+  Width=Math.Min(available-18,Math.Max(156,TextRenderer.MeasureText(words,Font).Width+66));
+  Invalidate();
+ }
+ int lastWidth;
+ protected override void OnPaint(PaintEventArgs e){
+  Graphics g=e.Graphics;int w=Width;
+  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+  g.Clear(ink);
+  using(var shadow=new SolidBrush(Color.FromArgb(187,65,233)))
+   g.FillRectangle(shadow,7,8,w-10,42);
+  using(var fill=new SolidBrush(ForeColor))
+  using(var stroke=new Pen(ink,3)){
+   Point[] panel={new Point(10,3),new Point(w-5,3),new Point(w-14,44),new Point(2,44)};
+   g.FillPolygon(fill,panel);g.DrawPolygon(stroke,panel);
+   for(int i=0;i<3;i++)g.DrawLine(stroke,10+i*5,38,14+i*5,28);
+  }
+  using(var dots=new SolidBrush(Color.FromArgb(80,ink)))
+   for(int y=0;y<5;y++)for(int x=0;x<3;x++)g.FillEllipse(dots,w-32+5*x+(y%2)*2,9+y*5,2.6f,2.6f);
+  using(var pen=new SolidBrush(ink))
+  using(var fmt=new StringFormat(StringFormat.GenericTypographic)){
+   fmt.Alignment=fmt.LineAlignment=StringAlignment.Center;fmt.FormatFlags|=StringFormatFlags.NoWrap;
+   float natural=g.MeasureString(Text,Font,10000,fmt).Width;
+   g.TranslateTransform(w*.5f,23);g.ScaleTransform(Math.Min(1,(w-74)/Math.Max(1,natural)),1);
+   g.DrawString(Text,Font,pen,0,0,fmt);
+  }
+ }
+}
+ComicPrompt lesson;
 static bool Edible(Body b){return b!=null&&(b.kind=="host"||b.kind=="snake"||b.kind=="pet");}
 string Hint(){
  if(menu||choosing||full||learned>=3)return "";
@@ -162,6 +201,11 @@ string Hint(){
 int jumps,eggs,generation=1;
 const double Pi=Math.PI;
 HashSet<Keys> keys=new HashSet<Keys>();
+protected override bool IsInputKey(Keys keyData){
+ Keys key=keyData&Keys.KeyCode;
+ if(!menu&&(key==Keys.Up||key==Keys.Down||key==Keys.Left||key==Keys.Right))return true;
+ return base.IsInputKey(keyData);
+}
 bool K(Keys k){return keys.Contains(k)||ControllerKey(k);}
 void Reset(){
  riding=null;tap=nearPond=onPond=false;feedback=0;feet=null;clicked=nearFood=canPierce=false;
@@ -193,13 +237,14 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  if(energy<=0&&air){air=false;fall=true;}
  bool ground=!air&&!fall;
  V side=up.Cross(heading);
- V wish=((air?Aim:heading)*((K(Keys.W)?1:forward)-(K(Keys.S)?1:0))+side*((K(Keys.D)?1:strafe)-(K(Keys.A)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
+ V wish=((air?Aim:heading)*((K(Keys.W)||K(Keys.Up)?1:forward)-(K(Keys.S)||K(Keys.Down)?1:0))+side*((K(Keys.D)||K(Keys.Right)?1:strafe)-(K(Keys.A)||K(Keys.Left)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
  bool run=K(Keys.ShiftKey);
  double speed=air?(K(Keys.ControlKey)?.32:run?16:2):(run?1.2:.44);
  if(!K(Keys.ControlKey)&&wish.Len>.01)speed*=RushSpeed;
  if(wake>0)speed*=1.6;
  if(full&&Has(2))speed*=1.18;
  speed*=1+.12*traits[0];if(dodge>0)dodge-=dt;
+ else if(ground&&zoom==0&&Aim.Dot(normal)<-.84)vel=wish*(.006*BodyScale);
  else if(fall)vel=vel+ (Z*(-8)+wish*3)*dt;
  else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*traits[2]));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
@@ -486,7 +531,7 @@ void Test(){TestZoom();CampTest();VisionTest();
    if(args[0]=="effects-panel"){g.RunGame(true);return;}
    if(args[0]=="soundtrack"){g.MixTest();return;}
    if(args[0]=="founder"){g.PreviewTest();File.Copy("Preview0.png","Founder.png",true);return;}
-   using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();trial.RiverTest();trial.CoastTest();trial.EncounterTest();}
+   using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();trial.RiverTest();trial.CoastTest();trial.EncounterTest();trial.MemoryTest();}
    g.Test();g.ControllerTest();g.LivingTest();g.EvolutionTest();
    if(args[0]=="render"){
     g.Reset();g.LoadScore();g.EffectsTest();
@@ -532,6 +577,12 @@ void Test(){TestZoom();CampTest();VisionTest();
      g.cones=false;
      for(int tick=1;tick<=288;tick++){g.flightClock=tick/16.0;g.PeopleTick(.0625);g.Animate();}
      g.pos=new V(-13,-5.9,1.36);g.heading=new V(1,.35,0).Unit;g.pitch=-.15;photo("Scent");
+     using(var scene=new Bitmap("Scent.png"))
+     using(var card=new ComicPrompt()){
+      card.Caption("Skeeter-Time!    /    Behind",scene.Width,1);
+      card.DrawToBitmap(scene,new Rectangle((scene.Width-card.Width)/2,(int)(scene.Height*.66),card.Width,card.Height));
+      scene.Save("Comic.png",System.Drawing.Imaging.ImageFormat.Png);
+     }
     }else if(args.Length>1&&args[1]=="eggs"){
      g.fov.Value=95;g.zoom=0;g.pos=new V(2,2,.134);g.air=false;g.pitch=-1.52;
      g.cycle=20;g.roe.Clear();g.sacs.Clear();g.sacSize.Clear();g.eggs=g.laid=0;g.keys.Add(Keys.E);
@@ -598,6 +649,7 @@ void Grove(int view){
 }
 void RunGame(bool previewPanel=false){
  LoadSwarm();StartEvolution();
+ if(!previewPanel){habitatFile=Path.Combine(Path.GetDirectoryName(SwarmFile),"Habitat.txt");WildlifeSave(true);FormClosing+=(o,e)=>WildlifeSave(false); }
  ClientSize=new Size(1280,720);MinimumSize=new Size(640,400);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
  settings.Location=new Point(ClientSize.Width-272,55);settings.Height=Math.Min(422,ClientSize.Height-60);Resize+=(o,e)=>settings.Height=Math.Max(160,Math.Min(422,ClientSize.Height-60));settings.Anchor=AnchorStyles.Top|AnchorStyles.Right;
  settings.Controls.Add(new Label{Text="Mouse / stick sensitivity",Width=210});settings.Controls.Add(sens);
@@ -623,7 +675,7 @@ void RunGame(bool previewPanel=false){
  }
  var choice=new Inheritance(this);string panelState="";double lastPreview=-1;
  Controls.Add(choice);
- lesson=new Label{Visible=false,Size=new Size(396,36),BackColor=Color.FromArgb(18,34,35),TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",11,FontStyle.Bold),Enabled=true};
+ lesson=new ComicPrompt{Visible=false};
  Controls.Add(lesson);
  lesson.MouseDown+=(o,e)=>{padUsed=false;if(e.Button==MouseButtons.Left&&!menu)clicked=true;};
  var gear=new Button{Text="\u2699",Font=new Font("Segoe UI Symbol",15),TabStop=false,Size=new Size(40,40),Location=new Point(ClientSize.Width-56,12),Anchor=AnchorStyles.Top|AnchorStyles.Right,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Color.FromArgb(27,37,39)};
@@ -694,9 +746,12 @@ void RunGame(bool previewPanel=false){
  double realDt=dt;Predict(dt);if(slow>0)dt*=.16;flightClock+=dt;PeopleTick(dt);Animate();
  while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
  TrackRipple(realDt);
- string hint=FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
- if(lesson.Visible){lesson.Text=hint;lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));lesson.ForeColor=canPierce&&flow==4?Color.Orange:canPierce?Color.Aquamarine:Color.White;}
- Text="MOSQUITO MAN   /   GLASSWATER     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Y   /   River     V   /   Senses     L   /   Beach     U   /   Well")+"     [Esc] Settings";
+ string hint=FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(threat>0&&!gallery)hint="DODGE!";if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
+ if(lesson.Visible){
+  lesson.Caption(hint,ClientSize.Width,slow>0||threat>0||canPierce&&flow==4?1:canPierce||nearPond?2:0);
+  lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));
+ }
+ Text="MOSQUITO MAN   /   WILD MEMORY     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Y   /   River     V   /   Senses     L   /   Beach     U   /   Well")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);
