@@ -72,7 +72,7 @@ module.exports=function(world,people,emit,motion){
    row[14]=base;people[index]=row.join(',');continue
   }
   let i=Math.floor(awake++/2),chair=z<1.5,n=(i+(chair?1:2))%4
-  let root=motion.loop(x,y,36,t=>path(i,chair,t))
+  let root=motion.loop(x,y,36,t=>i===4?[0,0,.14,1.03+.12*sin(.52*t)]:path(i,chair,t))
   for(let j=1;j<12;j++)idle()
   row[14]=root;people[index]=row.join(',')
   const dot=(part,col,a,b,h,w,d,l,k='detail')=>{emit(k,col,a,b,h,w,d,l);world[world.length-1]+=','+(root+part)}
@@ -81,7 +81,7 @@ module.exports=function(world,people,emit,motion){
   dot(0,'364260',0,0,.022,.335,.442,.231,'leaf')
   flesh(0,0,0,.55,.157,.175,.23)
   flesh(1,0,0,0,.29,.297,.349)
-  dot(1,['463238','703f2d','302433','b46539'][i],.016,0,.101,.307,.32,.19)
+  dot(1,['463238','703f2d','302433','b46539'][i%4],.016,0,.101,.307,.32,.19)
   dot(1,'683d37',-.138,0,-.064,.023,.076,.012)
   dot(1,skin[n],-.15,0,-.011,.056,.047,.06)
   for(let j=0;j<2;j++){

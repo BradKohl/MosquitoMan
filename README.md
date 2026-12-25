@@ -1,6 +1,14 @@
-# Mosquito Man 0.12 / High Alert
+# Mosquito Man 0.13 / High Alert - Wildflower
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Wildflower tour
+
+After choosing a founder, press F2 for the front door. Fly straight through to the back door or turn right into the stair hall. The master bedroom and nursery are upstairs. The attached brick garage opens toward the meadow. The three F5 challenges remain accessible.
+
+Press F3 for the flower bank. Watch the bee near the scarlet blooms. The visual layer uses fewer nearby blades and ripple marks above 5.6 m/s, restores them below 4.8 m/s and adds the finest tier in Skeeter-Time. The tall flowers, trees and fine foliage are scenery. The water surface and web retain their original gameplay boundaries.
+
+The snake is a safe feeding target. Bark skinks flee and orange-winged gliders can catch you at their mouths. Dogs patrol and visit other camps. Watch the cats for a full 36-second cycle to see them nap, prowl, jump onto the roof of a tent and roll over. Zoom out using the wheel or D-pad to see the alternating six-leg walk. Hold Shift to run.
 
 ## High Alert
 
@@ -45,7 +53,7 @@ Tap Space or Xbox A in flight to gain height. Hold for 0.17 seconds to leave fli
 
 Blue cones mark hearing on both sides of each awake human. Boosting and dashing attract attention. Holding Ctrl or LT reduces flight noise, as does cover. Stop moving on a surface for silence. Muting wing audio has no effect on detection. G or right stick toggles both sight and hearing overlays.
 
-The blue bar fills in 10 simulation seconds flying or 20 on a surface. Hovering counts as flight. Changing mode preserves the fraction charged. Hold Space or A to land on water. Press E or Xbox X once when charged. A sac appears instantly. The bar drains over five seconds and starts recharging. No meal required. Leave one body length between sacs. Your last sac is your respawn point.
+The blue bar fills in 10 simulation seconds flying or 20 on a surface. Hovering counts as flight. Changing mode preserves the fraction charged. Hold Space or A to land on water. Hold E or Xbox X when charged. A visible egg appears every half-second for five seconds. Release to pause. Resume at the same spot. The first egg anchors the nest, and completing all ten restarts the charge. Each life allows 100 eggs in ten sacs. Complete sacs count toward progression. No meal required. Leave one body length between sacs. Your last sac is your respawn point.
 
 Each death grants one core boost plus an extra distinct pick at 3, 6 and 10 sacs that life. Choose 1-4 or use D-pad and A. Ten sacs also give the next generation one emergency return to the nest at half health. A rescue does not replenish the egg allowance.
 
@@ -107,7 +115,7 @@ Press C for a practice view over the nearest picnic. Fly toward the red blanket,
 * Auto Skeeter-Time starts enabled. Switch it off in settings. An imminent swat, predicted hard collision or nearby predator or web can slow simulation to 16% speed for up to 2.5 seconds depending on stamina, followed by a cooldown. Look input stays live. Proximity checks can trigger early and cannot guarantee a save.
 * Hold Space to land on exposed skin or fur. Stop moving and aim down within about 26 degrees of the surface beneath your feet. The mint indicator means you can click once to pierce. You can release the mouse button. Click again, move, look away or jump to detach. The progress bar tracks up to five cumulative seconds of feeding at full size. The coaching text retires after three complete meals in a session. Watch the amber awareness bar for a possible swat. Escape at least 26 cm from the attack point. Return to finish the meal.
 * Look down to see each golden egg sac. The newest one sets your spawn.
-* B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Five synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js.
+* B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Five synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js. Run node Content/Yard/generate.js and node Content/Yard/shore.js to rebuild world data.
 
 Base health lasts 30 minutes without feeding. A full stamina bar lasts 7 minutes 30 seconds in flight. Recovery rates and collision damage are unchanged. Timings use simulation time.
 

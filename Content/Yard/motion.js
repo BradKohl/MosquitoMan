@@ -4,7 +4,7 @@ module.exports=function(){
  function loop(x,y,duration,sample){
   const values=[x,y]
   for(let i=0;i<duration*24;i++)values.push(...sample(i/24))
-  tracks.push(values.map(n=>n.toFixed(5)).join(','))
+  tracks.push((values.length===2+duration*24*5?'R,':'')+values.map(n=>n.toFixed(5)).join(','))
   return tracks.length
  }
  function breeze(j,leaf){

@@ -137,8 +137,8 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   int Count=Bird?76:24;
   for(int I=0;I<Count;++I){
    double F=double(I)/Count,Age=F*1.65,T=Clock-Age;
-   FVector Origin=C.Breaths.Num()?C.Breaths[(C.Sample+36-int(Age*20))%36]:(Track?Track->At(T).TransformPosition(C.Nose):C.Nose)+(Bird?BirdPosition(T):FVector::ZeroVector);
-   FVector Exhale=C.Kind==TEXT("sleeper")?FVector::UpVector:Standing?Pilot->Motion[C.Track+1].Animated.TransformVectorNoScale(FVector(-1,0,-.2)):FVector(-1,0,.12);
+   FVector Origin=C.Kind=="skink"?Pose.TransformPosition(C.Nose):C.Breaths.Num()?C.Breaths[(C.Sample+36-int(Age*20))%36]:(Track?Track->At(T).TransformPosition(C.Nose):C.Nose)+(Bird?BirdPosition(T):FVector::ZeroVector);
+   FVector Exhale=(C.Kind==TEXT("sleeper")||C.Kind==TEXT("infant"))?FVector::UpVector:Standing?Pilot->Motion[C.Track+1].Animated.TransformVectorNoScale(FVector(-1,0,-.2)):FVector(-1,0,.12);
    FVector Mist=Origin+Exhale*((1-FMath::Exp(-Age*4))*460.*Scale)+FVector(70*Age,340*Age+54*FMath::Sin(6*T+C.Phase)*F,200*Age+65*F*FMath::Sin(8*T+C.Phase));
    if(I%4==0)Occluded=GetWorld()->LineTraceTestByChannel(Camera,Mist,ECC_Visibility,Q);
    if(Occluded)continue;

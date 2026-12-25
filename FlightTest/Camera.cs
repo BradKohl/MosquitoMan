@@ -62,12 +62,43 @@ partial class Flight {
    glEndList();
   }
  }
+ double stridePhase;
+ void LegSection(V a,V b,double radius,bool joint){
+  V d=b-a,p=(a+b)*.5;
+  glPushMatrix();glTranslated(p.x,p.y,p.z);
+  glRotated(Math.Atan2(d.y,d.x)*180/Pi,0,0,1);
+  glRotated(-Math.Atan2(d.z,Math.Sqrt(d.x*d.x+d.y*d.y))*180/Pi,0,1,0);
+  glScaled(joint?radius:d.Len*.54,radius,radius);glCallList(joint?511:510);glPopMatrix();
+ }
+ void CompileJoints(){
+  for(int i=0;i<2;i++){
+   glNewList(510+i,4864);glBegin(4);
+   Mesh(new Body("detail,"+(i==0?"252134":"fff1ba")+",0,0,0,2,2,2"));
+   glEnd();glEndList();
+  }
+ }
+ void WalkLegs(V x,V y){
+  double speed=vel.Len,weight=Math.Min(1,speed/.25);
+  V move=new V(vel.Dot(x),vel.Dot(y),0).Unit;
+  for(int s=-1;s<=1;s+=2)for(int i=-1;i<=1;i++){
+   double phase=stridePhase+((i==0)==(s>0)?Pi:0);
+   double swing=Math.Max(0,Math.Sin(phase)),lift=weight*swing*swing;
+   V step=move*(-Math.Cos(phase)*weight*(3.2+Math.Min(speed,1.2)*2.4));
+   V hip=new V(2.2*i,s,-1),knee=new V(9*i-2,10*s,1+2.4*lift)+step*.32;
+   V ankle=new V(15*i-4,14*s,-8+3*lift)+step*.82;
+   V foot=new V(19*i-6,17*s,-11.73+4.2*lift)+step;
+   LegSection(hip,knee,.52,false);LegSection(knee,ankle,.4,false);LegSection(ankle,foot,.28,false);
+   LegSection(knee,knee,.64,true);LegSection(ankle,ankle,.48,true);
+  }
+ }
  void DrawInsect(V x,V y,V z){
+  bool grounded=!air&&!fall;
+  if(grounded){z=normal;x=(heading-z*heading.Dot(z)).Unit;y=z.Cross(x).Unit;}
   glPushMatrix();glTranslated(pos.x,pos.y,pos.z);
   glMultMatrixd(new double[]{x.x,x.y,x.z,0,y.x,y.y,y.z,0,z.x,z.y,z.z,0,0,0,0,1});
   double tuck=Math.Sin(Pi*kick/.46);
   glRotated(24*tuck,0,-1,0);glScaled(.001*BodyScale,.001*BodyScale,.001*BodyScale);glCallList(3);
-  glPushMatrix();glScaled(1-.16*tuck,1-.32*tuck,1-.56*tuck);glCallList(5);glPopMatrix();
+  glPushMatrix();glScaled(1-.16*tuck,1-.32*tuck,1-.56*tuck);if(grounded)WalkLegs(x,y);else glCallList(5);glPopMatrix();
   for(int side=-1;side<=1;side+=2){
    glPushMatrix();glTranslated(0,0,2);
    glRotated(side*(kick>0?5+tuck*(39+15*Math.Sin(time*50)):air?14+23*Math.Sin(68*time):5),1,0,0);

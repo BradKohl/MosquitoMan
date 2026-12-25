@@ -2,17 +2,12 @@ using System;
 using System.IO;
 partial class Flight {
  int swarm,brood,picks=1,chosenMask;
- bool saveSwarm,royal;
+ bool saveSwarm,royal,draining;
  double cycle;
  double Blue {get{return cycle<=20?cycle/20:(25-cycle)/5;}}
  bool Ready {get{return cycle==20&&!draining&&eggs<10;}}
- // On a valid lay the stored charge starts counting down.
- bool draining;
  void EggClock(double dt){
-  if(draining){
-   cycle+=dt;
-   if(cycle>=25-1e-9){cycle=Math.Max(0,cycle-25);draining=false;}
-  }else cycle=Math.Min(20,cycle+dt*(air?2:1));
+  if(!draining)cycle=Math.Min(20,cycle+dt*(air?2:1));
   if(!draining&&cycle>20-1e-9)cycle=20;
  }
  string SwarmFile {get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Saved","Swarm.txt");}}
@@ -25,7 +20,7 @@ partial class Flight {
   if(royal){royal=false;Reset();health=.5;return;}
   deathFrame=0;exposure=tension=0;hitFrame=12000;pulse=1;
   brood=eggs;swarm+=brood;eggs=0;picks=Choices(brood);chosenMask=0;mutation=0;
-  cycle=0;draining=false;royal=brood==10;
+  cycle=0;laid=0;draining=false;royal=brood==10;
   if(saveSwarm&&brood>0){
    try{
     Directory.CreateDirectory(Path.GetDirectoryName(SwarmFile));

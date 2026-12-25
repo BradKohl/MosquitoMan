@@ -57,7 +57,7 @@ partial class Flight {
   for(int i=0;i<44000;i++){
    double x=-113+220*r.NextDouble(),y=134*r.NextDouble()-67;
    if(i<21500){x=-92+r.NextDouble()*75;y=(r.NextDouble()-.5)*27;}
-   if(x>-16&&x<15&&Math.Abs(y)<12)continue;
+   if(x>-16&&x<18.5&&Math.Abs(y)<12)continue;
    double trail=1.12*Math.Sin((x+71)*.22)+.48*Math.Sin((x+71)*.42);
    if(Math.Abs(y-trail)<.34+r.NextDouble()*.89)continue;
    double clump=Math.Sin(y*1.8+.42*x)+Math.Cos(x*.51-y*.21);

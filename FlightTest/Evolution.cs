@@ -167,12 +167,12 @@ partial class Flight {
    Check(past==(stage==2||stage==1&&i==0),"gate "+i+" stage "+stage+" travel "+(pos-startPos).Len);
   }
   keys.Clear();build.Clear();route=-1;Reset();cycle=0;draining=false;EggClock(5);Check(Blue==.5,"air rate");air=false;EggClock(9.9);Check(!Ready,"mixed rate");EggClock(.1);Check(Ready,"mixed full");
-  air=true;draining=true;EggClock(2.5);Check(Blue==.5,"drain independent");EggClock(2.5);EggClock(10);Check(Ready,"flight full");
+  air=true;draining=true;cycle=22.5;EggClock(2.5);Check(Blue==.5,"paused lay in flight");draining=false;cycle=0;EggClock(10);Check(Ready,"flight full");
   build.AddRange(new int[]{2,3,4,5});charge=1;Jump();Check(air&&dodge>.2,"slingshot");
   pos=new V(-8,-.5,1.12);UpdateNearby();DashGene();Check(echo>0&&lure.y>0,"puppeteer");
   build.Clear();build.AddRange(new int[]{6,7,8,0});onPond=true;still=.18;Check(SightFactor()==0,"mirror");
   draft=2;brood=5;Deal();PickGene(0);Check(draft==3,"replacement");protectedSlot=1;PickGene(1);Check(draft==3,"lock");PickGene(2);Check(build.Count==4&&draft==0,"replacement commit");
-  picks=1;chosenMask=0;Choose(1);Check(!choosing,"core boost after adaptation");build.Clear();build.Add(9);Reset();air=false;pos=new V(10.64,-.17,.859+.0725+R);pitch=-1.5;Step(.002);clicked=true;Step(.002);Check(feeding,"small probe "+pos.z+" "+(feet==null?"null":feet.kind)+" "+canPierce+" "+air+" "+fall+" "+Aim.Dot(normal)+" "+vel.Len+" "+R+" "+choosing+" "+full+" "+space+" "+cd);
+  picks=1;chosenMask=0;Choose(1);Check(!choosing,"core boost after adaptation");build.Clear();build.Add(9);Reset();air=false;pos=new V(10.64,-.17,4.219+.0725+R);pitch=-1.5;Step(.002);clicked=true;Step(.002);Check(feeding,"small probe "+pos.z+" "+(feet==null?"null":feet.kind)+" "+canPierce+" "+air+" "+fall+" "+Aim.Dot(normal)+" "+vel.Len+" "+R+" "+choosing+" "+full+" "+space+" "+cd);
   sacSize.Add(.026);sacs.Add(new V());Check(Crowded(new V(.018,0,0))&&!Crowded(new V(.027,0,0)),"historic sac spacing");sacs.Clear();sacSize.Clear();
   build.Clear();nightRun=true;locations=record=0;Nursery(new V(2,2,0));Nursery(new V(-13,-1,0));Nursery(new V(-38,28,0));
   Check(!nightRun&&(record&2048)>0,"migration unlock");

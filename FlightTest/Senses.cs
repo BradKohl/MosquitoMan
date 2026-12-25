@@ -119,9 +119,9 @@ partial class Flight {
     int samples=c.kind=="bird"?96:36;
     for(int i=0;i<samples;i++){
      double f=i/(double)samples,age=f*1.65,t=flightClock-age;
-     V p=(c.track>0?motions[c.track].At(t).Apply(c.nose):c.nose)+(c.kind=="bird"?BirdAt(t):new V());
+     V p=(c.track>0?(c.kind=="skink"?motions[c.track].current:motions[c.track].At(t)).Apply(c.nose):c.nose)+(c.kind=="bird"?BirdAt(t):new V());
      if(c.person!=null)p=c.person.breaths[(c.person.sample+36-(int)(age*20))%36];
-     V ex=c.kind=="sleeper"?Z:c.kind=="awake"?c.Look(t):new V(-1,0,.12);
+     V ex=(c.kind=="sleeper"||c.kind=="infant")?Z:c.kind=="awake"?c.Look(t):new V(-1,0,.12);
      p+=ex*((1-Math.Exp(-age*4))*.46*span)+new V(.07*age,.34*age+.054*Math.Sin(6*t+c.phase)*f,.2*age+.065*f*Math.Sin(8*t+c.phase));
      bool ill=c.person!=null&&c.person.fever(flightClock);if(ill)p+=Z*(f*.18);
      double puff=.18+.82*Math.Pow(.5+.5*Math.Cos(3.7*t+c.phase),3);
@@ -166,7 +166,7 @@ partial class Flight {
   var perch=yard.Find(b=>b.kind=="wood"&&(b.p-new V(-56,6.79,1.82)).Len<.001);
   V contact;Check(perch!=null&&Math.Abs(perch.Gap(new V(-56,6.79,1.94),out contact)-.02)<.001&&contact.z>.99,"branch perch");
   Check(Entry(perch,new V(-56,6.79,2.82),Z*(-2))<.5,"branch cover");
-  Check(life.Count==83&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==8&&life.FindAll(v=>v.kind=="bird").Count==16,"one sensor per subject");
+  Check(life.Count==93&&life.FindAll(v=>v.kind=="skink").Count==5&&life.FindAll(v=>v.kind=="glider").Count==3&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==9&&life.FindAll(v=>v.kind=="bird").Count==16,"one sensor per subject");
   var guard=life.Find(v=>v.kind=="awake");
   Reset();pos=Ear(guard,1)+HearingAxis(1)*.75;UpdateNearby();vel=new V(3,0,0);
   double loud=Heard(guard);Check(loud>.6,"flight noise");
@@ -182,7 +182,7 @@ partial class Flight {
   pos=guard.eye-guard.Look(flightClock)*.7;Detect(1);Check(guard.suspicion==0,"alert decays");
   pos=guard.eye+guard.Look(flightClock)*2.1;UpdateNearby();Detect(4);Check(guard.suspicion>.95&&threat==0,"outside arm reach");
   pos=guard.eye+guard.Look(flightClock)*.63;Detect(3);Check(threat>0&&slow>0,"swat in reach");
-  Reset();pos=new V(11,-.72,1.21);UpdateNearby();Detect(4);Check(threat==0,"sleeping");
+  Reset();pos=new V(11,-.72,4.57);UpdateNearby();Detect(4);Check(threat==0,"sleeping");
   Reset();air=false;Jump();Check(kick>0,"jump pose");Step(.04);Jump();Check(kick>.4&&jumps==2,"second kick");Reset();
  }
 }

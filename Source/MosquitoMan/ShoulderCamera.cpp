@@ -33,6 +33,7 @@ void AMosquitoPawn::BuildInsect()
    Mesh->SetCanEverAffectNavigation(false);
    Mesh->SetStaticMesh(Ball);
    Mesh->RegisterComponent();
+   if(Group==2){if(Cells[1]==TEXT("252134"))LegBones=Mesh;else LegJoints=Mesh;}
    if(auto* Mat=Mesh->CreateDynamicMaterialInstance(0)){
     Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(Cells[1])));
    }
@@ -41,6 +42,34 @@ void AMosquitoPawn::BuildInsect()
   Mesh->AddInstance(FTransform(Read(8).Rotation(),Read(2),Read(5)*.02));
  }
  Insect->SetVisibility(false,true);
+}
+
+// Two offset tripods. Swing the feet along the local direction of travel.
+void AMosquitoPawn::AnimateStride(const FQuat& Frame){
+ const bool Grounded=!Flying&&!Falling;
+ if(!LegBones.IsValid()||!LegJoints.IsValid()||(!Grounded&&!WalkingPose))return;
+ WalkingPose=Grounded;
+ const double Speed=Grounded?VelocityMM.Size()/1000.:0.,Weight=FMath::Min(1.,Speed/.25);
+ const FVector Travel=Frame.UnrotateVector(VelocityMM).GetSafeNormal2D();
+ int Bone=0,Joint=0;
+ auto Segment=[&](FVector A,FVector B,double Radius){
+  const FVector Delta=B-A;
+  LegBones->UpdateInstanceTransform(Bone,FTransform(Delta.Rotation(),(A+B)*.5,FVector(Delta.Size()*.54,Radius,Radius)*.02),false,Bone==17,true);++Bone;
+ };
+ auto Dot=[&](FVector P,double Radius){
+  LegJoints->UpdateInstanceTransform(Joint,FTransform(FQuat::Identity,P,FVector(Radius*.02)),false,Joint==11,true);++Joint;
+ };
+ for(int S:{-1,1})for(int I=-1;I<=1;++I){
+  double Phase=StridePhase+((I==0)==(S>0)?UE_PI:0.);
+  double Raise=Weight*FMath::Square(FMath::Max(0.,FMath::Sin(Phase)));
+  FVector Step=Travel*(-FMath::Cos(Phase)*Weight*(3.2+FMath::Min(Speed,1.2)*2.4));
+  FVector Hip(2.2*I,S,-1);
+  FVector Knee=FVector(9*I-2,10*S,1+2.4*Raise)+Step*.32;
+  FVector Ankle=FVector(15*I-4,14*S,-8+3*Raise)+Step*.82;
+  FVector Foot=FVector(19*I-6,17*S,(Grounded?-11.73:-11.)+4.2*Raise)+Step;
+  Segment(Hip,Knee,.52);Segment(Knee,Ankle,.4);Segment(Ankle,Foot,.28);
+  Dot(Knee,.64);Dot(Ankle,.48);
+ }
 }
 
 void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
@@ -73,7 +102,8 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
  }
  if(!Show)return;
  const float Tuck=FMath::Sin(UE_PI*Kick/.46f);
- Insect->SetWorldRotation(FRotator(AimRotation.Pitch+24*Tuck,AimRotation.Yaw,AimRotation.Roll));
+ const FQuat Frame=!Flying&&!Falling?FRotationMatrix::MakeFromZX(Surface,AimRotation.Vector()).ToQuat():FRotator(AimRotation.Pitch+24*Tuck,AimRotation.Yaw,AimRotation.Roll).Quaternion();
+ Insect->SetWorldRotation(Frame);AnimateStride(Frame);
  Legs->SetRelativeScale3D(FVector(1-.16*Tuck,1-.32*Tuck,1-.56*Tuck));
  const float Beat=Kick>0?5.f+Tuck*(39.f+15.f*FMath::Sin(FlightClock*50.f)):Flying?14.f+23.f*FMath::Sin(GetWorld()->GetTimeSeconds()*68.f):5.f;
  RightWing->SetRelativeScale3D(FVector(1,Gene(2)?1.24:1.,1));LeftWing->SetRelativeScale3D(RightWing->GetRelativeScale3D());

@@ -7,6 +7,7 @@
 #include "Components/SphereComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Engine/Canvas.h"
@@ -46,8 +47,32 @@ static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,US
   if(auto* Mat=Part->CreateDynamicMaterialInstance(0))Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(Hex)));
   Part->AddInstances(Instances,false,false,false);
   if(Short&&Pilot)Pilot->Grass.Add(Part);
+  return Part;
  };
  auto Place=[](FVector P,FVector Size,FRotator Rotation=FRotator::ZeroRotator){return FTransform(Rotation,P*1000.,Size*10.);};
+ // Batch the decorative bank separately from landing and hazard geometry.
+ TArray<FString> Bank;
+ FFileHelper::LoadFileToStringArray(Bank,*(FPaths::ProjectContentDir()/TEXT("Yard/shore.csv")));
+ TMap<FString,TArray<FTransform>> Buckets;
+ for(const FString& Row:Bank){
+  TArray<FString> V;Row.ParseIntoArray(V,TEXT(","));
+  if(V.Num()!=11)continue;
+  auto D=[&](int K){return FCString::Atod(*V[K]);};
+  const FVector A(D(3),D(4),D(5)),B(D(6),D(7),D(8));
+  const double W=FMath::Max(D(9),D(10))*2;
+  const int Kind=int(D(2));
+  const FVector Axis=D(9)<D(10)?A-B:B-A;
+  const FQuat Rot=FRotationMatrix::MakeFromZ(Axis).ToQuat();
+  const FVector Size(W,Kind==1||Kind==2?W*.24:W,Axis.Size()*1.08);
+  Buckets.FindOrAdd(V[0]+V[2]+V[1]).Emplace(Rot,(A+B)*500.,Size*10.);
+ }
+ for(auto& Entry:Buckets){
+  const int Tier=Entry.Key[0]-'0',Kind=Entry.Key[1]-'0';
+  auto* Patch=Batch(Kind==3||Kind==2?Cone:Kind==1?Cube:Ball,*Entry.Key.Mid(2),Entry.Value,false);
+  Patch->SetCastShadow(Kind==0&&Tier==0);
+  if(Kind!=3)Patch->SetCullDistances(5600, Tier==2?9000:Tier==1?15000:30000);
+  if(Pilot&&Tier>0)Pilot->ShoreLayers[Tier-1].Add(Patch);
+ }
  const TCHAR* RidgeColors[]={TEXT("596282"),TEXT("485e72"),TEXT("314f55")};
  for(int Layer=0;Layer<3;Layer++){
   TArray<FTransform> Ridge;
@@ -78,7 +103,7 @@ static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,US
   else if(I<23000){X=R.FRandRange(-95,-17);Y=R.FRandRange(-11,11);}
   double Trail=X< -17?1.12*FMath::Sin((X+71)*.22)+.48*FMath::Sin((X+71)*.42):0.;
   if(FMath::Abs(Y-Trail)<R.FRandRange(.35f,1.15f)||FMath::Square(X-2.)+FMath::Square(Y-2.)<2.)continue;
-  bool Skip=false;
+  bool Skip=X>7.55&&X<18.45&&Y>-4.4&&Y<9.5;
   for(FVector2D C:{FVector2D(-9,-4),FVector2D(23,22),FVector2D(-34,25),FVector2D(33,-26)}){
    if(X>C.X-6.5&&X<C.X+6&&Y>C.Y-2.8&&Y<C.Y+5){Skip=true;break;}
   }
@@ -191,6 +216,11 @@ void AFlightMode::StartPlay(){
  Mist->SetStartDistance(6200.f);
  Mist->SetFogMaxOpacity(.76f);
  Mist->RegisterComponent();
+ auto* Glow=NewObject<UPointLightComponent>(Yard);
+ Glow->SetupAttachment(Root);Glow->SetMobility(EComponentMobility::Movable);
+ Glow->SetRelativeLocation(FVector(11000,-2810,1040));Glow->SetLightColor(FLinearColor(1.f,.31f,.052f));
+ Glow->SetAttenuationRadius(4800.f);Glow->SetCastShadows(false);Glow->SetIntensity(65000.f);Glow->RegisterComponent();
+ if(Player)Player->EmberLight=Glow;
  BuildValley(Yard,Root,Ball,Cube);
  Fill->RecaptureSky();
 }
@@ -230,7 +260,7 @@ void AMosquitoPawn::BeginPlay(){
   FVector Point(FCString::Atod(*Col[2]),FCString::Atod(*Col[3]),FCString::Atod(*Col[4]));
 
   if(Col[0]==TEXT("bird"))Flock.Add(Point*1000.);
-  if(Col[0]==TEXT("snake")||Col[0]==TEXT("lizard"))Enemies.Add(Point*1000.);
+  if(Col[0]==TEXT("lizard"))Enemies.Add(Point*1000.);
   if(Col[0]==TEXT("spider"))Webs.Add(Point*1000.);
  }
  FString SavedAngle;
@@ -282,7 +312,12 @@ void AMosquitoPawn::Tick(float Dt){
    const double T=Strand*UE_PI/6.;
    const FVector A(0,FMath::Cos(T),FMath::Sin(T)),B(0,FMath::Cos(T+UE_PI/6.),FMath::Sin(T+UE_PI/6.));
    DrawDebugLine(GetWorld(),Center,Center+A*540.,Silk,false,-1.f,0,Gene(5)?4.f:1.2f);
-   for(int32 Ring=1;Ring<=6;++Ring)DrawDebugLine(GetWorld(),Center+A*(90.*Ring),Center+B*(90.*Ring),Silk,false,-1.f,0,Gene(5)?4.f:1.2f);
+   for(int32 Ring=1;Ring<=12;++Ring){
+     const FVector From=Center+A*(45.*Ring),To=Center+B*(45.*Ring);
+     const FVector Mid=(From+To)*.5-FVector(0,0,Ring*.96);
+     DrawDebugLine(GetWorld(),From,Mid,Silk,false,-1.f,0,Gene(5)?4.f:.68f);
+     DrawDebugLine(GetWorld(),Mid,To,Silk,false,-1.f,0,Gene(5)?4.f:.68f);
+    }
   }
  }
  if(PC->WasInputKeyJustPressed(EKeys::M))QuietScore=!QuietScore;
@@ -305,11 +340,18 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))QuietScore=!QuietScore;
  Evolve(Dt*(Slow>0?.16f:1.f),PC);
  Slow=FMath::Max(0.f,Slow-Dt); Lockout-=Dt;
+ if(EmberLight.IsValid())EmberLight->SetIntensity(65000.f+7500.f*FMath::Sin(16*FlightClock)+5400.f*FMath::Sin(25*FlightClock));
+ const double Speed=VelocityMM.Size();
+ const int32 DetailTier=Slow>0?2:Speed>5600?0:Speed<4800||ShoreTier!=0?1:0;
+ if(DetailTier!=ShoreTier){
+  ShoreTier=DetailTier;
+  for(int I=0;I<2;I++)for(auto& Part:ShoreLayers[I])if(Part.IsValid())Part->SetVisibility(I<ShoreTier);
+ }
  FlightClock+=Dt*(Slow>0?.16f:1.f);PeopleTick(Dt*(Slow>0?.16f:1.f));AnimateForest();
  const FVector Here=GetActorLocation();
  QuietFlight=PC->IsInputKeyDown(EKeys::LeftControl)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.35f;
  Feedback-=Dt;
- PlaceEgg=PC->WasInputKeyJustPressed(EKeys::E)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left);
+ PlaceEgg=PC->IsInputKeyDown(EKeys::E)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left);
  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left))PadActive=true;
  BirdOffset=FVector(-6000.*FMath::Sin(FlightClock*.75f),500.*FMath::Sin(FlightClock*1.5f),520.*FMath::Sin(FlightClock*2.f));
  for(const auto& Part:BirdMeshes)if(Part.IsValid())Part->SetRelativeLocation(BirdOffset);
@@ -319,6 +361,7 @@ void AMosquitoPawn::Tick(float Dt){
  Detect(Dt*(Slow>0?.16f:1.f));
  FHitResult Future;
  if(VelocityMM.Size()>2600.&&GetWorld()->SweepSingleByChannel(Future,Here,Here+VelocityMM*.14,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(12*BodyScale),FCollisionQueryParams(SCENE_QUERY_STAT(Predict),false,this))&&VelocityMM.Dot(Future.Normal)<-2600.)Danger(Future.ImpactPoint);
+ for(const FVector& Jaw:GliderJaws)if(FVector::DistSquared(Here,Jaw)<650.*650.)Danger(Jaw);
  for(const FVector& Predator:Enemies)if(FVector::DistSquared(Here,Predator)<650.*650.)Danger(Predator);
  for(const FVector& Web:Webs)if(FVector::DistSquared(Here,Web)<950.*950.)Danger(Web);
  float X,Y;PC->GetInputMouseDelta(X,Y);
@@ -339,6 +382,14 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::R))Respawn();
  if(PC->WasInputKeyJustPressed(EKeys::H)){Options.Clean=!Options.Clean;Options.Save();}
  if(PC->WasInputKeyJustPressed(EKeys::V)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)){Respawn();SetActorLocation(FVector(-71000,0,2300));PC->SetControlRotation(FRotator(-3,0,0));}
+ if(PC->WasInputKeyJustPressed(EKeys::F2)){
+  Flying=true;Falling=Feeding=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
+  SetActorLocation(FVector(4000,-2550,1580));PC->SetControlRotation(FRotator::ZeroRotator);
+ }
+ if(PC->WasInputKeyJustPressed(EKeys::F3)){
+  Flying=true;Falling=Feeding=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
+  SetActorLocation(FVector(-15990,-1000,500));PC->SetControlRotation(FRotator(-3.15,0,0));
+ }
  if(PC->WasInputKeyJustPressed(EKeys::F6)){Respawn();SetActorLocation(FVector(-60100,8000,2400));PC->SetControlRotation(FRotator(2,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::F7)){Respawn();const FVector Bear=Motion.IsValidIndex(33)?Motion[33].At(FlightClock).TransformPosition(FVector(-110000,18000,0)):FVector(-110000,18000,0);SetActorLocation(Bear+FVector(-3200,-2600,1020));PC->SetControlRotation(FRotator(-1,39,0));}
  if(PC->WasInputKeyJustPressed(EKeys::F9)){Respawn();SetActorLocation(FVector(-60650,-24550,1160));PC->SetControlRotation(FRotator(.52,43.9,0));}
@@ -362,8 +413,7 @@ void AMosquitoPawn::Tick(float Dt){
 
 void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  auto Key=[PC](FKey K){return PC->IsInputKeyDown(K);};
- if(Draining){Cycle+=Dt;if(Cycle>=25.-1.e-6){Cycle=FMath::Max(0.,Cycle-25.);Draining=false;}}
- else Cycle=FMath::Min(20.,Cycle+Dt*(Flying?2.:1.)+1.e-10);
+ if(!Draining)Cycle=FMath::Min(20.,Cycle+Dt*(Flying?2.:1.)+1.e-10);
  Dash-=Dt;Grace-=Dt;Kick=FMath::Max(0.f,Kick-Dt);
  if(!Key(EKeys::SpaceBar)&&!Key(EKeys::Gamepad_FaceButton_Bottom)){
   if(TapFlight&&!Consumed&&Flying&&Energy>0){if(Gene(3)){Chain=ChainTime>0?Chain%3+1:1;ChainTime=.75f;if(Chain==3)NoiseBurst=.55f;}VelocityMM.Z=FMath::Min(Gene(3)?7000.:4600.,FMath::Max(0.,VelocityMM.Z)+2450.+(Gene(3)?720.*Chain:0.));Kick=.46f;}
@@ -422,7 +472,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   }
  }
  auto Edible=[](const FHitResult& H){
-  return H.GetComponent()&&(H.GetComponent()->ComponentHasTag(TEXT("host"))||H.GetComponent()->ComponentHasTag(TEXT("pet")));
+  return H.GetComponent()&&(H.GetComponent()->ComponentHasTag(TEXT("host"))||H.GetComponent()->ComponentHasTag(TEXT("pet"))||H.GetComponent()->ComponentHasTag(TEXT("snake")));
  };
  const FVector Feet=GetActorLocation();
  const bool SamePart=FootPart.IsValid()&&Support.GetComponent()==FootPart.Get()&&Support.Item==FootItem;
@@ -439,6 +489,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  if(!CanPierce||!SamePart)Feeding=false;
  else if(BiteClick){Feeding=!Feeding;if(Feeding)Bitten(Support.GetComponent());}
  BiteClick=false;
+ if(!Flying&&!Falling)StridePhase=FMath::Fmod(StridePhase+Dt*2.*UE_PI*FMath::Min(10.,VelocityMM.Size()*.012),2.*UE_PI);
  Ride.Reset();
  if(!Falling&&!Flying&&Support.GetComponent())Ride=Support.GetComponent()->GetAttachParent();
  FootPart=Support.bBlockingHit?Support.GetComponent():nullptr;FootItem=Support.Item;
@@ -458,11 +509,11 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   FHitResult Pool;
   NearPond=GetWorld()->LineTraceSingleByChannel(Pool,Feet,Feet-FVector::UpVector*(130.*BodyScale),ECC_Visibility,Params)&&Pool.GetComponent()&&Pool.GetComponent()->ComponentHasTag(TEXT("water"));
  }
- if(PlaceEgg&&OnPond&&Eggs<10)SpawnSac(Support.ImpactPoint);
- PlaceEgg=false;
+ SpawnSac(Support.ImpactPoint,Dt);
  if(GuardTime<=0){
  for(const FVector& Web:Webs)if(FMath::Abs(Web.X-P.X)<20+12*BodyScale&&FVector::DistSquared(Web,P)<540.*540.){Cause=TEXT("Silk");Health=0;}
  for(const FVector& Bird:Flock)if(!Distracts(Bird+BirdOffset)&&FVector::Dist(Bird+BirdOffset,P)<153+12*BodyScale){Cause=TEXT("Predator");Health=0;}
+ for(const FVector& Jaw:GliderJaws)if(!Distracts(Jaw)&&FVector::Dist(Jaw,P)<63+12*BodyScale){Cause=TEXT("Predator");Health=0;}
  for(const FVector& Enemy:Enemies)if(!Distracts(Enemy)&&FVector::Dist(Enemy,P)<144+12*BodyScale){Cause=TEXT("Predator");Health=0;}
  }
  if(Health<=0||P.Z< -1000||P.Size()>160000)Hatch();
@@ -511,12 +562,15 @@ void AFlightHUD::DrawHUD(){
   }
   if(M->NearPond){
    FString Prompt=M->PadActive?TEXT("Hold A to land on water"):TEXT("Hold Space to land on water");
-   if(M->Eggs>=10)Prompt=TEXT("10 sacs laid    /    Royal Hatch earned");
+   if(M->Eggs>=10)Prompt=TEXT("100 eggs   /   Royal Hatch earned");
    else if(M->OnPond){
-    Prompt=M->PadActive?TEXT("Press X to lay eggs."):TEXT("Press 'E' to lay eggs.");
-    if(!M->ReadyEgg())Prompt=FString::Printf(TEXT("%s   /   %ds until ready"),M->Draining?TEXT("Laying"):TEXT("Charging"),FMath::CeilToInt((M->Draining?45.:20.)-M->Cycle));
-    if(M->Feedback>0)Prompt=M->BlockedEgg?TEXT("Move one body length from other sacs"):(M->Eggs==3||M->Eggs==6)?TEXT("Nest set   /   Extra pick earned"):TEXT("Nest set");
-    Prompt+=FString::Printf(TEXT("    %d left"),10-M->Eggs);
+    Prompt=M->PadActive?TEXT("Hold X to lay 10 eggs"):TEXT("Hold E to lay 10 eggs");
+    if(M->Draining){
+     if(M->AwayFromSac)Prompt=TEXT("Return to unfinished sac");
+     else Prompt=FString::Printf(TEXT("%s   %d/10"),M->PlaceEgg?TEXT("Laying"):M->PadActive?TEXT("Hold X to resume"):TEXT("Hold E to resume"),M->Laid);
+    }else if(M->Feedback>0)Prompt=M->BlockedEgg?TEXT("Move one body length"):TEXT("Nest set");
+    else if(!M->ReadyEgg())Prompt=FString::Printf(TEXT("Charging   %ds"),FMath::CeilToInt(20.-M->Cycle));
+    Prompt+=FString::Printf(TEXT("    %d/100"),10*M->Eggs+M->Laid);
    }
    DrawRect(FLinearColor(.01f,.035f,.04f,.92f),X-188,H*.66,376,34);
    DrawText(Prompt,FLinearColor(.58f,1,.88f),X-173,H*.66+8,nullptr,1.13f);
@@ -623,7 +677,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
   Box(24,347,296,3,Ink);Box(21+296*(Pilot->FieldAngle-75)/55.f,340,7,17,Gold);Label(TEXT("Reset"),339,337,Mint);
   Label(GetWorld()->IsPlayInEditor()?FString(TEXT("Graphics apply in standalone mode")):FString::Printf(TEXT("Render  %.0f%%     /     %d FPS cap%s"),O.Scale,O.Cap,O.OnBattery?TEXT("   Battery"):TEXT("")),18,373,Ink);
  }else if(O.Tab==1){
-  Label(TEXT("A  Fly / land      RT  Feed      X  Lay eggs"),18,339,Mint);
+  Label(TEXT("A  Fly / land      RT  Feed      Hold X  Lay eggs"),18,339,Mint);
   Label(TEXT("LB / RB  Down / up      Y  Camera"),18,370,Ink);
  }else{
   Label(O.Motion==3?TEXT("Set Steam Input to Gyro to Mouse"):O.Motion==0?TEXT("Select Native or Hold LT to test motion"):O.Calibrating?TEXT("Keep the device still for 1.5 seconds"):O.Signal>0?TEXT("Receiving motion"):TEXT("No motion detected. Tilt to test."),18,339,Mint,1.f);

@@ -7,9 +7,9 @@
 #include "FlightMode.generated.h"
 
 struct FWindPose {
- bool Rig=false; FTransform Animated=FTransform::Identity;
+ double Startled=-10; bool Rig=false; FTransform Animated=FTransform::Identity;
  FVector Pivot=FVector::ZeroVector;
- TArray<FVector4> Samples;
+ TArray<FVector4> Samples; TArray<double> Rolls;
  TWeakObjectPtr<USceneComponent> Node;
  FTransform At(double Time) const;
 };
@@ -76,9 +76,17 @@ public:
  void Detect(float Dt);
  void LoadSubjects();
  bool ShowSenses=true,ShowCones=true;
+ double StridePhase=0;
+ TWeakObjectPtr<class UInstancedStaticMeshComponent> LegBones,LegJoints;
+ bool WalkingPose=false;
+ void AnimateStride(const FQuat& Frame);
  float Kick=0;
  TArray<FVector> Enemies,Webs,Flock;
  TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> BirdMeshes;
+ TArray<FVector> GliderJaws;
+ TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> ShoreLayers[2];
+ int32 ShoreTier=-1;
+ TWeakObjectPtr<class UPointLightComponent> EmberLight;
  float FlightClock=0;
  FVector BirdOffset=FVector::ZeroVector;
  void Danger(FVector Point);
@@ -95,7 +103,11 @@ public:
  void ReadMotion();
  void AnimateForest();
  void SnapNearby();
- void SpawnSac(FVector P);
+ void SpawnSac(FVector P,float Dt);
+ int32 Laid=0;
+ float LayingScale=1;
+ FVector ActiveSac=FVector::ZeroVector;
+ bool AwayFromSac=false;
  TWeakObjectPtr<USceneComponent> Ride;
  UPROPERTY() TObjectPtr<class UInstancedStaticMeshComponent> SpawnMesh;
  TArray<FVector> Sacs;

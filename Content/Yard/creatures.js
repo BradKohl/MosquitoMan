@@ -4,7 +4,7 @@ module.exports=function(put,world){
  const rows=[]
  function add(kind,e,n,p,r,q=p,track=0){rows.push([kind,...[...e,...n,...p,r,...q,track].map(x=>x.toFixed(4))].join(','))}
  function detail(c,...v){put('detail',c,...v)}
- add('sleeper',[11,-.72,1.13],[11,-.68,1.14],[11,-.72,1],.3,[10.64,-.17,.86])
+ add('sleeper',[11,-.72,4.49],[11,-.68,4.50],[11,-.72,4.36],.3,[10.64,-.17,4.22])
  for(let [x,y] of [[-9,-4],[23,22],[-34,25],[33,-26]]){
   for(let [a,b,z] of [[x-1,y+1.9,1],[x+1,y+.48,.48]]){
    let h=z+.73
@@ -43,6 +43,7 @@ module.exports=function(put,world){
    }
   }
  }
+ add('awake',[12.198,-1.54,1.375],[12.184,-1.54,1.296],[12.36,-1.54,1.35],.34,[12.36,-1.54,.45])
  require('./woodland')(world,put,add,rows)
  require('fs').writeFileSync(__dirname+'/creatures.csv',rows.join('\n'))
 }

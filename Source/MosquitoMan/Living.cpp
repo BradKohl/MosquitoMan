@@ -14,7 +14,8 @@ FTransform FWindPose::At(double Time) const{
  const int32 A=int32(Index)%Samples.Num();
  const FVector4 L=Samples[A],R=Samples[(A+1)%Samples.Num()];
  const double Alpha=Index-FMath::FloorToDouble(Index);
- const FQuat Turn(FVector::UpVector,L.W+FMath::FindDeltaAngleRadians(L.W,R.W)*Alpha);
+ FQuat Turn(FVector::UpVector,L.W+FMath::FindDeltaAngleRadians(L.W,R.W)*Alpha);
+ if(Rolls.Num())Turn=Turn*FQuat(FVector::ForwardVector,FMath::Lerp(Rolls[A],Rolls[(A+1)%Rolls.Num()],Alpha));
  const FVector Offset=FMath::Lerp(FVector(L.X,L.Y,L.Z),FVector(R.X,R.Y,R.Z),Alpha);
  return FTransform(Turn,Pivot-Turn.RotateVector(Pivot)+Offset);
 }
@@ -27,11 +28,25 @@ void AMosquitoPawn::ReadMotion(){
   TArray<FString> T;Row.ParseIntoArray(T,TEXT(","),false);
   auto M=[&](int I){return 1000.*FCString::Atod(*T[I]);};
   if(T.Num()<6)continue;
+  const int Width=T[0]==TEXT("R")?5:4;if(Width==5)T.RemoveAt(0);
   Track.Pivot=FVector(M(0),M(1),0);
-  for(int I=2;I+3<T.Num();I+=4)Track.Samples.Emplace(M(I),M(I+1),M(I+2),FCString::Atod(*T[I+3]));
+  for(int I=2;I+Width<=T.Num();I+=Width){
+   Track.Samples.Emplace(M(I),M(I+1),M(I+2),FCString::Atod(*T[I+3]));
+   if(Width==5)Track.Rolls.Add(FCString::Atod(*T[I+4]));
+  }
  }
 }
 void AMosquitoPawn::AnimateForest(){
+ GliderJaws.Reset();
+ for(auto& C:Subjects)if(Motion.IsValidIndex(C.Track)){
+  auto& M=Motion[C.Track];
+  if(C.Kind=="skink"){
+   if(FlightClock-M.Startled>=4&&FVector::Dist(GetActorLocation(),C.Core)<950)M.Startled=FlightClock;
+   if(FlightClock-M.Startled<4&&FVector::Dist(GetActorLocation(),M.Animated.TransformPosition(C.Core))<950)M.Startled=FMath::Max(M.Startled,FlightClock-1.);
+   M.Rig=true;M.Animated=M.At(FMath::Min(3.999,FlightClock-M.Startled));
+  }
+  if(C.Kind=="glider")GliderJaws.Add(M.At(FlightClock).TransformPosition(C.Core+FVector(129,0,0)));
+ }
  for(const auto& Track:Motion){
   auto* Part=Track.Node.Get();if(!Part)continue;
   const FTransform Next=Track.Rig?Track.Animated:Track.At(FlightClock);
@@ -65,11 +80,22 @@ void AMosquitoPawn::SnapNearby(){
   SetActorLocation(Target,true);Falling=false;VelocityMM=FVector::ZeroVector;Jumps=0;
  }
 }
-void AMosquitoPawn::SpawnSac(FVector P){
- Feedback=1.35f;BlockedEgg=false;
- for(int I=0;I<Sacs.Num();I++)if(FVector::Dist(P,Sacs[I])<FMath::Max(26.f*BodyScale,SacSizes[I])){BlockedEgg=true;return;}
- if(!ReadyEgg()){Feedback=0;return;}
- Draining=true;
+void AMosquitoPawn::SpawnSac(FVector P,float Dt){
+ AwayFromSac=Draining&&(!OnPond||FVector::Dist(P,ActiveSac)>13*LayingScale);
+ if(!PlaceEgg||!OnPond||Eggs>=10||AwayFromSac){
+  if(Draining&&!Laid){Draining=false;Cycle=20.;}
+  return;
+ }
+ if(!Draining){
+  for(int I=0;I<Sacs.Num();I++)if(FVector::Dist(P,Sacs[I])<FMath::Max(26.f*BodyScale,SacSizes[I])){
+   Feedback=.7f;BlockedEgg=true;return;
+  }
+  if(!ReadyEgg())return;
+  Feedback=0;BlockedEgg=false;ActiveSac=P;LayingScale=BodyScale;Draining=true;
+ }
+ Cycle=FMath::Min(25.,Cycle+Dt);
+ const int32 Count=FMath::Min(10,FMath::FloorToInt((Cycle-20.)*2.+1.e-6));
+ if(Laid>=Count)return;
  if(!SpawnMesh){
   auto* Yard=GetWorld()->SpawnActor<AActor>();
   SpawnMesh=NewObject<UInstancedStaticMeshComponent>(Yard);Yard->SetRootComponent(SpawnMesh);
@@ -77,17 +103,26 @@ void AMosquitoPawn::SpawnSac(FVector P){
   SpawnMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);SpawnMesh->RegisterComponent();
   if(auto* Mat=SpawnMesh->CreateDynamicMaterialInstance(0))Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor(1,.72f,.24f));
  }
- for(int I=-1;I<=1;I++)for(int J=-2;J<=2;J++){
-  if(I&&FMath::Abs(J)==2)continue;
-  SpawnMesh->AddInstance(FTransform(FQuat::Identity,P+FVector(3.7*J,3.6*I,2.2)*BodyScale,FVector(.04,.04,.06)*BodyScale),true);
+ if(!Laid){
+  SacSizes.Add(26.f*LayingScale);Sacs.Add(ActiveSac);Nest=ActiveSac+FVector::UpVector*180.;Full=false;
  }
- Nursery(P);SacSizes.Add(26.f*BodyScale);Sacs.Add(P);Nest=P+FVector::UpVector*180.;++Eggs;Full=false;
+ while(Laid<Count){
+  const int Col=Laid<4?0:Laid<7?-1:1;
+  const int Row=Laid<4?Laid:(Laid-4)%3;
+  const double X=Col==0?(Row%2?-1:1)*(.5+Row/2):Row-1;
+  FVector Spot=ActiveSac+FVector(2.28*X,2.04*Col,1.59)*LayingScale;
+  SpawnMesh->AddInstance(FTransform(FQuat::Identity,Spot,FVector(.0218,.0218,.033)*LayingScale),true);
+  ++Laid;
+ }
+ if(Laid==10){
+  ++Eggs;Laid=0;Draining=false;Cycle=0;Feedback=1.25f;Nursery(ActiveSac);
+ }
 }
 
 void AMosquitoPawn::Hatch(){
  if(Royal){Royal=false;Respawn();Health=.5f;return;}
  DeathFrame=0;Exposure=Tension=0;HitFrame=12000;Pulse=1;
- Brood=Eggs;Eggs=0;Swarm+=Brood;Cycle=0;Draining=false;
+ Brood=Eggs;Eggs=Laid=0;Swarm+=Brood;Cycle=0;Draining=false;
  Choices=1+(Brood>=3)+(Brood>=6)+(Brood==10);
  Royal=Brood==10;Picked=MutationIndex=0;
  if(Brood>0)SaveOK=FFileHelper::SaveStringToFile(FString::FromInt(Swarm),*(FPaths::ProjectSavedDir()/TEXT("Swarm.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);

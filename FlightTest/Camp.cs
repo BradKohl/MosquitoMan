@@ -26,7 +26,7 @@ partial class Flight {
   nearby.Clear();localCenter=pos;
   foreach(Body b in yard){
    if(b.kind=="detail"||b.kind=="plume")continue;
-   if(b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
+   if(b.kind=="glider"||b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
    V d=pos-b.p;
    if(Math.Abs(d.x)<b.h.x+4&&Math.Abs(d.y)<b.h.y+4&&Math.Abs(d.z)<b.h.z+4)nearby.Add(b);
   }
@@ -47,10 +47,10 @@ partial class Flight {
     if(d<.95)Danger(b.p);
     if(Math.Abs(v.x)<.02+R&&d<.54){cause="Silk";health=0;}
    }
-   if(b.kind=="snake"||b.kind=="lizard"||b.kind=="bird"){
+   if(b.kind=="glider"||b.kind=="lizard"||b.kind=="bird"){
     if(echo>0&&(lure-b.p).Len<(Pair(2)?4:1.5))continue;
     if(d<.65)Danger(b.p);
-    if(d<.144+R){cause="Predator";health=0;}
+    if(d<(b.kind=="glider"?.063:.144)+R){cause="Predator";health=0;}
    }
    if(vel.Len>2.6&&lockout<=0){
     V n;double gap=b.Gap(pos,out n),closing=-vel.Dot(n);

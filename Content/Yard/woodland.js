@@ -68,7 +68,7 @@ module.exports=function(rows,emit,add,people){
    if(home||index<58)leaf(colors[1],dx+x+.52*Math.cos(t),dy+y+.58*Math.sin(t),z-.36,1.42,1.27,.96)
   }
  }
- trees.forEach((t,i)=>tree(t,i))
+ trees.forEach((t,i)=>tree(t[0]>5&&t[0]<21&&t[1]>-7&&t[1]<12?[t[0],t[1]+20,t[2]]:t,i))
  const dark='241c23',cream='ffe1a5',eye='151720'
  function model(x,y,z){
   return (c,a,b,h,w,l,d,k='detail')=>put(k,c,x+a,y+b,z+h,w,l,d)
@@ -159,6 +159,9 @@ module.exports=function(rows,emit,add,people){
  for(let p of [[-110,18],[-104,-53],[108,26],[105,-42],[23,81],[-27,-82]])bear(...p)
  require('./quiet')((track,...args)=>{id=track;put(...args);id=0},add,motion)
  require('./people')(rows,people,emit,motion)
+ require('./canopy')(rows,emit,add,motion)
+ require('./pets')(rows,people,motion)
+ require('./cabin')(rows,emit,add,motion,Number(people[0].split(',')[14]))
  motion.save()
 }
 

@@ -20,23 +20,27 @@ partial class Flight {
   public V Apply(V p){return Rotate(p)+delta;}
  }
  class Track {
+  public double startled=-10;
   public V pivot;
   public double[] data;
   public List<Body> parts=new List<Body>();
   public Pose current;
+  readonly int stride;
   public Track(string line){
+   stride=line.StartsWith("R,")?5:4;if(stride==5)line=line.Substring(2);
    data=Array.ConvertAll(line.Split(','),Double.Parse);
    pivot=new V(data[0],data[1],0);
   }
   public Pose At(double t){
-   int n=(data.Length-2)/4;
+   int n=(data.Length-2)/stride;
    double frame=(t*24%n+n)%n;
    int a=(int)frame,b=(a+1)%n;
    double f=frame-a;
-   a=2+a*4;b=2+b*4;
+   a=2+a*stride;b=2+b*stride;
    double angle=data[a+3],d=data[b+3]-angle;
    Pose pose=new Pose{yaw=angle+Math.Atan2(Math.Sin(d),Math.Cos(d))*f};
    V p=new V(data[a],data[a+1],data[a+2]),q=new V(data[b],data[b+1],data[b+2]);
+   if(stride==5)pose.bank=data[a+4]+(data[b+4]-data[a+4])*f;
    pose.delta=pivot-pose.Rotate(pivot)+p+(q-p)*f;
    return pose;
   }
@@ -57,6 +61,11 @@ partial class Flight {
  void Animate(){
   for(int i=1;i<motions.Count;i++){
    var m=motions[i];Person h;Pose p=owner.TryGetValue(i,out h)?h.joints[i-h.baseId]:m.At(flightClock);
+   if(m.parts.Count>0&&m.parts[0].kind=="skink"){
+    if(flightClock-m.startled<4&&(pos-m.parts[0].p).Len<.95)m.startled=Math.Max(m.startled,flightClock-1);
+    if(flightClock-m.startled>=4&&(pos-m.parts[0].rest).Len<.95)m.startled=flightClock;
+    p=m.At(Math.Min(3.999,Math.Max(0,flightClock-m.startled)));
+   }
    if(riding!=null&&riding.track==i&&!air&&!fall){
     pos=p.Apply(m.current.Inverse(pos-m.current.delta));
     heading=p.Rotate(m.current.Inverse(heading));up=normal=p.Rotate(m.current.Inverse(normal));
@@ -74,7 +83,11 @@ partial class Flight {
   foreach(var b in roe)if((b.p-pos).Len<4)Mesh(b);
   glEnd();
  }
- bool tap,nearPond,onPond,layDown;
+ bool tap,nearPond,onPond;
+ int laid;
+ int EggCount{get{return eggs*10+laid;}}
+ V activeSac;
+ double layingScale;
  double feedback;
  string notice="";
  V dangerPoint;
@@ -91,28 +104,48 @@ partial class Flight {
  }
  string EggHint(){
   if(!nearPond||menu||choosing||gallery)return "";
-  if(eggs>=10)return "10 sacs laid   /   Royal Hatch earned";
+  if(eggs>=10)return "100 eggs   /   Royal Hatch earned";
   if(!onPond)return padUsed?"Hold A to land on water":"Hold Space to land on water";
+  string key=padUsed?"X":"E",total="   /   "+EggCount+" of 100";
+  if(draining){
+   if((pos-normal*R-activeSac).Len>.013*layingScale)return "Return to the unfinished sac"+total;
+   return (K(Keys.E)?"Laying":"Hold "+key+" to resume")+"   "+laid+"/10"+total;
+  }
   if(feedback>0)return notice;
-  if(!Ready)return (draining?"Laying   /   ":"Charging   /   ")+(int)Math.Ceiling((draining?45:20)-cycle)+"s until ready";
   if(Crowded(pos-normal*R))return "Move one body length from other sacs";
-  return (padUsed?"Press X to lay eggs.":"Press 'E' to lay eggs.")+"   "+(10-eggs)+" left   /   Next "+(eggs<2?"reroll at 2":eggs<3?"pick at 3":eggs<6?"pick at 6":eggs<7?"gene at 7":"royal at 10");
+  if(!Ready)return "Charging   /   "+(int)Math.Ceiling(20-cycle)+"s"+total;
+  return "Hold "+key+" to lay 10 eggs"+total;
  }
  void Water(bool landed,double dt){
   onPond=landed;feedback-=dt;
-  bool down=K(Keys.E);
-  bool place=down&&!layDown;layDown=down;
-  if(!place||!onPond||eggs>=10)return;
   V c=pos-normal*R;
-  feedback=1.35;
-  if(Crowded(c)){notice="Move one body length from other sacs";return;}
-  if(!Ready)return;draining=true;sacs.Add(c);sacSize.Add(length);Nursery(c);eggs++;full=false;nest=c+Z*.18;
-  notice="Nest set   /   "+eggs+" of 10    "+(eggs==3||eggs==6?"Extra pick earned":eggs==10?"Royal hatch":"");
-  for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){
-   if(i!=0&&Math.Abs(j)==2)continue;
-   Body b=new Body("detail,e8b65c,0,0,0,.004,.004,.006");
-   b.p=c+new V(.0037*j,.0036*i,.0022)*BodyScale;b.h=b.h*BodyScale;
-   if(i==0)b.color=0xffedb2;roe.Add(b);
+  if(!K(Keys.E)||!landed||eggs>=10||draining&&(c-activeSac).Len>.013*layingScale){
+   if(draining&&laid==0){cycle=20;draining=false;}
+   return;
+  }
+  if(!draining){
+   if(Crowded(c)){feedback=.7;notice="Move one body length from other sacs";return;}
+   if(!Ready)return;
+   draining=true;activeSac=c;layingScale=BodyScale;feedback=0;
+  }
+  cycle=Math.Min(25,cycle+dt);
+  int count=Math.Min(10,(int)Math.Floor((cycle-20)*2+1e-7));
+  while(laid<count){
+   if(laid==0){
+    sacs.Add(activeSac);sacSize.Add(.026*layingScale);
+    nest=activeSac+Z*.18;full=false;
+   }
+   Body b=new Body("detail,e8b65c,0,0,0,.00218,.00218,.0033");
+   int col=laid<4?0:laid<7?-1:1;
+   int row=laid<4?laid:((laid-4)%3);
+   double x=col==0?(row%2==0?1:-1)*(.5+row/2):row-1;
+   b.p=activeSac+new V(.00228*x,.00204*col,.00159)*layingScale;
+   b.h=b.h*layingScale;if(laid%2==0)b.color=0xffedb2;
+   roe.Add(b);laid++;
+  }
+  if(laid==10){
+   eggs++;laid=0;cycle=0;draining=false;Nursery(activeSac);
+   feedback=1.25;notice="Nest set   /   "+EggCount+" of 100"+(eggs==3||eggs==6?"   Extra pick earned":"");
   }
  }
  void DrawWarning(int w,int h,V right,V above){
@@ -137,16 +170,20 @@ partial class Flight {
   Check(!fall&&!air&&normal.x<-.99,"wall closer");
   Reset();pos=new V(-4,0,.058);Jump();for(int j=0;j<172;j++)Step(.001);Check(normal.z>.99&&!fall,"floor closer");nearby.Remove(wall);
   Reset();pos=new V(2,2,.22);Step(.001);Check(EggHint().Contains("land"),"water hint");
-  Check(!Ready,"first charge");EggClock(20);Jump();for(int j=0;j<172;j++)Step(.001);ReleaseJump();Check(onPond&&EggHint().Contains("Press"),"pond landing");
-  keys.Add(Keys.E);Step(.001);keys.Clear();Step(.001);keys.Add(Keys.E);Step(.001);Check(eggs==1&&notice.Contains("length"),"overlap");
-  keys.Clear();Step(.001);
-  Check(draining&&Blue>.99,"spend starts");EggClock(2.5);Check(Math.Abs(Blue-.5)<.01,"blue half");
-  EggClock(2.5);Check(!draining&&Blue<.01,"refill starts");EggClock(19);Check(!Ready,"early");
+  Check(!Ready,"first charge");EggClock(20);Jump();for(int j=0;j<172;j++)Step(.001);ReleaseJump();Check(onPond&&EggHint().Contains("to lay 10 eggs"),"pond landing "+EggHint());
+  keys.Add(Keys.E);Step(.01);keys.Clear();Step(.01);Check(Ready&&roe.Count==0,"tap cancels");
+  keys.Add(Keys.E);for(int i=0;i<250;i++)Step(.01);
+  Check(laid==5&&roe.Count==5&&Math.Abs(Blue-.5)<.001,"five visible eggs");
+  keys.Clear();Step(.01);EggClock(12);Check(laid==5&&Math.Abs(Blue-.5)<.001,"pause");
+  keys.Add(Keys.E);pos+=new V(.045,0,0);Step(.01);Check(laid==5&&EggHint().Contains("Return"),"cannot move sac");
+  pos-=new V(.045,0,0);for(int i=0;i<250;i++)Step(.01);
+  Check(!draining&&Blue<.01&&eggs==1&&roe.Count==10,"full sac");
+  Step(.01);Check(notice.Contains("length"),"overlap");
+  keys.Clear();EggClock(19);Check(!Ready,"early");
   for(int i=1;i<=10;i++){
-   EggClock(25);EggClock(20);
-   pos=new V(2+i*.037,2,.122-.026*i*i*.001+R);
-   Step(.001);keys.Add(Keys.E);Step(.001);Step(.001);keys.Clear();Step(.001);
-   Check(eggs==Math.Min(i+1,10),"sac "+i+" count "+eggs+" pos "+pos.x+" "+pos.z+" "+onPond+" "+notice+" "+sacs[0].x+" "+sacs[0].z);
+   EggClock(20);pos=new V(2+i*.037,2,.122+R);
+   keys.Add(Keys.E);for(int j=0;j<10;j++)Water(true,.5);keys.Clear();
+   Check(EggCount==Math.Min((i+1)*10,100)&&roe.Count==EggCount,"cap "+i);
   }
   Check(EggHint().Contains("Royal Hatch"),"limit");
   health=0;Step(.001);Check(eggs==0&&choosing&&(pos-nest).Len<.001,"generation");
