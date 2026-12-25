@@ -33,6 +33,10 @@ void AMosquitoPawn::BuildMacroGrove(AActor* Yard,USceneComponent* Root){
   if(Pic.W<1||Pic.H<1||Pic.W>4096||Pic.H>4096)return;
   Pic.Data.SetNumUninitialized(Pic.W*Pic.H*4);In.Serialize(Pic.Data.GetData(),Pic.Data.Num());
  }
+ if(Images.IsValidIndex(1)){
+  for(int Y=0;Y<128;Y++)for(int X=0;X<128;X++)
+   SkinSample.Add(Images[1].Sample(.33f+.24f*X/128,.39f+.14f*Y/128,FColor::White));
+ }
  int Num=Read();if(Num<1||Num>100)return;
  for(int I=0;I<Num;I++){
   auto& Patch=MacroPatches.AddDefaulted_GetRef();
@@ -69,6 +73,15 @@ void AMosquitoPawn::BuildMacroGrove(AActor* Yard,USceneComponent* Root){
  }
 }
 void AMosquitoPawn::GroveTick(APlayerController* PC){
+ if(PC->WasInputKeyJustPressed(EKeys::Insert)){
+  static const FVector Views[]={{84,68,9.2},{86,24,5},{85,-71,5},{4.23,-11.7,1.63},{78.52,15.33,.164},{-18,49,3}};
+  static const FVector Looks[]={{97,77,2.2},{51,13,1.1},{96,-66,1.25},{3.46,-11.736,1.48},{78.56,15.56,.022},{-18,53,.54}};
+  int I=EastStop;EastStop=(EastStop+1)%6;
+  Flying=true;Falling=Feeding=TapFlight=Consumed=false;ZoomLevel=0;
+  Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
+  SetActorLocation(Views[I]*1000.);PC->SetControlRotation((Looks[I]-Views[I]).Rotation());
+  Note=TEXT("Neighborhood and wildlife / Insert next");NoteTime=1.7f;
+ }
  if(PC->WasInputKeyJustPressed(EKeys::J)){
   static const FVector Views[]={{-8,0,1.16},{-2.25,-.705,.89},{-.652,-1.56,.84},{.826,-.57,.415},{1.13,1.04,.225},{-.586,1.12,.897},{-1.925,1.072,.525}};
   static const FVector Looks[]={{0,0,.55},{-2,-.74,.73},{0,-1.48,.885},{1.55,-1.025,.224},{1.35,1.16,.142},{-.19,1.18,.88},{-1.807,1.106,.35}};
@@ -82,6 +95,7 @@ void AMosquitoPawn::GroveTick(APlayerController* PC){
   MacroEnabled=!MacroEnabled;Note=MacroEnabled?TEXT("Macro Vision / Adaptive"):TEXT("Macro Vision / Base mesh");NoteTime=1.4f;
  }
  const FVector Eye=EyeCamera->GetComponentLocation();
+ UpdateSurfaces(Eye);
  for(auto& P:MacroPatches)if(auto* Mesh=P.Mesh.Get()){
   const double D=((Eye-P.Center).GetAbs()-P.Half).ComponentMax(FVector::ZeroVector).Size();
   int K=0;

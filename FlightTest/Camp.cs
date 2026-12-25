@@ -15,7 +15,7 @@ partial class Flight {
   nearby.Clear();localCenter=pos;
   foreach(Body b in yard){
    if(b.kind=="trim"||b.kind=="grain"||b.kind=="relic"||b.kind=="detail"||b.kind=="plume")continue;
-   if(b.kind=="glider"||b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
+   if(b.kind=="bat"||b.kind=="glider"||b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
    V d=pos-b.p;
    if(Math.Abs(d.x)<b.bounds.x+4&&Math.Abs(d.y)<b.bounds.y+4&&Math.Abs(d.z)<b.bounds.z+4)nearby.Add(b);
   }
@@ -36,11 +36,11 @@ partial class Flight {
     if(d<.475||(Math.Abs(v.x)<.22&&d<.54))Danger(b.p);
     if(Math.Abs(v.x)<.02+R&&d<.54){cause="Silk";health=0;}
    }
-   if(b.kind=="glider"||b.kind=="lizard"||b.kind=="bird"){
+   if(b.kind=="bat"||b.kind=="glider"||b.kind=="lizard"||b.kind=="bird"){
     if(d<.33&&habitat!=null&&Array.Exists(habitat.animals,a=>a.id==b.track&&a.asleep))continue;
     if(echo>0&&(lure-b.p).Len<(Pair(2)?4:1.5))continue;
     if(d<.325)Danger(b.p);
-    if(d<(b.kind=="glider"?.063:.144)+R){cause="Predator";health=0;}
+    if(d<(b.kind=="glider"?.063:b.kind=="bat"?.083:.144)+R){cause="Predator";health=0;}
    }
    if(vel.Len>2.6&&lockout<=0){
     V n;double gap=b.Gap(pos,out n),closing=-vel.Dot(n);

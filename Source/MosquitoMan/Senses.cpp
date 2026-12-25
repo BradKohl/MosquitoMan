@@ -28,12 +28,12 @@ void AMosquitoPawn::LoadSubjects(){
 }
 void AMosquitoPawn::Detect(float Dt){
  const FVector Here=GetActorLocation();
- Alert=0;
+ Alert=0;Tracking=false;
  FCollisionQueryParams Query(SCENE_QUERY_STAT(Sight),false,this);
  const double SightRange=3600.*(.38+.62*Weather.daylight)*(1-.55*Weather.front);
  const double EarRange=2400.*(1-.71*Weather.front);
  for(auto& A:FoodWeb.animals){
-  if(FlightClock<A.hide||!Motion.IsValidIndex(A.id))continue;
+  if(A.kind=="honey"||FlightClock<A.hide||!Motion.IsValidIndex(A.id))continue;
   const auto& Track=Motion[A.id];
   const FTransform Pose=Track.Rig?Track.Animated:Track.At(FlightClock);
   const FVector Origin=Pose.TransformPosition(A.eye*1000.),Ray=Here-Origin;
@@ -120,7 +120,24 @@ void AMosquitoPawn::Detect(float Dt){
   double Signal=EchoTime>0&&FVector::Dist(C.Eye,Lure)<3000?0.:((Visible?Rate*Recognition():0.)+Heard)*(1.+.18*C.Memory+.48*Paranoia()+.52*C.Wary)*(C.Chills>FlightClock?.65:1.);
   if(Felt)Signal+=1.12/(1.+.24*Traits[3]);
   C.Notice=FMath::Clamp(C.Notice+Dt*(Signal>.08?Signal:-.77),0.,1.);
-  if((Visible||Heard>.08||Felt)&&C.Notice>=1&&Distance<1180&&Threat<=0){
+  const bool Fooled=EchoTime>0&&FVector::Dist(C.Eye,Lure)<3000;
+  auto& Hunt=C.Hunt;
+  if(!Fooled&&(Visible||Heard>.08||Felt)){
+   if(C.Notice>=.72){
+    if(Visible||Felt){
+     Hunt.Mark=Here;Hunt.Seen=FlightClock;Hunt.Focus=FlightClock+3.5;
+     Hunt.Anger=FMath::Max(1.,Hunt.Anger);Tracking=true;
+    }else if(FlightClock-Hunt.Seen>.6){
+     Hunt.Mark=Here+FVector(420*FMath::Sin(C.Phase),420*FMath::Cos(C.Phase),160);Hunt.Focus=FlightClock+1.4;
+    }
+    C.CheckUntil=FMath::Max(C.CheckUntil,Hunt.Focus);
+   }
+   Hunt.Irritate(FlightClock,Dt*((Visible?.34:0)+FMath::Min(Heard,1.)*.26+(Felt?.24:0)));
+   if(Hunt.Anger>=4&&Visible&&FlightClock-Hunt.Seen<.1&&FlightClock>=Hunt.Cool&&Distance<3150){
+    Hunt.Origin=C.Eye;Hunt.Jet=V.GetSafeNormal();Hunt.Shot=FlightClock;Hunt.Cool=FlightClock+(Hunt.Anger>=4.8?2.5:4);
+   }
+  }
+  if(!Fooled&&(Visible||Heard>.08||Felt)&&C.Notice>=1&&Distance<1180&&Threat<=0&&(Visible||Felt||!GetWorld()->LineTraceTestByChannel(C.Eye,Here,ECC_Visibility,Query))){
    C.CheckUntil=FlightClock+3;C.Memory=FMath::Min(3.,C.Memory+1);Threat=.36f;EscapeFrom=Here;C.Notice=.18;SwatSource=C.Eye;
   }
   Alert=FMath::Max(Alert,float(C.Notice));
@@ -169,6 +186,7 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   DrawTexture(MistSprite,Screen.X-R,Screen.Y-R,2*R,2*R,0,0,1,1,Color,BLEND_Additive);
  };
  for(const auto& C:Pilot->Subjects){
+  if(C.Away||C.Kind=="damselfly")continue;
 
 
   const FWindPose* Track=C.Track&&Pilot->Motion.IsValidIndex(C.Track)?&Pilot->Motion[C.Track]:nullptr;

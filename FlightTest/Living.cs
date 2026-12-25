@@ -93,21 +93,29 @@ partial class Flight {
  }
  void EncounterTest(){
   baseline=true;habitat.last=-1;
-  Check(wildlife.Count==201,"all wildlife rigs");
+  Check(wildlife.Count==321,"all wildlife rigs");
   var acted=new HashSet<int>();var solo=new HashSet<int>();
   var birds=life.FindAll(c=>c.flyingBird);var prev=new V[birds.Count];
+  double worst=0;int flapFrames=0;
   for(int i=0;i<=660;i++){
    flightClock=i*.1;Animate();
    for(int j=0;j<birds.Count;j++){
     Pose p=motions[birds[j].track].current;
     if(i>0)Check(p.Rotate(new V(1,0,0)).Dot(p.delta-prev[j])>0,"forward during gestures "+birds[j].kind+" at "+i);
     if(birds[j].kind=="gull")Check(p.delta.y>=91&&p.delta.y<=134,"coastal gestures");
+    for(int w=1;w<=2;w++){
+     var wing=motions[birds[j].track+w];
+     if(Math.Abs(wing.gesture.bank)>.01)flapFrames++;
+     worst=Math.Max(worst,(wing.current.delta-p.delta).Len);
+    }
     prev[j]=p.delta;
    }
    foreach(var a in wildlife)if(a.start>=0&&flightClock>=a.start&&flightClock<a.start+a.duration){
     if(a.mode==0)solo.Add(a.id);else acted.Add(a.id);
    }
   }
+  Console.WriteLine("Wing pivot error "+worst+" m, animated wing samples "+flapFrames);
+  Check(worst<.0001&&flapFrames>0,"wing attachment");
   Console.WriteLine("66s wildlife: "+solo.Count+" solo, "+acted.Count+" social");
   Console.WriteLine("Chases "+habitat.chases+" captures "+habitat.catches+" greetings "+habitat.greetings);
   Check(habitat.chases>0&&habitat.catches>0&&habitat.greetings>0,"live habitat");
@@ -165,7 +173,7 @@ partial class Flight {
   for(int i=1;i<motions.Count;i++){
    motions[i].visibility.Measure(motions[i].parts,true);
    glNewList(palette+2000+i,4864);glBegin(4);
-   foreach(var b in motions[i].parts){V saved=b.p;b.p=b.rest;Mesh(b);b.p=saved;}
+   foreach(var b in motions[i].parts){V saved=b.p;b.p=b.rest;BindSurface(b);Mesh(b);b.p=saved;}
    glEnd();glEndList();
   }
  }
@@ -178,7 +186,12 @@ partial class Flight {
     if(flightClock-m.startled>=4&&(pos-m.parts[0].rest).Len<.95)m.startled=flightClock;
     p=m.At(Math.Min(3.999,Math.Max(0,flightClock-m.startled)));
    }
-   if(m.gesture.bank!=0||m.gesture.yaw!=0||m.gesture.delta.Len>0){p.delta=m.gesture.Apply(p.delta);p.yaw+=m.gesture.yaw;p.bank+=m.gesture.bank;}
+   // Gesture yaw turns the whole rig. Wing flutter rolls only around its local hinge.
+   if(m.gesture.yaw!=0||m.gesture.delta.Len>0){
+    Pose root=m.gesture;root.bank=0;
+    p.delta=root.Apply(p.delta);p.yaw+=root.yaw;
+   }
+   p.bank+=m.gesture.bank;
    if(riding!=null&&riding.track==i&&!air&&!fall){
     pos=p.Apply(m.current.Inverse(pos-m.current.delta));
     heading=p.Rotate(m.current.Inverse(heading));up=normal=p.Rotate(m.current.Inverse(normal));
@@ -192,7 +205,7 @@ partial class Flight {
   for(int i=1;i<motions.Count;i++){
    Pose p=motions[i].current;var cell=motions[i].visibility;
    if(!InFrame(cell,p.Apply(cell.center)))continue;
-   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+2000+i);glPopMatrix();
+   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+2000+i);if((p.Apply(cell.center)-cullEye).Len<cell.radius+4)CloseParts(motions[i].parts,true);glPopMatrix();
   }
   glBegin(4);
   foreach(var b in roe)if((b.p-pos).Len<4)Mesh(b);

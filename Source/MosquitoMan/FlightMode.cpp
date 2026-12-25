@@ -178,6 +178,11 @@ void AFlightMode::StartPlay(){
  }
  if(Player){Player->ReadMotion();Player->FoodWeb.roofs.Add(FVector(6,-150,31));Player->FoodWeb.roofs.Add(FVector(36,-302,4));}
  TMap<FString,UInstancedStaticMeshComponent*> Groups,Proxies;
+ TSet<int32> Coats;
+ if(Player)for(const auto& Animal:Player->FoodWeb.animals){
+  const FString Names=TEXT(" mouse wolf fox dog cat squirrel bear deer rabbit ibex snowfox pika fennec jerboa ");
+  if(Names.Contains(FString(TEXT(" "))+Animal.kind+TEXT(" ")))for(int I=0;I<Animal.count;I++)Coats.Add(Animal.id+I);
+ }
  int RowNumber=0;
  for(const FString& Line:Lines){
   const bool Invisible=RowNumber++>=Lines.Num()-Colliders.Num();
@@ -185,9 +190,9 @@ void AFlightMode::StartPlay(){
   if(Player&&T.Num()>=8&&(T[0]=="crown"||(T[0]=="leaf"&&FCString::Atod(*T[5])>1.12)))
    Player->FoodWeb.roofs.Add(FVector(FCString::Atod(*T[2]),FCString::Atod(*T[3]),FCString::Atod(*T[4])));
   USceneComponent* Frame=Root;
-  FString TrackKey;
+  FString TrackKey;int32 MotionId=0;
   if(T.Num()==9||T.Num()==12){
-   TrackKey=TEXT("_")+T.Last();int32 Index=FCString::Atoi(*T.Pop());
+   TrackKey=TEXT("_")+T.Last();int32 Index=FCString::Atoi(*T.Pop());MotionId=Index;
    if(Player&&Player->Motion.IsValidIndex(Index)){
     auto& Track=Player->Motion[Index];
     if(!Track.Node.IsValid()){
@@ -202,7 +207,7 @@ void AFlightMode::StartPlay(){
   const bool Pond=T[0]==TEXT("water");
   const bool Box=Strip||T[0]==TEXT("box")||T[0]==TEXT("stem");
   auto& Proxy=Proxies.FindOrAdd(T[0]+TrackKey);
-  if(!Proxy&&T[0]!=TEXT("mistbank")&&T[0]!=TEXT("trim")&&T[0]!=TEXT("grain")&&T[0]!=TEXT("relic")&&T[0]!=TEXT("detail")&&T[0]!=TEXT("bird")&&T[0]!=TEXT("plume")){
+  if(!Proxy&&T[0]!=TEXT("mistbank")&&T[0]!=TEXT("trim")&&T[0]!=TEXT("grain")&&T[0]!=TEXT("relic")&&T[0]!=TEXT("detail")&&T[0]!=TEXT("bat")&&T[0]!=TEXT("bird")&&T[0]!=TEXT("plume")){
    Proxy=NewObject<UInstancedStaticMeshComponent>(Yard);
    Proxy->SetupAttachment(Frame);Proxy->SetStaticMesh((Limb||Pond)?Wood:Box?Cube:Ball);
    Proxy->SetCollisionProfileName(TEXT("BlockAll"));Proxy->ComponentTags.Add(FName(*T[0]));
@@ -228,6 +233,12 @@ void AFlightMode::StartPlay(){
   const FTransform Placement(Orientation,P*1000.,Size*10.);
   if(Proxy)Proxy->AddInstance(Placement);
   if(!Invisible)Group->AddInstance(Placement);
+  if(Player&&!Invisible&&(T[0]=="host"||T[0]=="pet"||T[0]=="leaf"||T[0]=="crown"||T[0]=="bird")){
+   auto& Surface=Player->Surfaces.AddDefaulted_GetRef();
+   Surface.Center=P*1000.;Surface.Frame=Frame;Surface.Radius=Size*500.;
+   Surface.Tint=FColor::FromHex(T[1]);
+   Surface.Kind=T[0]=="host"?1:T[0]=="crown"?4:Coats.Contains(MotionId)&&Size.Size()>.1?2:T[0]=="leaf"?3:5;
+  }
   if(Player&&T[0]==TEXT("relic")){
    Player->Relics.Add(P*1000.);Player->RelicMeshes.Add(Group);
   }
@@ -286,7 +297,7 @@ void AMosquitoPawn::BeginPlay(){
  FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/yard.csv")));
  for(const FString& Row:Rows){
   TArray<FString> Col;Row.ParseIntoArray(Col,TEXT(","));
-  if(Col.Num()==9&&Col[0]==TEXT("bird"))FlockTracks.Add(FCString::Atoi(*Col[8]));
+  if(Col.Num()==9&&(Col[0]==TEXT("bird")||Col[0]==TEXT("bat")))FlockTracks.Add(FCString::Atoi(*Col[8]));
   if(Col.Num()!=8)continue;
   FVector Point(FCString::Atod(*Col[2]),FCString::Atod(*Col[3]),FCString::Atod(*Col[4]));
 
@@ -322,7 +333,7 @@ void AMosquitoPawn::ToggleMenu(APlayerController* PC){
 }
 void AMosquitoPawn::Respawn(){
  BodyF=75;Extreme=Trend=Thermal=0;
- for(auto& Subject:Subjects)Subject.Notice=0;
+ Mood=0;Tracking=false;Counter.Reset();for(auto& Subject:Subjects){Subject.Notice=0;Subject.Hunt=FHuntState();}
  Ride.Reset();TapFlight=PlaceEgg=NearPond=OnPond=false;Feedback=0;Kick=0;SetActorLocation(Nest);Slow=Alert=Lockout=0;
  if(Controller)Controller->SetControlRotation(FRotator(6,0,0));
  Health=Energy=1;Flying=true;Falling=Full=Feeding=Consumed=false;
@@ -403,7 +414,7 @@ void AMosquitoPawn::Tick(float Dt){
  for(const FVector& Bird:Flock)if(FVector::DistSquared(Here,Bird)<475.*475.)Danger(Bird);
  if(PC->WasInputKeyJustPressed(EKeys::G)||PC->WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick))ShowCones=!ShowCones;
  if(PC->WasInputKeyJustPressed(EKeys::T))ShowSenses=!ShowSenses;
- Detect(Dt*(Slow>0?.16f:1.f));
+ Detect(Dt*(Slow>0?.16f:1.f));Defenses(Dt*(Slow>0?.16f:1.f));
  FHitResult Future;
  if(VelocityMM.Size()>2600.&&GetWorld()->SweepSingleByChannel(Future,Here,Here+VelocityMM*.07,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(12*BodyScale),FCollisionQueryParams(SCENE_QUERY_STAT(Predict),false,this))&&VelocityMM.Dot(Future.Normal)<-2600.)Danger(Future.ImpactPoint);
  for(const FVector& Jaw:GliderJaws)if(FVector::DistSquared(Here,Jaw)<325.*325.)Danger(Jaw);
@@ -627,6 +638,8 @@ void AFlightHUD::DrawHUD(){
  ClimateEdges(M);DrawRipple(M);DrawSurge(M);
  if(!M->Options.Clean){
  DrawMeters(M,X);
+ HuntFace(M->Mood);
+ if(M->Slow>0)Comic(TEXT("SKEETER-TIME"),93,1);
  }
  if(!M->Options.Clean&&M->Alert>.01f){
   DrawRect(FLinearColor::Black,X-70,80,140,3);
@@ -688,11 +701,11 @@ void AFlightHUD::DrawHUD(){
   }
  }
  if(!M->Choosing&&!M->SettingsOpen&&!M->Options.Clean){
-  if(Alerting){
+  if(Alerting||!M->Counter.IsEmpty()){
    const FVector Dir=(M->DangerPoint-M->GetActorLocation()).GetSafeNormal();
    const double Side=Dir.Dot(M->EyeCamera->GetRightVector()),Up=Dir.Dot(M->EyeCamera->GetUpVector());
    const TCHAR* Way=FMath::Abs(Up)>.72?(Up>0?TEXT("ABOVE"):TEXT("BELOW")):FMath::Abs(Side)>.64?(Side>0?TEXT("RIGHT"):TEXT("LEFT")):Dir.Dot(M->EyeCamera->GetForwardVector())<0?TEXT("BEHIND"):TEXT("AHEAD");
-   Comic(M->Slow>0?FString(TEXT("SKEETER-TIME / "))+Way:M->Threat>0?TEXT("DODGE!"):TEXT("SPOTTED!"),PromptY,1);
+   Comic(M->Slow>0?FString(TEXT("DANGER / "))+Way:M->Threat>0?FString(TEXT("DODGE!")):!M->Counter.IsEmpty()?M->Counter:FString(M->Tracking?TEXT("SPOTTED!"):TEXT("HEARD YOU!")),PromptY,1);
   }else if(M->NoteTime>0&&!M->NearPond&&!M->OnFood&&!M->NearFood){
    const auto& Msg=M->Note;
    if(Msg.Contains(TEXT("HEARD YOU"))||Msg.Contains(TEXT("SPOTTED YOU"))||Msg.Contains(TEXT("Brushed"))||Msg.Contains(TEXT("Seek cover"))||Msg.Contains(TEXT("Scratch")))Comic(Msg,PromptY,0);

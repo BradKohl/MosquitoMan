@@ -1,4 +1,5 @@
 #include "FlightMode.h"
+#include "Engine/World.h"
 #include "Components/PrimitiveComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -34,12 +35,13 @@ void AMosquitoPawn::Bitten(UPrimitiveComponent* Part){
    if(Flow==4){C.Notice=FMath::Max(.68,C.Notice);C.CheckUntil=FlightClock+5;}
    if(FlightClock<C.NextBite)return;
    C.NextBite=FlightClock+3.8;C.Brushed=false;
+   C.Hunt.Irritate(FlightClock,Flow==4?1.1:.55);
    C.Wary=FMath::Min(1.,C.Wary+(Flow==4?.65:.32));
    C.Itch=FlightClock+(Flow==4?(Nap?.92:.76):Nap?5.4:2.05-.7*Paranoia()-.5*C.Wary);
    C.CheckUntil=C.Itch+4;C.Notice=FMath::Min(.95,C.Notice+(Flow==4?0.:.28));
    for(auto& Other:Subjects)if(&Other!=&C&&Other.Kind=="awake"&&FVector::Dist(C.Eye,Other.Eye)<6000)Other.Wary=FMath::Min(1.,Other.Wary+.13);
    if(++C.Bites%2==0&&FlightClock>=C.ChillLock){
-    C.Chills=FlightClock+14;C.ChillLock=FlightClock+38;Note=TEXT("Meadow chills");NoteTime=2;
+    C.Hunt.Irritate(FlightClock,1.15);C.Chills=FlightClock+14;C.ChillLock=FlightClock+38;Note=TEXT("Meadow chills");NoteTime=2;
    }else{Note=Nap?TEXT("Sleeper stirring"):TEXT("Itch   /   Move before they scratch");NoteTime=1.3f;}
    return;
   }
@@ -56,6 +58,22 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
   const double Age=T-C.Itch;
   const bool Rub=Age>=0&&Age<1.65,Sick=C.Chills>T;
   const bool Night=LocalSky.daylight<.17+.035*(C.Track%4),Cover=(Night||LocalSky.front>.18)&&C.Track!=59&&C.Track!=164;
+  const bool Arrived=C.Away&&!Night;
+  if(Pupil&&Night){
+   if(!C.Away){
+    C.Away=true;C.Hunt=FHuntState();C.Notice=0;C.Trail.Reset();C.ShelterShift=FVector::ZeroVector;
+    C.Eye=C.Nose=FVector(0,0,-500000);
+    for(int I=0;I<Count;++I){
+     auto& Bone=Motion[C.Track+I];
+     if(Ride.IsValid()&&Ride.Get()==Bone.Node.Get()){
+      Ride.Reset();Flying=true;Falling=Feeding=CanPierce=false;Surface=FVector::UpVector;
+     }
+     Bone.Rig=true;Bone.Animated=FTransform(C.Eye);
+    }
+   }
+   C.SleepUntil=T+.32;continue;
+  }
+  if(Arrived){C.Away=false;C.SleepUntil=0;}
   FVector Destination=FVector::ZeroVector;
   if(Cover)Destination=Prone?(C.Track%26==84%26?FVector(4000,0,60):FVector::ZeroVector):FVector::ZeroVector;
   if(Cover&&!Prone){
@@ -81,8 +99,21 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
    FVector Shift(0,Stir,4*FMath::Sin(2*T)+FMath::Abs(Stir)*.5);
    Shift+=C.ShelterShift;Base.Rig=true;Base.Animated=FTransform(Shift);C.Eye=C.HomeEye+Shift;C.Nose=C.HomeNose+Shift;
   }else{
-   if(!Cover&&!Nap&&!Rub)C.WalkClock+=Dt*(Sick?.52:1.);
-   auto Root=Base.At(C.WalkClock);Root.AddToTranslation(C.ShelterShift);
+   auto& Hunt=C.Hunt;
+   bool Locked=T<Hunt.Focus&&!Nap;
+   if(Locked&&!Chair&&!Cover&&!Rub){
+    FVector D=Hunt.Mark-C.Eye;D.Z=0;
+    double Step=FMath::Min(FMath::Max(0.,D.Size()-720.),Dt*(860.+170*Hunt.Anger));
+    if(Step>0&&Hunt.Shift.Size()<3400){
+     FCollisionQueryParams Query(SCENE_QUERY_STAT(HuntWalk),false,this);
+     for(int I=0;I<12;I++)if(auto* Node=Motion[C.Track+I].Node.Get())for(USceneComponent* Child:Node->GetAttachChildren())if(auto* Part=Cast<UPrimitiveComponent>(Child))Query.AddIgnoredComponent(Part);
+     FVector Start=C.Eye-FVector(0,0,620),Low=Start-FVector(0,0,690),Test=D.GetSafeNormal()*(Step+350);
+     if(!GetWorld()->LineTraceTestByChannel(Start,Start+Test,ECC_Visibility,Query)&&!GetWorld()->LineTraceTestByChannel(Low,Low+Test,ECC_Visibility,Query))Hunt.Shift+=D.GetSafeNormal()*Step;
+    }
+   }else Hunt.Shift-=Hunt.Shift.GetSafeNormal()*FMath::Min(Hunt.Shift.Size(),Dt*980.);
+   const bool Chasing=Hunt.Shift.Size()>5||(Locked&&!Chair&&!Cover);
+   if(!Cover&&!Nap&&!Rub&&!Chasing)C.WalkClock+=Dt*(Sick?.52:1.);
+   auto Root=Base.At(C.WalkClock);Root.AddToTranslation(C.ShelterShift+Hunt.Shift);
    const double U=FMath::Fmod(C.WalkClock+((C.Track-60)/26)*7.,18.);
    const double Risk=Stress+C.Wary;
    const bool Scan=T<C.CheckUntil||C.Notice>.36||FMath::Fmod(T+C.Phase,16.-5*Risk)<1.8+Risk;
@@ -91,8 +122,8 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
    const double F=(Mode==1&&Toward.Size()<=100?C.WalkClock:T)*Rate*32;
    const int J=int(F)%32,First=((Chair||(Cover&&!Pupil&&Toward.Size()<150)?7:0)+Mode)*32;
    auto Value=[&](int K){
-    if(!Chair&&!Nap&&!Rub&&(Toward.Size()>100||(!Cover&&(Pupil||(U>=5&&U<12))))&&K>=12&&K<48){
-     const double Step=(Toward.Size()>100?T:C.WalkClock)*1.07*32;
+    if(!Chair&&!Nap&&!Rub&&(Chasing||Toward.Size()>100||(!Cover&&(Pupil||(U>=5&&U<12))))&&K>=12&&K<48){
+     const double Step=(Chasing||Toward.Size()>100?T:C.WalkClock)*1.07*32;
      return FMath::Lerp(Gesture[32+int(Step)%32][K],Gesture[32+(int(Step)+1)%32][K],Step-int(Step));
     }
     return FMath::Lerp(Gesture[First+J][K],Gesture[First+(J+1)%32][K],F-int(F));
@@ -101,8 +132,13 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
     auto& Bone=Motion[C.Track+I];const int K=6*I;
     FVector P=FVector(C.Core.X,C.Core.Y,0)+1000.*BodySize*FVector(Value(K),Value(K+1),Value(K+2));
     FQuat Q=Root.GetRotation()*FQuat(FVector::UpVector,Value(K+3))*FQuat(FVector::RightVector,Value(K+4))*FQuat(FVector::ForwardVector,Value(K+5));
+    if(Locked&&I==1){
+     FVector AimAt=(Hunt.Mark-Root.TransformPosition(P)).GetSafeNormal();
+     double Yaw=FMath::Atan2(-AimAt.Y,-AimAt.X)+(T-Hunt.Seen>.4?.26*FMath::Sin(T*5):0);
+     Q=FQuat(FVector::UpVector,Yaw)*FQuat(FVector::RightVector,FMath::Clamp(FMath::Asin(AimAt.Z)+.246,-.94,1.13));
+    }
     const FTransform Prev=Bone.Animated;
-    Bone.Animated.Blend(Prev,FTransform(Q,Root.TransformPosition(P)),Init?1.:1.-FMath::Exp(-Dt*14.));
+    Bone.Animated.Blend(Prev,FTransform(Q,Root.TransformPosition(P)),Init||Arrived?1.:1.-FMath::Exp(-Dt*14.));
     Bone.Rig=true;
    }
    const auto& Head=Motion[C.Track+1].Animated;

@@ -69,6 +69,7 @@ partial class Flight{
   foreach(int stage in new[]{35633,35632}){
    int shader=GLFunction<NewShader>("glCreateShader")(stage);
    string code=stage==35633?"#version 120\nvarying vec2 uv;void main(){uv=gl_MultiTexCoord0.xy;"+vertex+"}":File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard",file));
+   if(stage==35633&&file=="world.glsl")code=File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","world.vert"));
    if(stage==35633&&file=="macro.glsl")code=code.Replace("void main","varying vec3 p; varying vec3 pigment;void main");
    IntPtr ptr=Marshal.StringToHGlobalAnsi(code);
    try{GLFunction<SourceGL>("glShaderSource")(shader,1,ref ptr,IntPtr.Zero);}finally{Marshal.FreeHGlobal(ptr);}
@@ -96,8 +97,9 @@ partial class Flight{
   }catch(NotSupportedException){macroShader=focusShader=0;}
  }
  void FocusMacro(int w,int h){
-  if(!macro||focusShader==0||Math.Abs(pos.x+45)>4.6||Math.Abs(pos.y)>3.8||pos.z>4.4||vel.Len>=4.5||heat)return;
+  if(!macro||focusShader==0||vel.Len>=4.5||heat)return;
   double weight=Math.Min(1,Math.Min(4.5-vel.Len,Math.Min(4.6-Math.Abs(pos.x+45),3.8-Math.Abs(pos.y))));
+  weight=Math.Max(weight,Math.Min(.78,Math.Min(4.5-vel.Len,2.4-focusDistance)));if(weight<=.001)return;
   for(int j=0;j<2;j++){
    activeTexture(33984+j);glBindTexture(3553,120+j);
    glTexParameteri(3553,10241,j==0?9729:9728);glTexParameteri(3553,10240,j==0?9729:9728);
@@ -111,7 +113,7 @@ partial class Flight{
   glEnd();useShader(0);activeTexture(33985);glBindTexture(3553,0);activeTexture(33984);glBindTexture(3553,0);glEnable(2929);
  }
  void CompileMacro(){
-  SetupMacroShaders();
+  SetupMacroShaders();WorldSetup();
   for(int k=0;k<=16;k++){
    masks[k]=new byte[128];
    int[] bayer={0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5};
@@ -183,9 +185,9 @@ partial class Flight{
  // Culling only affects submitted geometry. Body simulation and collision stay active.
  class DrawCell{
   public V center;
-  public double radius,maxObject;
+  public double radius,maxObject;public List<Body> objects;
   public void Measure(List<Body> parts,bool moving){
-   if(parts.Count==0)return;
+   objects=parts;if(parts.Count==0)return;
    foreach(var b in parts)center+=moving?b.rest:b.p;
    center*=1.0/parts.Count;
    foreach(var b in parts){
@@ -211,7 +213,7 @@ partial class Flight{
   secX=Math.Sqrt(1+tanX*tanX);secY=Math.Sqrt(1+tanY*tanY);
   for(int i=0;i<cells.Count;i++){
    var cell=cells[i];
-   if(InFrame(cell,cell.center))glCallList(10000+i);
+   if(InFrame(cell,cell.center)){glCallList(10000+i);if((cell.center-eye).Len<cell.radius+4)CloseParts(cell.objects,false);}
   }
  }
  void CompileCells(){
@@ -226,7 +228,7 @@ partial class Flight{
   foreach(var batch in batches.Values){
    var group=new DrawCell();group.Measure(batch,false);
    glNewList(10000+cells.Count,4864);glBegin(4);
-   foreach(var b in batch)Mesh(b);
+   foreach(var b in batch){BindSurface(b);Mesh(b);}
    glEnd();glEndList();cells.Add(group);
   }
  }
@@ -235,7 +237,7 @@ partial class Flight{
   Check(glGetError()==0,"grove startup");
   Console.WriteLine(Marshal.PtrToStringAnsi(glGetString(7937))+" 1440x900");
   const int samples=120;
-  for(int pass=0;pass<4;pass++){
+  for(int pass=0;pass<10;pass++){
    VisitMacro(pass<2?0:1);
    macro=pass%2==1;
    var times=new double[samples];
@@ -243,20 +245,25 @@ partial class Flight{
    for(int j=-10;j<samples;j++){
     int k=Math.Max(0,j);
     if(pass<2){vel=new V(16,0,0);pos=groveOrigin+new V(-8+16.0*k/samples,0,.77);}
+    if(pass>=4){
+     int route=(pass-4)/2;
+     V start=new[]{new V(-19,-4,1.44),new V(-12,-150,31),new V(18,-302,3.2)}[route];
+     vel=new V(16,0,0);pos=start+vel*(k*1.5/samples);heading=new V(1,0,0);pitch=-.13;
+    }
     watch.Restart();
     flightClock+=1.0/120;PeopleTick(1.0/120);Animate();WeatherTick();UpdateNearby();
     Draw();glFinish();watch.Stop();
     if(j>=0)times[j]=watch.Elapsed.TotalMilliseconds;
    }
    Array.Sort(times);
-   Console.WriteLine((pass<2?"Fly":"Close")+(macro?" adaptive":" base")+" median "+times[60].ToString("F2")+" p95 "+times[113].ToString("F2")+" ms");
+   Console.WriteLine((new[]{"Fly","Close","Camp","Alpine","Desert"}[pass/2])+(macro?" adaptive":" base")+" median "+times[60].ToString("F2")+" p95 "+times[113].ToString("F2")+" ms");
    Check(glGetError()==0,"grove renders");
   }
  }
  void MacroPhotos(){
   gallery=true;instant=true;heat=false;cones=senses=false;ClientSize=new Size(1440,900);fov.Value=77;
   Init();Console.WriteLine("Renderer "+Marshal.PtrToStringAnsi(glGetString(7937)));
-  Console.WriteLine("Material "+macroShader+" focus "+focusShader);
+  Console.WriteLine("World "+worldShader);Check(worldShader!=0,"world shader");Console.WriteLine("Material "+macroShader+" focus "+focusShader);
   Check(glGetError()==0,"macro GL upload");
   for(int i=0;i<7;i++){
    VisitMacro(i);Check((pos-(groveOrigin+views[i])).Len<.001,"tour point");

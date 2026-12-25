@@ -217,9 +217,9 @@ partial class Flight {
   Check(kids.TrueForAll(p=>p.c.eye.y>0&&p.c.eye.y<13),"storm recess ends");
   Check(UnderCover(new V(58,5,1))&&!UnderCover(new V(58,-6,1)),"school roof");
   flightClock=530;Animate();PeopleTick(12,true);
-  Check(kids.TrueForAll(p=>p.c.sleep>flightClock),"lights out");
+  Animate();Check(kids.TrueForAll(p=>p.away&&p.c.sleep>flightClock&&motions[p.baseId].parts.TrueForAll(b=>b.p.z< -400)),"empty school at night");
   flightClock=2160;Animate();PeopleTick(12,true);
-  Check(kids.TrueForAll(p=>p.chair||p.c.eye.y<0),"play resumes");
+  Check(kids.TrueForAll(p=>!p.away&&p.c.eye.z>0&&(p.chair||p.c.eye.y<0)),"play resumes");
   int offshore=0;
   foreach(var a in herd)if(a.aquatic&&a.id>740){
    offshore++;double top=-10;

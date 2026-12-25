@@ -2,7 +2,8 @@
 const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..')
 const code=fs.readFileSync(path.join(root,'FlightTest/Ecology.cs'),'utf8')
 const logic=code.slice(code.indexOf('// The decision pass'),code.indexOf('  public void Save('))
- .replace(/public void/g,'void').replace(/var (\w+)=animals/g,'auto& $1=animals')
+ .replace('a.seed*16807%2147483647','FMath::Fmod(a.seed*16807,2147483647.)').replace(/\.x\b/g,'.X').replace('string animal','FString animal').replace('FMath::Max(-59,FMath::Min(63,x','FMath::Max(-59.,FMath::Min(63.,x').replace(/FMath::Min\((84|68|66),/g,'FMath::Min($1.,')
+ .replace(/Animal (hunter|prey|observer)\b/g,'FWildAnimal& $1').replace(/public void/g,'void').replace(/var (\w+)=animals/g,'auto& $1=animals')
  .replace(/\bV\(\)/g,'FVector::ZeroVector').replace(/\bnew V\(/g,'FVector(')
  .replace(/new FVector::/g,'FVector::').replace(/\bV /g,'FVector ')
  .replace(/\.Len\b/g,'.Size()').replace(/\.Unit\b/g,'.GetSafeNormal()').replace(/\.z\b/g,'.Z')
@@ -21,7 +22,8 @@ fs.writeFileSync(path.join(root,'Source/MosquitoMan/Ecology.h'),[
 ' double range=0,speed=0,reach=0,height=0,sense=0,meal=0,rest=0,hide=0,safe=0,bite=-1,panic=0,heard=0,greet=0,solitude=0,until=0,fear=0;',
 ' bool occupied=false,night=false,bird=false,aquatic=false,asleep=false,retreat=false,returning=false;',
 ' double vision=0,ears=0,visual=0,audio=0,angle=0,split=0,notice=0;',
-' FVector refuge=FVector::ZeroVector,eye=FVector::ZeroVector,axis=FVector::ForwardVector;',
+' double nextTrip=0,visitUntil=0,seed=0;int leg=0;FVector journey=FVector::ZeroVector,destination=FVector::ZeroVector;',
+' FVector refuge=FVector::ZeroVector,eye=FVector::ZeroVector,axis=FVector::ForwardVector,facing=FVector::ForwardVector;',
 ' FVector p=FVector::ZeroVector,shift=FVector::ZeroVector,motion=FVector::ZeroVector,goal=FVector::ZeroVector;',
 ' TArray<double> link;',
 '};',
@@ -29,4 +31,4 @@ fs.writeFileSync(path.join(root,'Source/MosquitoMan/Ecology.h'),[
 ' TArray<FWildAnimal> animals; TArray<FVector> roofs; bool sensors=true;',
 ' int n=0,chases=0,catches=0,greetings=0,lastHunter=0;',
 ' double last=-1,think=0,lastCatch=-100;',
-logic,'};',''].join('\n'))
+logic.replace('FMath::Max(-59,FMath::Min(63,x','FMath::Max(-59.,FMath::Min(63.,x').replace(/FMath::Min\((84|68|66),/g,'FMath::Min($1.,'),'};',''].join('\n'))

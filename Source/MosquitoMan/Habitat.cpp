@@ -14,7 +14,7 @@ void AMosquitoPawn::ReadHabitat(){
   auto& A=Wildlife[I];
   if(D.Num()!=8||FCString::Atoi(*D[0])!=A.Id)return;
   auto& S=FoodWeb.animals.AddDefaulted_GetRef();
-  S.id=A.Id;S.count=A.Count;S.sense=A.Radius*.001;S.kind=D[1];
+  S.id=A.Id;S.count=A.Count;S.seed=FMath::RandRange(1,1000000);S.sense=A.Radius*.001;S.kind=D[1];
   S.group=FCString::Atoi(*D[2]);S.diet=FCString::Atoi(*D[3]);
   S.range=FCString::Atod(*D[4]);S.speed=FCString::Atod(*D[5]);
   S.reach=FCString::Atod(*D[6]);S.height=FCString::Atod(*D[7]);
@@ -60,7 +60,7 @@ void AMosquitoPawn::HabitatTick(){
  for(int K=0;K<3;K++)Zones[K].Update(T,HourOffset,0,-150*K,false);
  for(int I=0;I<FoodWeb.n;I++){
   const auto& A=Wildlife[I];auto& S=FoodWeb.animals[I];
-  S.p=A.Point*.001+S.shift;S.occupied=false;
+  S.p=A.Point*.001+S.shift+S.journey;S.facing=Motion[A.Id].At(T).TransformVectorNoScale(S.axis);S.occupied=false;
   const auto& Zone=Zones[S.p.Y< -238?2:S.p.Y< -94?1:0];
   FoodWeb.Conditions(S,Zone.daylight,Zone.front,T);
   for(int J=0;J<A.Count;J++)Motion[A.Id+J].Paused=(S.retreat||S.returning)&&S.kind!="skink";
@@ -69,7 +69,7 @@ void AMosquitoPawn::HabitatTick(){
  FoodWeb.Advance(T,GetActorLocation()*.001);
  for(int I=0;I<FoodWeb.n;I++){
   auto& A=Wildlife[I];auto& S=FoodWeb.animals[I];
-  const FVector Offset=T<S.hide?FVector(0,0,-400000):S.shift*1000.;
+  const FVector Offset=T<S.hide?FVector(0,0,-400000):(S.shift+S.journey)*1000.;
   for(int J=0;J<A.Count;J++)Motion[A.Id+J].Gesture=FTransform(Offset);
   if(T<S.hide||S.retreat||S.returning){A.Start=-100;continue;}
   if(S.mood!=A.PreviousMood&&S.mood>=1&&S.mood<=3)A.Begin(T,S.mood==1?1:2,S.motion.GetSafeNormal());

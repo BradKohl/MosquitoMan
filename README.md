@@ -1,8 +1,20 @@
-# Mosquito Man 0.25.2 / Macro Grove
+# Mosquito Man 0.26 / Wild Neighbors
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
 
 Storms remain visible outside while you shelter. Listen for muffled rain, wind and blowing sand. Cover still protects your flight and body temperature.
+
+## Wild Neighbors
+
+Pick a founder. Tap Insert to cycle through Shoreline Villas, the school junction, the foothill cottages, the wild honey tree, the worm patch and the fishing bend. Follow the marked eastern road north to the beach or turn west at the junction for school and the old cabin road. Pupils leave after dusk.
+
+H compares base and adaptive detail throughout the map. On Windows Ctrl+H hides the HUD and Ctrl+J toggles steady flight. J still tours the Macro Grove. The Windows renderer adds photo-derived skin texture, coat strands, leaf detail, bark and water shaders and speed-sensitive focus. Unreal uses a 32-component pool for nearby geometry and vertex colors. The original models are stylized.
+
+The face at upper left shows the angriest awake human's irritation. Sight, noise, bites and illness build it up. Mobile people pursue you locally, then search the last place they saw you. Citronella drains energy. Violet traps draw you in. Dodge sideways when a spray line appears. Stay unseen and quiet for five seconds to start cooling off. Maximum irritation takes about 40 seconds total to clear. SKEETER-TIME appears above the danger direction.
+
+Watch for bats at dusk. Fly near the little insects to see the food web in action. Of the new invertebrates only the worms accept a landing and a bite. Travel schedules vary by run. Eligible meadow and woodland animals take excursions, pause for danger or storms and return. Marine animals, gulls and habitat specialists stay local. Trips use steering offsets on existing routes, so obstacles can still clip a roaming animal.
+
+For developers, the CSV files are already baked. On a clean 812-track base yard run Content/Yard/understory.js once, run it again with --extend, then run ecology.js and suburbs.js in that folder. Do not append those passes to the supplied baked world. Tests/SyncHabitat.js regenerates the shared Unreal behavior. FlightCheck.exe food-test, wing-test and hunt-test run focused tests. With MM_CAPTURE=1 use world and east for captures.
 
 ## Macro Vision demonstration
 

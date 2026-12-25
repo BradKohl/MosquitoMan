@@ -8,6 +8,16 @@
 #include "WeatherModel.h"
 #include "FlightMode.generated.h"
 
+struct FWorldSurface {
+ TWeakObjectPtr<USceneComponent> Frame;
+ FVector Center,Radius;
+ FColor Tint;
+ int Kind=0;
+};
+struct FDetailSlot {
+ int Index=-1;
+ TWeakObjectPtr<class UProceduralMeshComponent> Mesh;
+};
 struct FMacroPatch {
  FVector Center,Half;
  int Level=0;
@@ -34,7 +44,14 @@ struct FWindPose {
  FTransform At(double Time) const;
 };
 struct FScentDeposit { FVector Point; double Time,Still; };
+struct FHuntState {
+ double Anger=0,Last=-99,Focus=-99,Seen=-99,Shot=-99,Cool=0;
+ FVector Mark=FVector::ZeroVector,Shift=FVector::ZeroVector,Candle=FVector::ZeroVector,Trap=FVector::ZeroVector,Origin=FVector::ZeroVector,Jet=FVector::ZeroVector;
+ bool Lit=false,Set=false;
+ void Irritate(double T,double Amount){Last=T;Anger=FMath::Min(5.,Anger+Amount);}
+};
 struct FMeadowSubject {
+ FHuntState Hunt;bool Away=false;
  TArray<FScentDeposit> Trail;
  FVector Anchor=FVector::ZeroVector;
  double Since=0;
@@ -59,8 +76,13 @@ public:
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
  TArray<FMacroPatch> MacroPatches;
+ TArray<FWorldSurface> Surfaces;
+ TArray<FDetailSlot> SurfacePool;
+ TArray<FColor> SkinSample;
+ double SurfaceScan=-1;
+ void UpdateSurfaces(const FVector& Eye);
  bool MacroEnabled=true;
- int MacroStop=0;
+ int MacroStop=0,EastStop=0;
  void BuildMacroGrove(AActor* Yard,USceneComponent* Root);
  void GroveTick(APlayerController* PC);
  FWeatherModel Weather;
@@ -140,6 +162,8 @@ public:
  int32 Traits[4]={0,0,0,0};
  FVector Nest=FVector(-2000,0,510);
  TArray<FMeadowSubject> Subjects;
+ double Mood=0;bool Tracking=false;FString Counter;
+ void Defenses(float Dt);
  void Detect(float Dt);
  void LoadSubjects();
  bool HeatVision=false;
@@ -259,6 +283,7 @@ public:
  void DrawPreview(AMosquitoPawn* M);
  void DrawRipple(AMosquitoPawn* M);
  void ClimateEdges(AMosquitoPawn* M);
+ void HuntFace(double Mood);
  void DrawMeters(AMosquitoPawn* M,float X);
  void DrawHeat(AMosquitoPawn* Pilot);
  void DrawSenses(AMosquitoPawn* Pilot);
