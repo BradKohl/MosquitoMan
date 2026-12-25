@@ -133,6 +133,7 @@ void AMosquitoPawn::UpdateMeadow(int32 Detail){
  for(auto& Part:Grass)if(Part.IsValid())Part->SetCullDistances(8500+Detail*7500,17000+Detail*15500);
 }
 
+void BuildDivide(AActor*,USceneComponent*,UStaticMesh*);
 void AFlightMode::StartPlay(){
  Super::StartPlay();
  UWorld* World=GetWorld();
@@ -166,6 +167,7 @@ void AFlightMode::StartPlay(){
  UStaticMesh* Smooth=MeadowDetailMesh(Ball,true,16);
  UStaticMesh* Bevel=MeadowDetailMesh(Cube,false,6);
  auto* Player=Cast<AMosquitoPawn>(World->GetFirstPlayerController()?World->GetFirstPlayerController()->GetPawn():nullptr);
+ BuildDivide(Yard,Root,Cube);
  if(Player)Player->ReadMotion();
  TMap<FString,UInstancedStaticMeshComponent*> Groups,Proxies;
  for(const FString& Line:Lines){
@@ -188,7 +190,7 @@ void AFlightMode::StartPlay(){
   const bool Pond=T[0]==TEXT("water");
   const bool Box=Strip||T[0]==TEXT("box")||T[0]==TEXT("stem");
   auto& Proxy=Proxies.FindOrAdd(T[0]+TrackKey);
-  if(!Proxy&&T[0]!=TEXT("trim")&&T[0]!=TEXT("grain")&&T[0]!=TEXT("relic")&&T[0]!=TEXT("detail")&&T[0]!=TEXT("bird")&&T[0]!=TEXT("plume")){
+  if(!Proxy&&T[0]!=TEXT("mistbank")&&T[0]!=TEXT("trim")&&T[0]!=TEXT("grain")&&T[0]!=TEXT("relic")&&T[0]!=TEXT("detail")&&T[0]!=TEXT("bird")&&T[0]!=TEXT("plume")){
    Proxy=NewObject<UInstancedStaticMeshComponent>(Yard);
    Proxy->SetupAttachment(Frame);Proxy->SetStaticMesh((Limb||Pond)?Wood:Box?Cube:Ball);
    Proxy->SetCollisionProfileName(TEXT("BlockAll"));Proxy->ComponentTags.Add(FName(*T[0]));
@@ -306,6 +308,7 @@ void AMosquitoPawn::ToggleMenu(APlayerController* PC){
  }
 }
 void AMosquitoPawn::Respawn(){
+ BodyF=75;Extreme=Trend=Thermal=0;
  for(auto& Subject:Subjects)Subject.Notice=0;
  Ride.Reset();TapFlight=PlaceEgg=NearPond=OnPond=false;Feedback=0;Kick=0;SetActorLocation(Nest);Slow=Alert=Lockout=0;
  if(Controller)Controller->SetControlRotation(FRotator(6,0,0));
@@ -402,6 +405,7 @@ void AMosquitoPawn::Tick(float Dt){
   Flying=true;Falling=Feeding=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
   SetActorLocation(FVector(4000,-2550,1580));PC->SetControlRotation(FRotator::ZeroRotator);
  }
+ if(PC->WasInputKeyJustPressed(EKeys::F11))VisitDivide(PC);
  if(PC->WasInputKeyJustPressed(EKeys::Y))VisitRiver(PC);
  const bool WellTrip=PC->WasInputKeyJustPressed(EKeys::U);
  if(WellTrip||PC->WasInputKeyJustPressed(EKeys::L)){
@@ -522,10 +526,13 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  if(!Falling&&!Flying&&Support.GetComponent())Ride=Support.GetComponent()->GetAttachParent();
  FootPart=Support.bBlockingHit?Support.GetComponent():nullptr;FootItem=Support.Item;
  static constexpr float Burn[]={1,1.5f,2.25f,3.5f,5},Boost[]={1,1.3f,1.7f,2.2f,3},Restore[]={1,.88f,.75f,.6f,.45f};
- const float Regen=.5f*Restore[Difficulty],Drain=2.f*Burn[Difficulty];
- Health=FMath::Min(1.f,Health+Dt*(Feeding?Regen*Flow*(Swarm>=5?.26f:.2f):-Drain/(1800+450*Traits[1])));
+ Climate(Dt);
+ if(Extreme>=15){Hatch();return;}
+ const float HeatScale=FMath::Abs(Thermal)<.01?0.f:float(Thermal);
+ const float Regen=.5f*Restore[Difficulty]*(1+.25f*FMath::Max(0.f,HeatScale)),Drain=2.f*Burn[Difficulty];
+ Health=FMath::Min(1.f,Health+Dt*(Feeding?Regen*Flow*(Swarm>=5?.26f:.2f):-Drain*(1+.43f*HeatScale)/(1800+450*Traits[1])));
  const float Cost=Run&&!QuietFlight&&!Wish.IsNearlyZero()?Boost[Difficulty]:1.f;
- Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f*Flow*Regen:Flying?-Drain*Cost/(450.f*(1.f+.01f*FMath::Min(50,Swarm))):Falling?0.f:Regen/(Wish.IsNearlyZero()?120:Run?600:300)),0.f,1.f);
+ Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f*Flow*Regen:Flying?-Drain*(1+.56f*FMath::Max(0.f,-HeatScale))*Cost/(450.f*(1.f+.01f*FMath::Min(50,Swarm))):Falling?0.f:Regen/(Wish.IsNearlyZero()?120:Run?600:300)),0.f,1.f);
  if(Feeding)GuardTime=0;
  if(Feeding&&!Full&&(Meal+=Dt*Flow)>=Capacity()){
   if(Gene(10))for(auto& C:Subjects)if(C.Kind==TEXT("awake")&&FVector::Dist(C.Eye,Feet)<1500&&C.Immune<=FlightClock){C.SleepUntil=FlightClock+7;C.Immune=FlightClock+32;C.Notice=0;}
@@ -550,7 +557,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  }
  CoastTick(Dt);RiverTick(Dt);
  const bool InShaft=FMath::Abs(P.X-36000)<1010&&FMath::Abs(P.Y-8000)<1010;
- if(Health<=0||P.Z<(InShaft?-12500:-1000)||P.Size()>160000)Hatch();
+ if(Health<=0||P.Z<(InShaft?-12500:-1000)||P.Y< -529000||FMath::Abs(P.X)>159000||P.Z>220000||(P.Y>0&&P.Size2D()>160000))Hatch();
 }
 void AFlightHUD::DrawHUD(){
  Super::DrawHUD();
@@ -580,13 +587,13 @@ void AFlightHUD::DrawHUD(){
   const float CY=H*(-.07f+.57f*Progress-FVector::DotProduct(Offset,M->EyeCamera->GetUpVector()));
   DrawTexture(M->SwatPalm,CX-Size/3,CY-Size*.375f,Size*2/3,Size,1,1,-1,-1,FLinearColor::White,BLEND_Translucent);
  }
- DrawRipple(M);DrawSurge(M);
+ ClimateEdges(M);DrawRipple(M);DrawSurge(M);
  if(!M->Options.Clean){
  DrawMeters(M,X);
  }
  if(!M->Options.Clean&&M->Alert>.01f){
-  DrawRect(FLinearColor::Black,X-70,64,140,3);
-  DrawRect(FLinearColor(1.f,M->Alert>.72f?.12f:.62f,.04f),X-70,64,140*M->Alert,3);
+  DrawRect(FLinearColor::Black,X-70,80,140,3);
+  DrawRect(FLinearColor(1.f,M->Alert>.72f?.12f:.62f,.04f),X-70,80,140*M->Alert,3);
  }
  if(!M->ThirdPerson)for(int i=-8;i<=8;i++)DrawLine(X+i,H,X,H*((M->Feeding?.54f:.75f)-.058f*FMath::Sin(UE_PI*M->Kick/.46f)),FLinearColor::Black,1.6f);
  if(!M->Options.Clean&&!M->Choosing&&!M->SettingsOpen){
@@ -603,7 +610,7 @@ void AFlightHUD::DrawHUD(){
      DrawLine(Tip.X,Tip.Y,Tail.X,Tail.Y,I?FLinearColor::Yellow:FLinearColor(1,.09f,.02f),5.f);
     }
    }
-   DrawText(Back?TEXT("BEHIND"):TEXT("AHEAD"),FLinearColor::White,X-25,107);
+   DrawText(Back?TEXT("BEHIND"):TEXT("AHEAD"),FLinearColor::White,X-25,133);
   }
   if(M->NearPond){
    FString Prompt=M->PadActive?TEXT("Hold A to land on water"):TEXT("Hold Space to land on water");
@@ -643,7 +650,7 @@ void AFlightHUD::DrawHUD(){
    Comic(Hint,Y,M->CanPierce?2:0);
   }
  }
- if(!M->Options.Clean&&(M->Slow>0||M->Alert>.72f||M->Threat>0))Comic(M->Slow>0?TEXT("SKEETER-TIME!"):M->Threat>0?TEXT("DODGE!"):TEXT("SPOTTED!"),58,1);
+ if(!M->Options.Clean&&(M->Slow>0||M->Alert>.72f||M->Threat>0))Comic(M->Slow>0?TEXT("SKEETER-TIME!"):M->Threat>0?TEXT("DODGE!"):TEXT("SPOTTED!"),87,1);
  if(M->NoteTime>0&&!M->Choosing&&!M->Options.Clean)Comic(M->Note,H*.78f,0);
  if(M->Choosing&&M->Draft)DrawGenes(M);
  else if(M->Choosing){

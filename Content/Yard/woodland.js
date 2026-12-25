@@ -173,6 +173,9 @@ module.exports=function(rows,emit,add,people){
  river.build(rows,emit,add,motion)
  require('./aviary')(rows,emit,add,motion)
  require('./encounters')(rows,people,motion)
+ const prior=people.length
+ require('./divide')(rows,emit,add,motion)
+ require('./encounters')([],people.slice(prior),motion,true)
  motion.save()
 }
 

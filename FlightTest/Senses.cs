@@ -232,7 +232,7 @@ partial class Flight {
   var perch=yard.Find(b=>b.kind=="wood"&&(b.p-new V(-56,6.79,1.82)).Len<.001);
   V contact;Check(perch!=null&&Math.Abs(perch.Gap(new V(-56,6.79,1.94),out contact)-.02)<.001&&contact.z>.99,"branch perch");
   Check(Entry(perch,new V(-56,6.79,2.82),Z*(-2))<.5,"branch cover");
-  Check(life.Count==179&&life.FindAll(v=>v.kind=="skink").Count==5&&life.FindAll(v=>v.kind=="glider").Count==4&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==9&&life.FindAll(v=>v.flyingBird).Count==42&&life.FindAll(v=>v.kind=="blackswan").Count==1,"one sensor per subject");
+  Check(life.Count==199&&life.FindAll(v=>v.kind=="skink").Count==5&&life.FindAll(v=>v.kind=="glider").Count==4&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==9&&life.FindAll(v=>v.flyingBird).Count==42&&life.FindAll(v=>v.kind=="blackswan").Count==1,"one sensor per subject");
   var guard=life.Find(v=>v.kind=="awake");
   Reset();pos=Ear(guard,1)+HearingAxis(1)*.75;UpdateNearby();vel=new V(3,0,0);
   double loud=Heard(guard);Check(loud>.6,"flight noise");

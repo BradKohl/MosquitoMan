@@ -1,6 +1,7 @@
 {
   "FileVersion": 3,
   "EngineAssociation": "5.8",
+  "Plugins": [{"Name":"ProceduralMeshComponent","Enabled":true}],
   "Modules": [
     {
       "Name": "MosquitoMan",

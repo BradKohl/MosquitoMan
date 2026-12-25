@@ -52,6 +52,10 @@ public:
  AMosquitoPawn();
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
+ double BodyF=75,Extreme=0,Trend=0,Thermal=0;
+ int32 DivideStop=0;
+ void Climate(double Dt);
+ void VisitDivide(APlayerController* PC);
  float Energy=1, Health=1;
  int32 Flow=1,BittenTrack=-1;
  int32 PierceRate(const FHitResult& Bite);
@@ -61,7 +65,7 @@ public:
  float Surge=0,SurgeDuration=8;
  bool Capillary=false;
  bool VeinUsed=false;
- float DashCost()const{return .06f*(1+.25f*Difficulty);}
+ float DashCost()const{return .06f*(1+.25f*Difficulty)*(1+.56f*FMath::Max(0.f,-float(Thermal)));}
  void SetDifficulty(int32 Level);
  const TCHAR* DifficultyName()const;
  bool Feeding=false, Full=false;
@@ -230,6 +234,7 @@ public:
  void DrawSurge(AMosquitoPawn* M);
  void DrawPreview(AMosquitoPawn* M);
  void DrawRipple(AMosquitoPawn* M);
+ void ClimateEdges(AMosquitoPawn* M);
  void DrawMeters(AMosquitoPawn* M,float X);
  void DrawHeat(AMosquitoPawn* Pilot);
  void DrawSenses(AMosquitoPawn* Pilot);

@@ -1,6 +1,14 @@
-# Mosquito Man 0.21 / High Alert - Wild Memory
+# Mosquito Man 0.22 / High Alert - Fire and Ice
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Fire and Ice
+
+Fly inland away from the beach along negative Y. Press F11 repeatedly to visit Frostgate, the Crown, Thawpool and the Amber Sea oasis. The tour keeps your current temperature. Cross the divide through the low pass at X 0, or climb above the clouds. Look for snow foxes and pikas near the alpine spring, then fennecs and jerboas beyond the ridge. The hot spring and oasis are distinct egg nurseries.
+
+The lowest meter marks body temperature from 40 to 110 degrees Fahrenheit. New lives start at 75. Orange borders on health and stamina show warming, blue shows cooling and pale borders indicate equilibrium. Effects depend on your current temperature. Warmth accelerates healing and stamina recovery by up to 25% and passive health loss by up to 43%. Cold cuts passive health loss by up to 43% and increases flight and dash costs by up to 56%. Direct impact and predator damage stay the same.
+
+At either limit, the red line below the temperature gauge counts down 15 seconds to death. Leave the limit to cancel the countdown. Descend to the spring at (0, -150, 29) or seek the oasis at (24, -302, 2). Use F11 to tour the refuges. Desert nights are cooler during the migration challenge.
 
 ## Wild Memory
 

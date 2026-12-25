@@ -1,8 +1,10 @@
 // Shared gesture clips for both games. Runtime chooses partners from actual world poses.
-module.exports=function(rows,people,motion){
+module.exports=function(rows,people,motion,append=false){
  const {PI,sin,cos,max}=Math
  // Body tracks, notice radius, rhythm, beats, lift, twist, travel, food-chain rank.
  const style={
+  snowfox:[1,6,1.87,2,.1,.25,.22,2],fennec:[1,6,1.4,2,.12,.3,.21,2],
+  pika:[1,5,1.2,2,.096,.24,.08,0],jerboa:[1,5,1.38,3,.14,.2,.09,0],
   dog:[4,5,1.65,2,.102,.21,.38,2],cat:[4,4,2.15,1,.075,.36,.26,2],
   squirrel:[2,4,1.16,3,.088,.31,.065,0],woodpecker:[1,4,1.4,4,.032,.17,.018,1],
   bear:[3,10,3.65,2,.025,.21,.14,4],deer:[1,11,2.3,1,.083,.24,.19,1],
@@ -86,6 +88,6 @@ module.exports=function(rows,people,motion){
    actor('crab',claw,+x,+y,+z)
   }
  }
- require('fs').writeFileSync(__dirname+'/encounters.csv',actors.join('\n'))
+ require('fs').writeFileSync(__dirname+'/encounters.csv',(append?'\n':'')+actors.join('\n'),{flag:append?'a':'w'})
  console.log(actors.length,'wildlife performers')
 }

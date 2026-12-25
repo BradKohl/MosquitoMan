@@ -34,7 +34,8 @@ partial class Flight {
     double t=i*Pi/320,ph=t+j*.53;
     double z=.245-.047*j+.047*Math.Sin(6*ph)+.029*Math.Cos(13*ph)+.017*Math.Sin(29*ph)+.012*rng.NextDouble()+.004*Math.Sin(143*ph);
     V d=new V(Math.Cos(t),Math.Sin(t),0);
-    V v=pos+(d+Z*z)*40,f=pos+(d-Z*.08)*40;
+    double dip=Math.Max(0,Math.Min(.56,(pos.z-12)*.004));
+    V v=pos+(d+Z*(z-dip))*40,f=pos+(d-Z*(.08+dip))*40;
     if(i>0){
      ColorOf(high[j],1);P(prev);P(v);ColorOf(low[j],1);P(f);P(f);P(foot);ColorOf(high[j],1);P(prev);
     }

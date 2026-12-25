@@ -31,7 +31,7 @@ int32 AMosquitoPawn::PierceRate(const FHitResult& Bite){
 
 void AFlightHUD::DrawMeters(AMosquitoPawn* M,float X){
  static const char* Icons[]={"..###...###..",".#####.#####.","#############","#############","#############",".###########.","..#########..","...#######...","....#####....",".....###.....","......#......",".......####..","......####...",".....####....","....####.....","...####......","..#########..",".....#####...",".....####....","....####.....","....##.......","...#.........",".....###.....","....#####....","....#####....","....#####....",".....###.....","..##.....##..",".####...####.","######.######","######.######",".####...####.","..##.....##.."};
- DrawRect(FLinearColor(.005f,.01f,.012f,.82f),X-120,10,226,51);
+ DrawRect(FLinearColor(.005f,.01f,.012f,.82f),X-120,10,226,67);
  for(int J=0;J<33;J++){
   const FLinearColor Tint=J<11?FLinearColor(1,.08f,.1f):J<22?FLinearColor(1,.72f,.09f):J<27?FLinearColor(.48f,.24f,.91f):FLinearColor(.25f,.8f,.35f);
   for(int I=0;I<13;){
@@ -41,7 +41,15 @@ void AFlightHUD::DrawMeters(AMosquitoPawn* M,float X){
    DrawRect(Tint,X-116+Start,14+(J/11)*16+J%11,I-Start,1);
   }
  }
- DrawRect(M->GetActorLocation().X>8000?FLinearColor(.12f,.52f,1):FLinearColor(1,.32f,0),X-102,14,204,11);
+ const FLinearColor Edge=M->Trend>0?FLinearColor(1,.32f,0):M->Trend<0?FLinearColor(.12f,.52f,1):FLinearColor(.67f,.8f,.87f);
+ DrawRect(Edge,X-102,14,204,11);DrawRect(Edge,X-102,30,204,11);
+ DrawRect(Edge,X-114,68,9,5);DrawRect(Edge,X-111,61,3,10);
+ static const FLinearColor Ramp[]={{.09f,.56f,1},{.14f,.88f,.83f},{.31f,.94f,.36f},{1,.7f,.07f},{1,.11f,.05f}};
+ for(int J=0;J<5;J++)DrawRect(Ramp[J],X-100+32*J,63,32,7);
+ float Mark=X-100+160*(M->BodyF-40)/70;
+ DrawRect(FLinearColor::Black,Mark-2,61,5,11);DrawRect(FLinearColor::White,Mark-1,61,3,11);
+ DrawText(FString::Printf(TEXT("%d F"),FMath::RoundToInt(M->BodyF)),FLinearColor::White,X+64,59,nullptr,.92f);
+ if(M->Extreme>0)DrawRect(FLinearColor::Red,X-100,73,200*(1-M->Extreme/15),2);
  DrawRect(FLinearColor(.025f,.012f,.013f),X-100,16,200,7);
  DrawRect(FLinearColor(.85f,.038f,.045f),X-100,16,200*M->Health,7);
  DrawRect(FLinearColor(.035f,.024f,.012f),X-100,32,200,7);
