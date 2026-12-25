@@ -16,8 +16,30 @@ partial class Flight {
   catch(Exception){saveSwarm=false;}
  }
  static int Choices(int n){return 1+(n>=3?1:0)+(n>=6?1:0)+(n==10?1:0);}
+ string predatorName="Bird";
+ string[] fatality;
+ readonly System.Collections.Generic.List<System.Drawing.Point[]> strokes=new System.Collections.Generic.List<System.Drawing.Point[]>();
+ void RecordDeath(){
+  string key=cause=="Predator"?predatorName:cause;
+  fatality=null;strokes.Clear();
+  string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","fatalities.txt");
+  if(!File.Exists(file))return;
+  foreach(string row in File.ReadAllLines(file)){
+   if(!row.StartsWith(key+"|",StringComparison.Ordinal))continue;
+   var parts=row.Split('|');if(parts.Length!=4)return;
+   fatality=parts;
+   foreach(string path in parts[3].Split(';')){
+    var values=Array.ConvertAll(path.Split(' '),int.Parse);
+    var points=new System.Drawing.Point[values.Length/2];
+    for(int i=0;i<points.Length;i++)points[i]=new System.Drawing.Point(values[i*2]+38,values[i*2+1]+440);
+    strokes.Add(points);
+   }
+   break;
+  }
+ }
  void Hatch(){
-  if(royal){royal=false;Reset();health=.5;return;}
+  if(royal){royal=false;Reset();health=.5;cause="Hunger";return;}
+  RecordDeath();
   deathFrame=0;exposure=tension=0;hitFrame=12000;pulse=1;
   brood=eggs;swarm+=brood;eggs=0;picks=Choices(brood);chosenMask=0;mutation=0;
   cycle=0;laid=0;draining=false;royal=brood==10;

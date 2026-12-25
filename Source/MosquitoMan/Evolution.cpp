@@ -147,7 +147,7 @@ void AFlightHUD::DrawGenes(AMosquitoPawn* M){
  const float X=Canvas->SizeX*.5f-(M->Draft==4?0.f:FMath::Clamp((Canvas->SizeX-580)*.5f,0.f,139.f)),Y=Canvas->SizeY*.5f-157;
  DrawRect(FLinearColor(.018f,.045f,.06f,.97f),X-290,Y,580,314);Spectrum(X-290,Y,580);
  auto Line=[&](const FString& S,float V,FLinearColor Ink=FLinearColor::White){DrawText(S,Ink,X-266,Y+V,nullptr,1.15f);};
- Line(M->FounderBonus?FString(TEXT("Migration reward   /   Choose your second trait")):M->Draft==1?FString(TEXT("FOUNDER   /   Choose a trait")):M->Draft==4?FString(TEXT("FIELD JOURNAL")):FString::Printf(TEXT("%s    /    %d sacs    /    Generation %d"),*M->Cause,M->Brood,M->Generation),16,FLinearColor::Yellow);
+ Line(M->FounderBonus?FString(TEXT("Migration reward   /   Choose your second trait")):M->Draft==1?FString(TEXT("FOUNDER   /   Choose a trait")):M->Draft==4?FString(TEXT("FIELD JOURNAL")):FString::Printf(TEXT("Choose an adaptation    /    %d sacs    /    Generation %d"),M->Brood,M->Generation),16,FLinearColor::Yellow);
  FString Active;
  for(int G:M->Genes)Active+=FString(Names[G])+TEXT("   ");
  for(int I=0;I<4;I++)if(M->Hybrid(I))Active+=FString(TEXT(" / "))+Fusions[I];

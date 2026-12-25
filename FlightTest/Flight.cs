@@ -279,7 +279,7 @@ void Jump(){
  tap=air;space=true;hold=0;
  if(!air&&jumps<2){kick=.46;vel=normal*2.15;fall=true;jumps++;grace=.1;}
 }
-void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(dt);Ease(dt);UpdateNearby();
+void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolution)EvolveTick(dt);EggClock(dt);Ease(dt);UpdateNearby();
  surge=Math.Max(0,surge-dt);kick=Math.Max(0,kick-dt);time+=dt;grace-=dt;cd-=dt;
  if(space){
  hold+=dt/(slow>0?.16:1);
@@ -314,7 +314,7 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  if(b.kind=="water"&&gap<=5*length&&n.z>0)nearPond=true;
  if(gap<R){
  double hit=Math.Min(0,vel.Dot(n));if(guardTime<=0)health-=Math.Max(0,-hit-2.6)*.17*(1+.15*difficulty)/(1+.25*traits[1]);
- if(health<=0)cause="Impact";
+ if(health<=0){cause="Impact";Hatch();return;}
  pos+=n*(R-gap);vel-=n*hit;
  if(Has(3)&&air&&hit< -1.3&&b.kind=="crown")vel-=n*(hit*.75);
  if(ground&&hit<-.12&&Math.Abs(n.Dot(normal))<.5){nearest=n;land=b;best=-1;}
@@ -335,15 +335,17 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  if(!feeding)flow=canPierce?PierceRate(feet,pos,Aim):1;
  if(canPierce&&previous==feet&&clicked){feeding=!feeding;if(feeding){StartRush();Bitten(feet);}}
  clicked=false;
+ if(health<=0){Hatch();return;}
  Vitals(dt,run&&(!air||(!K(Keys.ControlKey)&&wish.Len>=.1)),wish.Len>=.1);
+ if(health<=0){cause="Hunger";Hatch();return;}
  if(feeding)guardTime=0;
  if(feeding&&!full){meal+=dt*flow;if(meal>=Capacity){if(Has(10))foreach(var person in life)if(person.kind=="awake"&&(person.eye-pos).Len<1.5&&person.immune<=flightClock){person.sleep=flightClock+7;person.immune=flightClock+32;person.suspicion=0;}full=true;veinUsed=false;feeding=canPierce=false;learned++;meal=0;}}
  if(threat>0){if(threat>.18&&threat-dt<=.18)Danger(swatSource);threat-=dt;if(threat<=0&&(pos-target).Len<.26)Evade();}
  if(Has(6)&&contact&&land.kind=="water"&&!onPond&&vel.Len>.15)wake=1.4;
  Water(contact&&land.kind=="water"&&normal.z>.25,dt);
- CoastTick(dt);RiverTick(dt);
+ if(health>0)CoastTick(dt);if(health>0)RiverTick(dt);
  bool shaft=Math.Abs(pos.x-36)<1.01&&Math.Abs(pos.y-8)<1.01;
- if(health<=0||pos.z<(shaft?-12.5:-1)||pos.z>220||pos.y< -529||Math.Abs(pos.x)>159||(pos.y>0&&pos.x*pos.x+pos.y*pos.y>25600))Hatch();
+ if(health<=0||pos.z<(shaft?-12.5:-1)||pos.z>220||pos.y< -529||Math.Abs(pos.x)>159||(pos.y>0&&pos.x*pos.x+pos.y*pos.y>25600)){if(health>0)cause="Boundary";Hatch();}
 }
 V target;
 void ColorOf(int c,double l,double alpha=1){glColor4d((c>>16)*l/255,((c>>8)&255)*l/255,(c&255)*l/255,alpha);}
@@ -881,8 +883,8 @@ void RunGame(bool previewPanel=false){
  if(choosing){
   lesson.Visible=false;
   if(!choice.Visible){Cursor.Show();Draw();choice.Show();choice.BringToFront();}
-  int width=Math.Min(1030,Math.Min(ClientSize.Width-12,(ClientSize.Height-12)*1030/424));
-  choice.Size=new Size(width,width*424/1030);
+  int width=Math.Min(1030,Math.Min(ClientSize.Width-12,(ClientSize.Height-12)*1030/choice.DesignHeight));
+  choice.Size=new Size(width,width*choice.DesignHeight/1030);
   choice.Location=new Point((ClientSize.Width-choice.Width)/2,(ClientSize.Height-choice.Height)/2);
   string state=mutation+"|"+(draft>0?DraftText():ChoiceText());
   if(panelState!=state||now-lastPreview>=1.0/30){panelState=state;lastPreview=now;showcase=now;RenderPortrait();choice.Invalidate();}

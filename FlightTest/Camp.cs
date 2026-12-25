@@ -28,6 +28,7 @@ partial class Flight {
   UpdateNearby();slow=Math.Max(0,slow-dt);lockout-=dt;
   Detect(dt*(slow>0?.16:1));
   foreach(var b in nearby){
+   if(health<=0)break;
    V v=b.p-pos;
    double d=v.Len;
    
@@ -40,7 +41,7 @@ partial class Flight {
     if(d<.33&&habitat!=null&&Array.Exists(habitat.animals,a=>a.id==b.track&&a.asleep))continue;
     if(echo>0&&(lure-b.p).Len<(Pair(2)?4:1.5))continue;
     if(d<.325)Danger(b.p);
-    if(d<(b.kind=="glider"?.063:b.kind=="bat"?.083:.144)+R){cause="Predator";health=0;}
+    if(d<(b.kind=="glider"?.063:b.kind=="bat"?.083:.144)+R){predatorName=char.ToUpperInvariant(b.kind[0])+b.kind.Substring(1);cause="Predator";health=0;}
    }
    if(vel.Len>2.6&&lockout<=0){
     V n;double gap=b.Gap(pos,out n),closing=-vel.Dot(n);
@@ -69,7 +70,7 @@ partial class Flight {
   Reset();autoSlow=false;Danger();Check(slow==0,"manual");autoSlow=true;energy=.4;Danger();Check(Math.Abs(slow-1)<.00001,"stamina window");
   Reset();pos=new V(-8.6,0,1.12);Predict(.01);Check(slow==0,"short web warning");
   pos=new V(-8.44,0,1.12);Predict(.01);Check(slow>0,"web warning");
-  Reset();pos=new V(-8,.4,1.12);Predict(.01);Check(health==0,"web");Step(.001);Check(choosing,"upgrade");Choose(0);Check(traits[0]==1&&!choosing,"mutation");traits[0]=0;
+  Reset();pos=new V(-8,.4,1.12);Predict(.01);Check(health==0,"web");Step(.001);Check(choosing&&fatality[0]=="Silk","web death report");Choose(0);Check(traits[0]==1&&!choosing,"mutation");traits[0]=0;
   Reset();
  }
 }

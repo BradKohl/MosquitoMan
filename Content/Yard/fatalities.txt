@@ -1,0 +1,17 @@
+Swat|Human swat|Dodge sideways as the hand closes in.|16 55 6 34 10 30 20 39 14 14 19 12 26 31 25 6 31 5 33 30 38 9 44 11 41 32 49 19 54 22 48 46 40 58 19 58 16 55;22 43 33 39 41 41
+Silk|Spider web|Look for silk between branches before boosting.|32 2 32 62;3 32 61 32;10 10 54 54;10 54 54 10;32 6 51 13 58 32 51 51 32 58 13 51 6 32 13 13 32 6;32 17 43 21 47 32 43 43 32 47 21 43 17 32 21 21 32 17
+Impact|High-speed impact|Release boost before tight turns or landing.|4 28 21 25 14 6 32 20 44 4 42 24 61 19 48 35 60 45 39 42 38 60 27 45 9 54 17 36 4 28;26 30 37 35
+Bird|Bird strike|Break the pursuit under dense foliage.|5 47 18 32 19 21 29 11 42 12 49 19 60 28 57 37 51 31 39 32 29 46 17 54;39 32 43 23 49 19;30 21 36 23 34 26 31 25;14 45 25 37
+Bat|Bat attack|Fly low beneath cover at night.|3 12 16 15 25 25 26 16 32 22 38 16 39 25 48 15 61 12 54 25 54 38 44 36 40 45 35 43 32 54 29 43 24 45 20 36 10 38 10 25 3 12;15 22 24 33;49 22 40 33
+Lizard|Lizard bite|Climb out of reach of the jaws.|4 42 19 24 27 16 42 15 58 29 57 35 30 36 51 43 43 47 25 45 15 54;29 24 33 21 37 24 33 28 29 24;49 28 51 28
+Glider|Gliding lizard|Dodge sideways when it launches from the bark.|32 5 38 12 36 21 56 12 50 24 56 37 36 32 37 43 46 52 35 48 32 60 29 48 18 52 27 43 28 32 8 37 14 24 8 12 28 21 26 12 32 5;13 20 23 26;51 20 41 26
+Crocodile|Crocodile bite|Cross the delta above snapping range.|4 46 11 25 18 24 25 15 34 16 38 23 57 25 60 33 22 33 54 44 45 49 18 44 12 52;27 21 30 21;31 33 35 38 38 33 42 39 46 33 50 38 53 33
+Frog|Frog strike|Gain height over the riverbank.|7 34 10 23 14 13 23 12 28 19 36 19 41 12 50 13 54 23 57 34 48 45 16 45 7 34;17 22 21 22;43 22 47 22;14 33 25 37 39 37 50 33;32 37 34 54 45 56
+Crab|Crab pinch|Fly above the claws along the tideline.|10 40 19 32 45 32 54 40 44 51 20 51 10 40;13 36 5 26 4 13 11 18 17 9 21 23 13 29;51 36 59 26 60 13 53 18 47 9 43 23 51 29;23 32 23 24;41 32 41 24;15 47 7 54;49 47 57 54
+Salt spray|Salt spray|Climb above the breaking waves.|4 45 13 37 22 20 33 13 47 14 56 25 44 21 37 26 38 36 49 44 60 43;4 53 18 49 32 53 47 49 60 53;14 15 10 10;47 7 51 5
+UV trap|UV trap|Back away from the violet glow.|22 13 25 6 39 6 42 13;13 20 21 13 43 13 51 20 13 20;17 20 17 51 47 51 47 20;13 52 51 52 51 57 13 57 13 52;34 24 26 36 36 36 29 47
+Bug spray|Bug spray|Dodge across the mist and slip out of sight.|7 58 7 27 26 27 26 58 7 58;11 27 11 17 23 17 23 27;29 20 52 7;30 23 59 23;30 26 52 39;13 37 20 44;20 37 13 44
+Frozen|Exposure to cold|Warm up near a light or in direct sunlight.|32 3 32 61;6 17 58 47;6 47 58 17;23 8 32 17 41 8;23 56 32 47 41 56;8 28 19 24 17 12;47 52 45 40 56 36;8 36 19 40 17 52;47 12 45 24 56 28
+Heatstroke|Heatstroke|Cool down in deep shade away from fires.|30 4 46 21 47 31 54 25 55 41 48 54 36 59 21 57 10 46 9 30 19 37 21 23 29 16 30 4;24 57 23 46 32 33 41 47 38 57
+Boundary|Beyond the map|Turn back toward the meadow before the edge.|7 15 22 8 42 15 57 8 57 50 42 57 22 50 7 57 7 15;22 8 22 19;22 43 22 50;42 15 42 26;42 47 42 57;14 31 50 31;40 22 50 31 40 40
+Hunger|Health depleted|Land on a host and feed before health runs out.|32 4 51 32 52 44 45 54 32 59 19 54 12 44 13 32 32 4;21 40 24 47 31 50

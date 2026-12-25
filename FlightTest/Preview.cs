@@ -53,6 +53,21 @@ partial class Flight {
     using(var image=new Bitmap(1030,424)){panel.DrawToBitmap(image,new Rectangle(0,0,1030,424));image.Save("Preview"+i+".png");}
    }
   }
+  cause="Silk";royal=false;Hatch();
+  using(var deathPanel=new Inheritance(this)){
+   Check(deathPanel.DesignHeight==520&&fatality[0]=="Silk","death report");
+   deathPanel.Size=new Size(1030,520);
+   RenderPortrait();
+   using(var shot=new Bitmap(deathPanel.Width,deathPanel.Height)){
+    deathPanel.DrawToBitmap(shot,deathPanel.ClientRectangle);shot.Save("LastFlight.png");
+    foreach(string causeId in new[]{"Hunger","Swat","Impact","Frozen","Heatstroke","UV trap","Bug spray","Crocodile","Crab","Frog","Salt spray","Boundary","Bird","Bat","Glider","Lizard"}){
+     predatorName=causeId;cause=(causeId=="Bird"||causeId=="Bat"||causeId=="Lizard"||causeId=="Glider")?"Predator":causeId;
+     RecordDeath();Check(fatality[0]==causeId&&strokes.Count>0,"fatality "+causeId);
+     deathPanel.DrawToBitmap(shot,deathPanel.ClientRectangle);
+    }
+   }
+   draft=4;Check(deathPanel.DesignHeight==424,"no death in journal");
+  }
   draft=3;mutation=2;build.AddRange(new[]{0,1,3,4});replace=2;protectedSlot=-1;
   double size;bool wing;string name;
   int key=Projection(out size,out wing,out name);

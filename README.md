@@ -1,4 +1,6 @@
-# Mosquito Man 0.27 / Home Time
+# Mosquito Man 0.28 / Last Flight
+
+After death, the adaptation and boost screens show an illustrated cause of death and a survival tip. The panel stays through rerolls and replacements. Royal Hatch rescues do not count as deaths.
 
 Press Insert to visit the east neighborhood. Ten families follow daily schedules. Watch for school commutes in the morning and afternoon, cars along the road, afternoon pool laps, dog walks and lawn mowing. Storms can interrupt outdoor plans.
 

@@ -187,6 +187,11 @@ public:
  float Kick=0;
  TArray<FVector> Enemies,Webs,Flock;
  TArray<int32> FlockTracks;
+ TSet<int32> BatTracks;
+ TArray<bool> FlockBats;
+ FString PredatorName;
+ TArray<FString> Fatality;
+ TArray<TArray<FVector2D>> FatalArt;
  TArray<FVector> GliderJaws;
  TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> ShoreLayers[2];
  int32 ShoreTier=-1;

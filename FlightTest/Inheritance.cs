@@ -6,16 +6,17 @@ partial class Flight {
  sealed class Inheritance:Control {
   Flight game;
   static Color mint=Color.FromArgb(111,242,201),gold=Color.FromArgb(255,207,109),paper=Color.FromArgb(237,245,236),muted=Color.FromArgb(159,187,191);
+  public int DesignHeight{get{return game.fatality!=null&&!game.founderBonus&&game.draft!=1&&game.draft!=4?520:424;}}
   public Inheritance(Flight f){
    game=f;DoubleBuffered=true;Size=new Size(1030,424);Visible=false;
    MouseMove+=(o,e)=>{
     if(game.draft==4||e.X*1030/Width>=730)return;
-    int y=e.Y*424/Height;if(y>=100&&y<364)game.mutation=(y-100)/66;
+    int y=e.Y*DesignHeight/Height;if(y>=100&&y<364)game.mutation=(y-100)/66;
    };
    MouseDown+=(o,e)=>{
     if(!game.choosing||e.X*1030/Width>=730)return;
     if(game.draft==4){game.CancelSwap();return;}
-    int y=e.Y*424/Height;if(y>=100&&y<364)game.Choose((y-100)/66);
+    int y=e.Y*DesignHeight/Height;if(y>=100&&y<364)game.Choose((y-100)/66);
    };
   }
   static void TextAt(Graphics g,string s,int x,int y,int size,Color ink,bool bold=false){
@@ -24,13 +25,25 @@ partial class Flight {
   }
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;var f=game;
-   g.ScaleTransform(Width/1030f,Height/424f);
+   g.ScaleTransform(Width/1030f,Height/(float)DesignHeight);
    using(var b=new LinearGradientBrush(new Rectangle(0,0,1030,424),Color.FromArgb(14,41,45),Color.FromArgb(9,20,31),40f))g.FillRectangle(b,0,0,1030,424);
    using(var shine=new LinearGradientBrush(new Rectangle(0,0,1030,5),mint,gold,0f)){
     shine.InterpolationColors=new ColorBlend{Colors=new[]{mint,Color.FromArgb(124,155,79),gold,Color.FromArgb(153,96,61),Color.FromArgb(190,127,255),Color.FromArgb(109,80,169),mint},Positions=new[]{0f,.16f,.33f,.5f,.66f,.83f,1f}};
     g.FillRectangle(shine,0,0,1030,5);
    }
    g.SmoothingMode=SmoothingMode.AntiAlias;
+   if(DesignHeight==520){
+    var coral=Color.FromArgb(255,133,109);
+    using(var bg=new SolidBrush(Color.FromArgb(43,27,39)))g.FillRectangle(bg,0,424,1030,96);
+    using(var pen=new Pen(coral,3){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){
+     g.DrawLine(pen,2,425,2,519);
+     foreach(var stroke in f.strokes)g.DrawLines(pen,stroke);
+    }
+    TextAt(g,"WHAT KILLED YOU?",124,444,13,coral,true);
+    TextAt(g,f.fatality[1],122,463,24,paper,true);
+    TextAt(g,"NEXT FLIGHT",432,444,13,mint,true);
+    TextAt(g,f.fatality[2],431,467,17,paper);
+   }
    int d=f.draft;
    double scale;bool broad;string titleHint;
    int coat=f.Projection(out scale,out broad,out titleHint);
@@ -53,7 +66,7 @@ partial class Flight {
    using(var ink=new SolidBrush(secondary))g.FillEllipse(ink,978,375,13,13);
    TextAt(g,"MOSQUITO MAN    /    GENERATION  "+String.Format("{0:00}",f.generation),23,15,12,mint,true);
    TextAt(g,"SWARM  "+f.swarm+"     /     "+(int)Math.Round(f.BodyScale*100)+"% SIZE",522,15,12,gold,true);
-   string title=f.founderBonus?"Migration reward   /   Choose your second trait":d==1?"Choose your founder":d==3?"Replace a trait with "+f.genes[f.replace]:d==4?"Hybrid journal":d==2?f.cause+"   /   "+f.brood+" sacs   /   Choose an adaptation":"Inherit a boost   /   "+f.picks+" left";
+   string title=f.founderBonus?"Migration reward   /   Choose your second trait":d==1?"Choose your founder":d==3?"Replace a trait with "+f.genes[f.replace]:d==4?"Hybrid journal":d==2?f.brood+" sacs   /   Choose an adaptation":"Inherit a boost   /   "+f.picks+" left";
    TextAt(g,title,22,31,24,paper,true);
    TextAt(g,d==1?"Traits pair automatically. Pick a partner at your next hatch.":f.Active(),23,67,15,muted);
    string[] core={"Swiftwing","Carapace","Reflex","Whisper"};

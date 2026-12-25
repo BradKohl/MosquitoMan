@@ -102,8 +102,8 @@ void AMosquitoPawn::AnimateForest(){
  Encounters();
  TSet<int32> Sleeping;
  for(const auto& S:FoodWeb.animals)if(S.asleep)Sleeping.Add(S.id);
- Flock.Reset();
- for(int32 TrackId:FlockTracks)if(!Sleeping.Contains(TrackId)&&Motion.IsValidIndex(TrackId))Flock.Add(Motion[TrackId].At(FlightClock).GetLocation());
+ Flock.Reset();FlockBats.Reset();
+ for(int32 TrackId:FlockTracks)if(!Sleeping.Contains(TrackId)&&Motion.IsValidIndex(TrackId)){Flock.Add(Motion[TrackId].At(FlightClock).GetLocation());FlockBats.Add(BatTracks.Contains(TrackId));}
  GliderJaws.Reset();
  for(auto& C:Subjects)if(Motion.IsValidIndex(C.Track)){
   auto& M=Motion[C.Track];
@@ -199,7 +199,24 @@ void AMosquitoPawn::SpawnSac(FVector P,float Dt){
 }
 
 void AMosquitoPawn::Hatch(){
- if(Royal){Royal=false;Respawn();Health=.5f;return;}
+ if(Royal){Royal=false;Respawn();Health=.5f;Cause=TEXT("Hunger");return;}
+ Fatality.Reset();FatalArt.Reset();
+ const FString Key=Cause==TEXT("Predator")?PredatorName:Cause;
+ TArray<FString> Rows;
+ FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/fatalities.txt")));
+ for(const auto& Row:Rows)if(Row.StartsWith(Key+TEXT("|"))){
+  Row.ParseIntoArray(Fatality,TEXT("|"));
+  if(Fatality.Num()!=4)break;
+  TArray<FString> Paths;
+  Fatality[3].ParseIntoArray(Paths,TEXT(";"));
+  for(const auto& Path:Paths){
+   TArray<FString> Points;
+   Path.ParseIntoArrayWS(Points);
+   auto& Stroke=FatalArt.AddDefaulted_GetRef();
+   for(int I=1;I<Points.Num();I+=2)Stroke.Emplace(FCString::Atof(*Points[I-1]),FCString::Atof(*Points[I]));
+  }
+  break;
+ }
  DeathFrame=0;Exposure=Tension=0;HitFrame=12000;Pulse=1;
  Brood=Eggs;Eggs=Laid=0;Swarm+=Brood;Cycle=0;Draining=false;
  Choices=1+(Brood>=3)+(Brood>=6)+(Brood==10);

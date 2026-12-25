@@ -297,7 +297,7 @@ void AMosquitoPawn::BeginPlay(){
  FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/yard.csv")));
  for(const FString& Row:Rows){
   TArray<FString> Col;Row.ParseIntoArray(Col,TEXT(","));
-  if(Col.Num()==9&&(Col[0]==TEXT("bird")||Col[0]==TEXT("bat")))FlockTracks.Add(FCString::Atoi(*Col[8]));
+  if(Col.Num()==9&&(Col[0]==TEXT("bird")||Col[0]==TEXT("bat"))){const int Id=FCString::Atoi(*Col[8]);FlockTracks.Add(Id);if(Col[0]==TEXT("bat"))BatTracks.Add(Id);}
   if(Col.Num()!=8)continue;
   FVector Point(FCString::Atod(*Col[2]),FCString::Atod(*Col[3]),FCString::Atod(*Col[4]));
 
@@ -531,8 +531,8 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  const FVector Driven=Flying?VelocityMM*Weather.govern+FVector(Weather.windX,Weather.windY,Weather.windZ)*1000.:VelocityMM;
  AddActorWorldOffset((Driven+Drift)*Dt,true,&Hit);
  if(Hit.bBlockingHit){
-  if(GuardTime<=0)Health-=FMath::Max(0.,-VelocityMM.Dot(Hit.Normal)-2600.)*.00017*(1.+.15*Difficulty)/(1.+Traits[1]*.25);
-  if(Health<=0)Cause=TEXT("Impact");
+  if(Health>0&&GuardTime<=0){Health-=FMath::Max(0.,-VelocityMM.Dot(Hit.Normal)-2600.)*.00017*(1.+.15*Difficulty)/(1.+Traits[1]*.25);
+  if(Health<=0)Cause=TEXT("Impact");}
   const double Closing=VelocityMM.Dot(Hit.Normal);
   VelocityMM=FVector::VectorPlaneProject(VelocityMM,Hit.Normal);
   if(Gene(3)&&Flying&&Closing< -1300&&Hit.GetComponent()&&Hit.GetComponent()->ComponentHasTag(TEXT("crown")))VelocityMM-=Hit.Normal*(Closing*.75);
@@ -582,7 +582,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  FootPart=Support.bBlockingHit?Support.GetComponent():nullptr;FootItem=Support.Item;
  static constexpr float Burn[]={1,1.5f,2.25f,3.5f,5},Boost[]={1,1.3f,1.7f,2.2f,3},Restore[]={1,.88f,.75f,.6f,.45f};
  Climate(Dt);
- if(Extreme>=15){Hatch();return;}
+ if(Health<=0||Extreme>=15){Hatch();return;}
  const float HeatScale=FMath::Abs(Thermal)<.01?0.f:float(Thermal);
  const float Regen=.5f*Restore[Difficulty]*(1+.25f*FMath::Max(0.f,HeatScale)),Drain=2.f*Burn[Difficulty];
  Health=FMath::Min(1.f,Health+Dt*(Feeding?Regen*Flow*(Swarm>=5?.26f:.2f):-Drain*(1+.43f*HeatScale)/(1800+450*Traits[1])));
@@ -594,6 +594,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   Meal=0;Full=true;VeinUsed=false;Feeding=CanPierce=false;++MealsLearned;
  }
  if(Threat>.18f&&Threat-Dt<=.18f)Danger(SwatSource);
+ if(Health<=0){Hatch();return;}
  if(Threat>0&&(Threat-=Dt)<=0&&FVector::Dist(P,EscapeFrom)<260.)Swatted();
  const bool WasOnPond=OnPond;
  OnPond=!Flying&&!Falling&&Surface.Z>.25&&Support.GetComponent()&&Support.GetComponent()->ComponentHasTag(TEXT("water"));
@@ -605,14 +606,15 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  }
  SpawnSac(Support.ImpactPoint,Dt);
  if(GuardTime<=0){
- for(const FVector& Web:Webs)if(FMath::Abs(Web.X-P.X)<20+12*BodyScale&&FVector::DistSquared(Web,P)<540.*540.){Cause=TEXT("Silk");Health=0;}
- for(const FVector& Bird:Flock)if(!Distracts(Bird)&&FVector::Dist(Bird,P)<153+12*BodyScale){Cause=TEXT("Predator");Health=0;}
- for(const FVector& Jaw:GliderJaws)if(!Distracts(Jaw)&&FVector::Dist(Jaw,P)<63+12*BodyScale){Cause=TEXT("Predator");Health=0;}
- for(const FVector& Enemy:Enemies)if(!Distracts(Enemy)&&FVector::Dist(Enemy,P)<144+12*BodyScale){Cause=TEXT("Predator");Health=0;}
+ for(const FVector& Web:Webs)if(Health>0&&FMath::Abs(Web.X-P.X)<20+12*BodyScale&&FVector::DistSquared(Web,P)<540.*540.){Cause=TEXT("Silk");Health=0;}
+ for(int I=0;I<Flock.Num()&&Health>0;++I)if(!Distracts(Flock[I])&&FVector::Dist(Flock[I],P)<153+12*BodyScale){PredatorName=FlockBats[I]?TEXT("Bat"):TEXT("Bird");Cause=TEXT("Predator");Health=0;}
+ for(const FVector& Jaw:GliderJaws)if(Health>0&&!Distracts(Jaw)&&FVector::Dist(Jaw,P)<63+12*BodyScale){PredatorName=TEXT("Glider");Cause=TEXT("Predator");Health=0;}
+ for(const FVector& Enemy:Enemies)if(Health>0&&!Distracts(Enemy)&&FVector::Dist(Enemy,P)<144+12*BodyScale){PredatorName=TEXT("Lizard");Cause=TEXT("Predator");Health=0;}
  }
- CoastTick(Dt);RiverTick(Dt);
+ if(Health>0)CoastTick(Dt);
+ if(Health>0)RiverTick(Dt);
  const bool InShaft=FMath::Abs(P.X-36000)<1010&&FMath::Abs(P.Y-8000)<1010;
- if(Health<=0||P.Z<(InShaft?-12500:-1000)||P.Y< -529000||FMath::Abs(P.X)>159000||P.Z>220000||(P.Y>0&&P.Size2D()>160000))Hatch();
+ if(Health<=0||P.Z<(InShaft?-12500:-1000)||P.Y< -529000||FMath::Abs(P.X)>159000||P.Z>220000||(P.Y>0&&P.Size2D()>160000)){if(Health>0)Cause=TEXT("Boundary");Hatch();}
 }
 void AFlightHUD::DrawHUD(){
  Super::DrawHUD();
@@ -746,6 +748,20 @@ void AFlightHUD::DrawHUD(){
   DrawText(TEXT("Arrows or D-pad to preview    /    Enter or A to choose"),FLinearColor::White,CX-241,Y+252);
  }
  if(M->Choosing&&M->Draft!=4)DrawPreview(M);
+ if(M->Choosing&&M->Draft!=1&&M->Draft!=4&&!M->FounderBonus&&M->Fatality.Num()==4){
+  const float Scale=FMath::Min(1.f,(H-318.f)/152.f);
+  if(Scale>0){
+   const float Left=X-290*Scale,Top=H*.5f-159-76*Scale;
+   const FLinearColor Coral(1,.29f,.19f);
+   DrawRect(FLinearColor(.061f,.023f,.035f,.98f),Left,Top,580*Scale,74*Scale);
+   DrawRect(Coral,Left,Top,4*Scale,74*Scale);
+   for(const auto& Stroke:M->FatalArt)for(int J=1;J<Stroke.Num();J++)
+    DrawLine(Left+(12+Stroke[J-1].X)*Scale,Top+(5+Stroke[J-1].Y)*Scale,Left+(12+Stroke[J].X)*Scale,Top+(5+Stroke[J].Y)*Scale,Coral,2.5f*Scale);
+   DrawText(TEXT("WHAT KILLED YOU?"),Coral,Left+88*Scale,Top+5*Scale,nullptr,Scale);
+   DrawText(M->Fatality[1],FLinearColor::White,Left+88*Scale,Top+20*Scale,nullptr,1.44f*Scale);
+   DrawText(M->Fatality[2],FLinearColor(.6f,1,.85f),Left+88*Scale,Top+49*Scale,nullptr,1.07f*Scale);
+  }
+ }
  DrawOptions(M);
 }
 
