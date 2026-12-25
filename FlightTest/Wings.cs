@@ -19,7 +19,13 @@ partial class Flight{
  short[] pcm=new short[960];
  double[] gains=new double[5];
  int[] readIndex=new int[5];
+ double exposure,tension,pulse=1,rise;
+ int hitFrame=12000,deathFrame=24000,hits;
+ short[] panic=new short[72000];
  void LoadScore(){
+  byte[] cue=File.ReadAllBytes(AudioPath("Panic"));
+  if(cue.Length!=144044)throw new InvalidDataException("Panic");
+  Buffer.BlockCopy(cue,44,panic,0,144000);
   int k=0;
   foreach(string name in new[]{"Glide","Dew","Watch","Dilate","Stars"}){
    byte[] bytes=File.ReadAllBytes(AudioPath(name));
@@ -49,6 +55,12 @@ partial class Flight{
  void MixBlock(){
   int mode=slow>0?3:threat>0||alert>.12?2:!air?1:nightScore?4:0;
   double response=quietScore?.001:mode==3?.00095:mode==2?.00022:.000059;
+   double approach=threat>0?1-threat/.36:0;
+   exposure=Math.Max(0.0,Math.Min(6.0,exposure+(alert>.08||threat>0?.02:-.04)));
+   double targetLevel=threat>0?.76+.24*approach:Math.Min(.72,alert*.64+exposure*.06);
+   tension+=(targetLevel-tension)*(threat>0?.45:targetLevel>tension?.08:.04);
+   if(tension<.05)pulse=1;
+   else if((pulse+=(75+120*tension+165*approach*approach)/3000)>=1){pulse-=1;hitFrame=0;hits++;}
   for(int i=0;i<pcm.Length;i+=2){
    double l=0,r=0;
    for(int k=0;k<5;k++){
@@ -57,6 +69,20 @@ partial class Flight{
     l+=layers[k][readIndex[k]++]*gains[k];r+=layers[k][readIndex[k]++]*gains[k];
     if(readIndex[k]==layers[k].Length)readIndex[k]=0;
    }
+    double add=0;
+    if(hitFrame<12000){
+     add+=panic[2*hitFrame++]*tension*(hits%3==0?.55:.42);
+    }
+    if(threat>0){
+     rise+=6.2831853*(155+770*approach*approach)/24000;
+     add+=3200*approach*Math.Sin(rise+1.6*Math.Sin(rise*1.5));
+    }
+    double duck=1;
+    if(deathFrame<24000){
+     duck=.32+.68*deathFrame/24000.0;
+     add+=panic[24000+2*deathFrame++]*.91;
+    }
+    if(!quietScore){l=l*duck+add;r=r*duck+add;}
    pcm[i]=(short)Math.Max(-32767,Math.Min(32767,l));pcm[i+1]=(short)Math.Max(-32767,Math.Min(32767,r));
   }
  }

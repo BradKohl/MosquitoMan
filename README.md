@@ -1,6 +1,14 @@
-# Mosquito Man 0.11 / Metamorphosis
+# Mosquito Man 0.12 / High Alert
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## High Alert
+
+Watch the red-shirted walker at the picnic blanket. The walkers turn, cross the grass, pause and retrace their steps. Seated campers sip drinks and check their surroundings. The direction of each face controls sight and hearing. Landing on a moving limb carries you with it.
+
+A bite draws attention nearby. Leave before a scratch brushes you off. Sleepers stir more slowly. A second distinct bite can trigger Meadow Chills for 14 seconds. Sick campers slow down and detect you less easily. Repeated bites raise local suspicion, while swarm growth, discovered traits and later generations make the whole camp more watchful.
+
+Listen for a low pulse as suspicion rises. It accelerates with sustained exposure and the incoming hand, even in Skeeter-Time. A one-second distorted sting marks death. Royal rescues skip it. M or D-pad right mutes the entire score. Rebuild the extra sounds with node Content/Yard/panic.js.
 
 ## Try shrinking first
 

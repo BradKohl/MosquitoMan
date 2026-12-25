@@ -1,5 +1,5 @@
 // Rebuild only the trees, preserving the gameplay seed and the meadow flight lanes.
-module.exports=function(rows,emit,add){
+module.exports=function(rows,emit,add,people){
  const motion=require('./motion')()
  let id=0,windIndex=0,animal=0,bearIndex=0
  function put(kind,c,...v){
@@ -158,6 +158,7 @@ module.exports=function(rows,emit,add){
  }
  for(let p of [[-110,18],[-104,-53],[108,26],[105,-42],[23,81],[-27,-82]])bear(...p)
  require('./quiet')((track,...args)=>{id=track;put(...args);id=0},add,motion)
+ require('./people')(rows,people,emit,motion)
  motion.save()
 }
 

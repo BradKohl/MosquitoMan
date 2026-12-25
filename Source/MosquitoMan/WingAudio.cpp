@@ -13,6 +13,14 @@ void AMosquitoPawn::MixScore(){
  const float Response=QuietScore?.001f:Mode==3?.00095f:Mode==2?.00022f:.000059f;
  for(int32 Count=0;Count<4 && ScoreWave->GetAvailableAudioByteCount()<7680;++Count){
   int16 Block[960];
+  const int16* Cue=Panic.Num()==144044?reinterpret_cast<const int16*>(Panic.GetData()+44):nullptr;
+   double Approach=Threat>0?1-Threat/.36:0;
+   Exposure=FMath::Max(0.,FMath::Min(6.,Exposure+(Alert>.08||Threat>0?.02:-.04)));
+   double TargetLevel=Threat>0?.76+.24*Approach:FMath::Min(.72,Alert*.64+Exposure*.06);
+   Tension+=(TargetLevel-Tension)*(Threat>0?.45:TargetLevel>Tension?.08:.04);
+   if(Tension<.05)Pulse=1;
+   else if((Pulse+=(75+120*Tension+165*Approach*Approach)/3000)>=1){Pulse-=1;HitFrame=0;Hits++;}
+
   for(int32 Frame=0;Frame<480;++Frame){
    float L=0,R=0;
    for(int32 K=0;K<5;++K){
@@ -22,6 +30,20 @@ void AMosquitoPawn::MixScore(){
     L+=Pair[0]*Gains[K];R+=Pair[1]*Gains[K];
     CursorPCM[K]+=4;if(CursorPCM[K]>=Layers[K].Num()-44)CursorPCM[K]=0;
    }
+    double add=0;
+    if(Cue&&HitFrame<12000){
+     add+=Cue[2*HitFrame++]*Tension*(Hits%3==0?.55:.42);
+    }
+    if(Threat>0){
+     Rise+=6.2831853*(155+770*Approach*Approach)/24000;
+     add+=3200*Approach*FMath::Sin(Rise+1.6*FMath::Sin(Rise*1.5));
+    }
+    double duck=1;
+    if(Cue&&DeathFrame<24000){
+     duck=.32+.68*DeathFrame/24000.;
+     add+=Cue[24000+2*DeathFrame++]*.91;
+    }
+    if(!QuietScore){L=L*duck+add;R=R*duck+add;}
    Block[Frame*2]=int16(FMath::Clamp(L,-32767.f,32767.f));
    Block[Frame*2+1]=int16(FMath::Clamp(R,-32767.f,32767.f));
   }
@@ -31,6 +53,7 @@ void AMosquitoPawn::MixScore(){
 void AMosquitoPawn::WingAudioTick(){
  if(!MusicChecked){
   MusicChecked=true;
+  FFileHelper::LoadFileToArray(Panic,*(FPaths::ProjectContentDir()/TEXT("Yard/Panic.wav")));
   // All five built-in loops are mono PCM16, 24 kHz, two seconds.
   for(const TCHAR* Name:{TEXT("hover"),TEXT("cruise"),TEXT("feeding"),TEXT("dash"),TEXT("slow")}){
    TArray<uint8> Bytes;

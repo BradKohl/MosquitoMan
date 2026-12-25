@@ -34,7 +34,7 @@ void AMosquitoPawn::ReadMotion(){
 void AMosquitoPawn::AnimateForest(){
  for(const auto& Track:Motion){
   auto* Part=Track.Node.Get();if(!Part)continue;
-  const FTransform Next=Track.At(FlightClock);
+  const FTransform Next=Track.Rig?Track.Animated:Track.At(FlightClock);
   const bool Carry=!Flying&&!Falling&&Ride.Get()==Part;
   const FTransform Last=Part->GetRelativeTransform();
   Part->SetRelativeTransform(Next,false,nullptr,ETeleportType::TeleportPhysics);
@@ -86,6 +86,7 @@ void AMosquitoPawn::SpawnSac(FVector P){
 
 void AMosquitoPawn::Hatch(){
  if(Royal){Royal=false;Respawn();Health=.5f;return;}
+ DeathFrame=0;Exposure=Tension=0;HitFrame=12000;Pulse=1;
  Brood=Eggs;Eggs=0;Swarm+=Brood;Cycle=0;Draining=false;
  Choices=1+(Brood>=3)+(Brood>=6)+(Brood==10);
  Royal=Brood==10;Picked=MutationIndex=0;

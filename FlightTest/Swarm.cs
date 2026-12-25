@@ -23,6 +23,7 @@ partial class Flight {
  static int Choices(int n){return 1+(n>=3?1:0)+(n>=6?1:0)+(n==10?1:0);}
  void Hatch(){
   if(royal){royal=false;Reset();health=.5;return;}
+  deathFrame=0;exposure=tension=0;hitFrame=12000;pulse=1;
   brood=eggs;swarm+=brood;eggs=0;picks=Choices(brood);chosenMask=0;mutation=0;
   cycle=0;draining=false;royal=brood==10;
   if(saveSwarm&&brood>0){

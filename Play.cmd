@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-"%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /target:winexe /out:FirstBlood.exe FlightTest\Flight.cs FlightTest\Camera.cs FlightTest\Camp.cs FlightTest\Wings.cs FlightTest\Valley.cs FlightTest\Senses.cs FlightTest\Xbox.cs FlightTest\Living.cs FlightTest\Swarm.cs FlightTest\Evolution.cs FlightTest\Inheritance.cs
+"%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /target:winexe /out:FirstBlood.exe FlightTest\Flight.cs FlightTest\Camera.cs FlightTest\Camp.cs FlightTest\Wings.cs FlightTest\Valley.cs FlightTest\Senses.cs FlightTest\Xbox.cs FlightTest\Living.cs FlightTest\Swarm.cs FlightTest\Evolution.cs FlightTest\Inheritance.cs FlightTest\People.cs
 if errorlevel 1 (pause & exit /b 1)
 start "" FirstBlood.exe
 

@@ -9,17 +9,6 @@ module.exports=function(put,world){
   for(let [a,b,z] of [[x-1,y+1.9,1],[x+1,y+.48,.48]]){
    let h=z+.73
    add('awake',[a-.162,b,h+.025],[a-.176,b,h-.054],[a,b,h],.34,[a,b,z-.17])
-   detail('a45740',a-.148,b,h-.012,.055,.045,.062)
-   detail('703830',a-.143,b,h-.067,.024,.076,.012)
-   for(let k of [-1,1]){
-    detail('432732',a-.139,b+k*.058,h+.03,.026,.034,.023)
-    detail('ffede0',a-.15,b+k*.058,h+.033,.008,.009,.008)
-    detail('69372c',a,b+k*.144,h,.047,.036,.078)
-    detail('462e26',a-.127,b+k*.06,h+.059,.025,.064,.015)
-    detail('c27c5c',a-.05,b+k*.31,z-.226,.126,.119,.17)
-    detail('ebbe87',a-.048,b+k*.31,z-.138,.137,.139,.028)
-    detail('ede2bc',a-(z==1?.05:.55),b+k*.12,.023,.31,.17,.032)
-   }
   }
   for(let [a,b] of [[x,y-1],[x+4,y-1]]){
    add('sleeper',[a-.56,b,.36],[a-.51,b,.358],[a-.56,b,.21],.32,[a+.69,b,.16])
@@ -54,6 +43,6 @@ module.exports=function(put,world){
    }
   }
  }
- require('./woodland')(world,put,add)
+ require('./woodland')(world,put,add,rows)
  require('fs').writeFileSync(__dirname+'/creatures.csv',rows.join('\n'))
 }

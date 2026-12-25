@@ -7,12 +7,15 @@
 #include "FlightMode.generated.h"
 
 struct FWindPose {
+ bool Rig=false; FTransform Animated=FTransform::Identity;
  FVector Pivot=FVector::ZeroVector;
  TArray<FVector4> Samples;
  TWeakObjectPtr<USceneComponent> Node;
  FTransform At(double Time) const;
 };
-struct FMeadowSubject { double SleepUntil=0,Immune=0,Memory=0; int32 Track=0; FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
+struct FMeadowSubject {
+ double WalkClock=0,Itch=-10,Chills=-20,NextBite=0,ChillLock=0,Wary=0,CheckUntil=0,NextSample=0; int32 Bites=0,Sample=0;bool Brushed=false;FVector HomeEye,HomeNose; TArray<FVector> Breaths;
+ double SleepUntil=0,Immune=0,Memory=0; int32 Track=0; FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
 
 UCLASS()
 class AFlightMode : public AGameModeBase {
@@ -81,6 +84,14 @@ public:
  void Danger(FVector Point);
  FVector DangerPoint=FVector::ZeroVector;
  TArray<FWindPose> Motion;
+ TArray<TArray<double>> Gesture;
+ void ReadPeople();
+ void PeopleTick(float Dt,bool Init=false);
+ void Bitten(UPrimitiveComponent* Part);
+ double Paranoia()const;
+ TArray<uint8> Panic;
+ double Exposure=0,Tension=0,Pulse=1,Rise=0;
+ int32 HitFrame=12000,DeathFrame=24000,Hits=0;
  void ReadMotion();
  void AnimateForest();
  void SnapNearby();

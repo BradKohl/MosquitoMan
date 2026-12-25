@@ -20,9 +20,9 @@ partial class Flight {
  bool autoSlow=true,choosing;
  int[] traits=new int[4];
  List<Body> nearby=new List<Body>();
- V localCenter=new V(300,0,0);
+ double broadTime=-1;V localCenter=new V(300,0,0);
  void UpdateNearby(){
-  if((pos-localCenter).Len<.8)return;
+  if((pos-localCenter).Len<.8&&flightClock-broadTime<.45)return;broadTime=flightClock;
   nearby.Clear();localCenter=pos;
   foreach(Body b in yard){
    if(b.kind=="detail"||b.kind=="plume")continue;

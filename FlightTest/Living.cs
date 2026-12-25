@@ -3,10 +3,20 @@ using System.IO;
 using System.Collections.Generic;
 using System.Windows.Forms;
 partial class Flight {
- struct Pose {
+ public struct Pose {
   public V delta;
-  public double yaw;
-  public V Rotate(V p){return new V(p.x*Math.Cos(yaw)-p.y*Math.Sin(yaw),p.y*Math.Cos(yaw)+p.x*Math.Sin(yaw),p.z);}
+  public double yaw,tilt,bank;
+  public V Inverse(V v){
+   double a=v.x*Math.Cos(yaw)+v.y*Math.Sin(yaw),b=v.y*Math.Cos(yaw)-v.x*Math.Sin(yaw);
+   double x=a*Math.Cos(tilt)-v.z*Math.Sin(tilt),z=a*Math.Sin(tilt)+v.z*Math.Cos(tilt);
+   return new V(x,b*Math.Cos(bank)+z*Math.Sin(bank),z*Math.Cos(bank)-b*Math.Sin(bank));
+  }
+  public V Rotate(V p){
+   if(bank!=0||tilt!=0){
+    double y=p.y*Math.Cos(bank)-p.z*Math.Sin(bank),z=p.y*Math.Sin(bank)+p.z*Math.Cos(bank);
+    p=new V(p.x*Math.Cos(tilt)+z*Math.Sin(tilt),y,z*Math.Cos(tilt)-p.x*Math.Sin(tilt));
+   }
+   return new V(p.x*Math.Cos(yaw)-p.y*Math.Sin(yaw),p.y*Math.Cos(yaw)+p.x*Math.Sin(yaw),p.z);}
   public V Apply(V p){return Rotate(p)+delta;}
  }
  class Track {
@@ -46,20 +56,19 @@ partial class Flight {
  }
  void Animate(){
   for(int i=1;i<motions.Count;i++){
-   var m=motions[i];Pose p=m.At(flightClock);
+   var m=motions[i];Person h;Pose p=owner.TryGetValue(i,out h)?h.joints[i-h.baseId]:m.At(flightClock);
    if(riding!=null&&riding.track==i&&!air&&!fall){
-    Pose spin=new Pose{yaw=p.yaw-m.current.yaw};
-    pos=p.Apply(riding.rest)+spin.Rotate(pos-riding.p);
-    heading=spin.Rotate(heading);up=normal=spin.Rotate(normal);
+    pos=p.Apply(m.current.Inverse(pos-m.current.delta));
+    heading=p.Rotate(m.current.Inverse(heading));up=normal=p.Rotate(m.current.Inverse(normal));
    }
    m.current=p;
-   foreach(var b in m.parts)b.p=p.Apply(b.rest);
+   foreach(var b in m.parts){b.p=p.Apply(b.rest);b.rotation=p;}
   }
  }
  void DrawMotion(){
   for(int i=1;i<motions.Count;i++){
    Pose p=motions[i].current;
-   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glCallList(20+i);glPopMatrix();
+   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(20+i);glPopMatrix();
   }
   glBegin(4);
   foreach(var b in roe)if((b.p-pos).Len<4)Mesh(b);

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 partial class Flight {
  [DllImport("opengl32")]static extern void glDepthMask(byte enabled);
  class Creature {
-  public int track;public string kind;
+  public Person person;public int track;public string kind;
   public V eye,nose,core,end;
   public double radius,phase,suspicion,sleep,immune,memory;
   public Creature(string row,int index){
@@ -14,6 +14,7 @@ partial class Flight {
    eye=v(1);nose=v(4);core=v(7);radius=double.Parse(t[10]);end=v(11);
   }
   public V Look(double t){
+   if(person!=null&&!person.prone)return person.face.Rotate(new V(-.97,0,-.244)).Unit;
    double az=.47*Math.Sin(t*.85+phase),el=-.25+.12*Math.Sin(t*.62+phase);
    return new V(-Math.Cos(az)*Math.Cos(el),Math.Sin(az)*Math.Cos(el),Math.Sin(el));
   }
@@ -31,7 +32,7 @@ partial class Flight {
   double m=(-h-v)/d,n=(h-v)/d;lo=Math.Max(lo,Math.Min(m,n));hi=Math.Min(hi,Math.Max(m,n));return lo<hi;
  }
  static double Entry(Body b,V origin,V ray){
-  V p=origin-b.p,h=b.h;
+  V p=origin-b.p,h=b.h;if(b.track!=0){p=b.rotation.Inverse(p);ray=b.rotation.Inverse(ray);}
   if(b.kind=="wood"){
    double lo=0,hi=1,z=p.Dot(b.axis),dz=ray.Dot(b.axis);
    if(!Slab(z,dz,b.halfLength,ref lo,ref hi))return 1;
@@ -59,13 +60,13 @@ partial class Flight {
   }
   return fraction;
  }
- static V Ear(Creature c,int side){return c.eye+new V(.162,.153*side,-.025);}
+ static V Ear(Creature c,int side){return c.person.face.Apply(new V(0,.153*side,0));}
  static V HearingAxis(int side){return new V(.18,side,-.12).Unit;}
  double Heard(Creature c){
   double level=0;
   for(int side=-1;side<=1;side+=2){
    V ear=Ear(c,side),ray=pos-ear;
-   if(ray.Len>=2.4||ray.Unit.Dot(HearingAxis(side))<=Math.Cos(.9))continue;
+   if(ray.Len>=2.4||ray.Unit.Dot(c.person.face.Rotate(HearingAxis(side)))<=Math.Cos(.9))continue;
    double noise=dodge>0?1.9:air?(K(System.Windows.Forms.Keys.ControlKey)?.09:.36+.85*Math.Min(1,vel.Len/3)):Math.Min(.32,vel.Len/3.6);
    level=Math.Max(level,noise*Noise()*(swarm>=15?.8:1)*(1-ray.Len/2.4)*(Sight(ear,ray)<.999?.12:1)/(1+.3*traits[3]));
   }
@@ -80,10 +81,10 @@ partial class Flight {
    bool inside=r<reach&&to.Unit.Dot(c.Look(flightClock))>Math.Cos(half);
    bool seen=inside&&Sight(c.eye,to)>.999;
    double gain=(.58+.54*Math.Min(1,vel.Len/2)+(air?.19:0))*(1-.65*r/reach)/(1+.24*traits[3]);
-   double heard=Heard(c),signal=(seen?gain*SightFactor():0)+heard;if(echo>0&&(c.eye-lure).Len<3)signal=0;signal*=1+c.memory*.18;
+   double heard=Heard(c),signal=(seen?gain*SightFactor():0)+heard;if(echo>0&&(c.eye-lure).Len<3)signal=0;signal*=(1+c.memory*.18+.48*stress+.52*c.person.suspicion)*(c.person.fever(flightClock)?.65:1);
    c.suspicion=Math.Max(0,Math.Min(1,c.suspicion+dt*(signal>.08?signal:-.77)));
    if((seen||heard>.08)&&c.suspicion>=1&&r<1.18&&threat<=0){
-    c.memory=Math.Min(3,c.memory+1);target=pos;threat=.36;Danger(c.eye);c.suspicion=.18;
+    c.person.checkUntil=flightClock+3;c.memory=Math.Min(3,c.memory+1);target=pos;threat=.36;Danger(c.eye);c.suspicion=.18;
    }
    alert=Math.Max(alert,c.suspicion);
   }
@@ -103,7 +104,7 @@ partial class Flight {
   foreach(var c in life){
    V at=c.kind=="bird"?BirdAt(flightClock):new V();
    Pose pose=c.track>0?motions[c.track].current:new Pose();
-   V core=pose.Apply(c.core),end=pose.Apply(c.end);
+   V core=pose.Apply(c.core),end=pose.Apply(c.end);if(c.person!=null&&!c.person.prone){core=c.person.face.delta;end=c.person.joints[0].delta-Z*.17;}
    double dist=(core+at-pos).Len;
    if(dist>(Has(5)?9:17))continue;
    double fade=Math.Min(1,(17-dist)/6)*Math.Min(1,dist/(c.radius*1.25));
@@ -119,10 +120,12 @@ partial class Flight {
     for(int i=0;i<samples;i++){
      double f=i/(double)samples,age=f*1.65,t=flightClock-age;
      V p=(c.track>0?motions[c.track].At(t).Apply(c.nose):c.nose)+(c.kind=="bird"?BirdAt(t):new V());
+     if(c.person!=null)p=c.person.breaths[(c.person.sample+36-(int)(age*20))%36];
      V ex=c.kind=="sleeper"?Z:c.kind=="awake"?c.Look(t):new V(-1,0,.12);
      p+=ex*((1-Math.Exp(-age*4))*.46*span)+new V(.07*age,.34*age+.054*Math.Sin(6*t+c.phase)*f,.2*age+.065*f*Math.Sin(8*t+c.phase));
+     bool ill=c.person!=null&&c.person.fever(flightClock);if(ill)p+=Z*(f*.18);
      double puff=.18+.82*Math.Pow(.5+.5*Math.Cos(3.7*t+c.phase),3);
-     Glow(p,side,vertical,(.060+.152*f)*span,0x9cefff,fade*(1-f)*puff*(c.kind=="bird"?.17:.29));
+     Glow(p,side,vertical,(.060+.152*f)*span,ill?0xa8ff69:0x9cefff,fade*(1-f)*puff*(ill?.54:c.kind=="bird"?.17:.29));
     }
    }
   }
@@ -130,7 +133,7 @@ partial class Flight {
   if(cones)foreach(Creature c in life){
    if(c.kind!="awake"||c.sleep>flightClock||(pos-c.eye).Len>11)continue;
    for(int sign=-1;sign<=1;sign+=2){
-    V origin=Ear(c,sign),axis=HearingAxis(sign),horizontal=Z.Cross(axis).Unit,verticalAxis=axis.Cross(horizontal),last=origin;
+    V origin=Ear(c,sign),axis=c.person.face.Rotate(HearingAxis(sign)),horizontal=Z.Cross(axis).Unit,verticalAxis=axis.Cross(horizontal),last=origin;
     for(int j=0;j<=32;j++){
      double arc=j*Pi/16;
      V edge=origin+(axis*Math.Cos(.9)+(horizontal*Math.Cos(arc)+verticalAxis*Math.Sin(arc))*Math.Sin(.9))*2.4;

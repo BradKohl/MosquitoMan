@@ -18,7 +18,7 @@ struct V {
  public V Unit{get{return this*(1/Math.Max(1e-10,Len));}}
 }
 class Body {
- public int track;public V rest;public V p,h,axis; public double radius,halfLength; public string kind; public int color;
+ public Flight.Pose rotation;public int track;public V rest;public V p,h,axis; public double radius,halfLength; public string kind; public int color;
  public Body(string row){
  var t=row.Split(','); kind=t[0];if(t.Length==9||t.Length==12)track=int.Parse(t[t.Length-1]); color=Convert.ToInt32(t[1],16);
  p=new V(double.Parse(t[2]),double.Parse(t[3]),double.Parse(t[4]));
@@ -32,6 +32,10 @@ class Body {
  public bool Round{get{return kind!="box"&&kind!="stem";}}
  public double Gap(V q,out V n){
  V v=q-p;
+ if(track==0)return LocalGap(v,out n);
+ double gap=LocalGap(rotation.Inverse(v),out n);n=rotation.Rotate(n);return gap;
+ }
+ double LocalGap(V v,out V n){
  if(kind=="water"){
   double radial=Math.Sqrt(v.x*v.x/(h.x*h.x)+v.y*v.y/(h.y*h.y));
   double cap=Math.Abs(v.z)-h.z;
@@ -221,7 +225,7 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  V probeNormal;
  canPierce=!full&&feet!=null&&wish.Len<.01&&vel.Len<.05&&Aim.Dot(normal)<-.9&&feet.Gap(pos+Aim*(.017*BodyScale),out probeNormal)<=0;
  if(!canPierce||previous!=feet)feeding=false;
- else if(clicked)feeding=!feeding;
+ else if(clicked){feeding=!feeding;if(feeding)Bitten(feet);}
  clicked=false;
  health=Math.Min(1,health+dt*(feeding?(swarm>=5?.26:.2):-1.0/(1800+450*traits[1])));
  energy=Math.Max(0,Math.Min(1,energy+dt*(feeding?.2:air?-1.0/(450*(1+Math.Min(50,swarm)*.01)):fall?0:wish.Len<.1?1.0/120:run?1.0/600:1.0/300)));
@@ -401,7 +405,7 @@ void LoadWorld(){
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;ReadLife();
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row));
- LoadMotion();foreach(var b in yard)if(b.kind=="bird"||b.kind=="plume"){flock.Add(b);roost.Add(b.p);}
+ LoadMotion();SetupPeople();foreach(var b in yard)if(b.kind=="bird"||b.kind=="plume"){flock.Add(b);roost.Add(b.p);}
  Reset();
 }
 void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
@@ -453,6 +457,7 @@ void Test(){TestZoom();CampTest();VisionTest();
    if(args[0]=="founder"){
     g.StartEvolution();using(var panel=new Inheritance(g))using(var shot=new Bitmap(730,424)){panel.DrawToBitmap(shot,new Rectangle(0,0,730,424));shot.Save("Founder.png");}return;
    }
+   using(var trial=new Flight()){trial.LoadWorld();trial.PeopleTest();}
    g.Test();g.ControllerTest();g.LivingTest();g.EvolutionTest();
    if(args[0]=="render"){
     g.Reset();g.LoadScore();
@@ -463,8 +468,12 @@ void Test(){TestZoom();CampTest();VisionTest();
     }
     g.quietScore=true;for(int j=0;j<180;j++)g.MixBlock();
     g.Check(!Array.Exists(g.pcm,x=>Math.Abs((int)x)>5),"mute music");
-    g.Reset();g.Animate();if(args.Length>1&&args[1]=="living"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
-    if(args.Length>1&&args[1]=="living"){
+    g.Reset();g.Animate();if(args.Length>1&&(args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
+    if(args.Length>1&&args[1]=="people"){
+     g.fov.Value=75;g.zoom=0;g.cones=false;g.pos=new V(-13.4,-4.6,1.55);g.heading=new V(.88,.475,0).Unit;g.pitch=-.12;
+     g.flightClock=0;g.PeopleTick(0,true);g.Animate();g.Draw();File.Copy("capture0-75.png","Camp.png",true);
+     g.flightClock=8;g.PeopleTick(8,true);g.Animate();g.pos=new V(-5,-.5,1.42);g.heading=new V(-.9,-.5,0).Unit;g.Draw();File.Copy("capture0-75.png","Walk.png",true);
+    }else if(args.Length>1&&args[1]=="living"){
      g.fov.Value=75;g.zoom=0;
      g.flightClock=0;g.Animate();
      for(int j=9;j<=10;j++){g.Grove(j);g.Draw();File.Copy("capture0-75.png","Clearing"+j+".png",true);}
@@ -572,14 +581,14 @@ void RunGame(){
   choice.Location=new Point((ClientSize.Width-choice.Width)/2,(ClientSize.Height-choice.Height)/2);
   string state=mutation+"|"+(draft>0?DraftText():ChoiceText());
   if(panelState!=state){panelState=state;choice.Invalidate();}
-  Text="MOSQUITO MAN   /   METAMORPHOSIS";return;
+  Text="MOSQUITO MAN   /   HIGH ALERT";return;
  }
  if(choice.Visible){choice.Hide();Cursor.Hide();Cursor.Position=c;}
- Predict(dt);if(slow>0)dt*=.16;MoveFlock(dt);Animate();
+ Predict(dt);if(slow>0)dt*=.16;MoveFlock(dt);PeopleTick(dt);Animate();
  while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
- string hint=EggHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
+ string hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
  if(lesson.Visible){lesson.Text=hint;lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));lesson.ForeColor=canPierce?Color.Aquamarine:Color.White;}
- Text="MOSQUITO MAN   /   METAMORPHOSIS     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Sacs "+eggs+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | X to lay":"Find water and land | E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Follow the scent")+"     [Esc] Settings";
+ Text="MOSQUITO MAN   /   HIGH ALERT     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Sacs "+eggs+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | X to lay":"Find water and land | E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Follow the scent")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);

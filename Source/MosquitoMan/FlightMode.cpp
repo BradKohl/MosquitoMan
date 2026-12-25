@@ -180,6 +180,7 @@ void AFlightMode::StartPlay(){
   if(Proxy)Proxy->AddInstance(Placement);
   Group->AddInstance(Placement);
  }
+ if(Player){Player->ReadPeople();Player->AnimateForest();}
  auto* Mist=NewObject<UExponentialHeightFogComponent>(Yard);
  Mist->SetupAttachment(Root);
  Mist->SetFogDensity(.005f);
@@ -304,7 +305,7 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))QuietScore=!QuietScore;
  Evolve(Dt*(Slow>0?.16f:1.f),PC);
  Slow=FMath::Max(0.f,Slow-Dt); Lockout-=Dt;
- FlightClock+=Dt*(Slow>0?.16f:1.f);AnimateForest();
+ FlightClock+=Dt*(Slow>0?.16f:1.f);PeopleTick(Dt*(Slow>0?.16f:1.f));AnimateForest();
  const FVector Here=GetActorLocation();
  QuietFlight=PC->IsInputKeyDown(EKeys::LeftControl)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.35f;
  Feedback-=Dt;
@@ -436,7 +437,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  CanPierce=!Full&&OnFood&&HitFood&&Eye.Dot(Surface)<-.90&&Bite.Distance<=17.f*BodyScale&&
   Bite.GetComponent()==Support.GetComponent()&&Bite.Item==Support.Item&&Wish.IsNearlyZero()&&VelocityMM.Size()<50.;
  if(!CanPierce||!SamePart)Feeding=false;
- else if(BiteClick)Feeding=!Feeding;
+ else if(BiteClick){Feeding=!Feeding;if(Feeding)Bitten(Support.GetComponent());}
  BiteClick=false;
  Ride.Reset();
  if(!Falling&&!Flying&&Support.GetComponent())Ride=Support.GetComponent()->GetAttachParent();
