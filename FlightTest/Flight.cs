@@ -74,13 +74,26 @@ List<Body> yard=new List<Body>();
 V pos,vel,normal,up=new V(0,0,1),heading=new V(1,0,0),Z=new V(0,0,1);
 double pitch,health,energy,hold,grace,time,meal,threat,dodge,cd;
 bool air,fall,space,feeding,menu,armed,full;
+Body feet;
+bool clicked,nearFood,canPierce;
+int learned;
+Label lesson;
+static bool Edible(Body b){return b!=null&&(b.kind=="host"||b.kind=="pet");}
+string Hint(){
+ if(menu||choosing||full||learned>=3)return "";
+ if(feeding)return "Feeding   /   Click to release";
+ if(canPierce)return "Left click to pierce and feed";
+ if(feet!=null)return "Hold still and aim down at your feet";
+ return nearFood?"Hold Space to land on skin or fur":"";
+}
 int jumps,eggs,generation=1;
 const double R=.012,Pi=Math.PI;
 HashSet<Keys> keys=new HashSet<Keys>();
 bool K(Keys k){return keys.Contains(k);}
 void Reset(){
+ feet=null;clicked=nearFood=canPierce=false;
  pos=nest;slow=lockout=alert=0;vel=new V();normal=up=Z;heading=new V(1,0,0);
- health=energy=1;air=true;fall=space=feeding=armed=full=false;pitch=.105;threat=meal=dodge=cd=0;jumps=0;
+ health=energy=1;air=true;fall=space=feeding=armed=full=false;pitch=.105;grace=hold=threat=meal=dodge=cd=0;jumps=0;
 }
 V Aim{get{return heading*Math.Cos(pitch)+up*Math.Sin(pitch);}}
 void Orient(V n){
@@ -113,14 +126,15 @@ void Step(double dt){ if(choosing)return; Ease(dt);UpdateNearby();
  else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*traits[2]));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
  pos+=vel*dt;
- bool contact=false,bite=false,water=false;
+ bool contact=false,water=false;
+ nearFood=false;
  double best=fall&&space&&armed?.052:R+.003;
  V nearest=new V();Body land=null;
  foreach(Body b in nearby){
  V d=pos-b.p;
- if(Math.Abs(d.x)>b.h.x+.08||Math.Abs(d.y)>b.h.y+.08||Math.Abs(d.z)>b.h.z+.08)continue;
+ if(Math.Abs(d.x)>b.h.x+.24||Math.Abs(d.y)>b.h.y+.24||Math.Abs(d.z)>b.h.z+.24)continue;
  V n;double gap=b.Gap(pos,out n);
- if((b.kind=="host"||b.kind=="pet")&&gap<.045&&Aim.Dot(n)<-.34&&feeding)bite=true;
+ if(Edible(b)&&gap<.24)nearFood=true;
  if(b.kind=="water"&&gap<.04)water=true;
  if(gap<R){
  double hit=Math.Min(0,vel.Dot(n));health-=Math.Max(0,-hit-2.6)*.085/(1+.25*traits[1]);
@@ -134,9 +148,16 @@ void Step(double dt){ if(choosing)return; Ease(dt);UpdateNearby();
  normal=nearest;Orient(normal);fall=false;jumps=0;
  }
  if(ground&&!contact)fall=true;
- health=Math.Min(1,health+dt*(bite?.2:-1.0/(3600+900*traits[1])));
- energy=Math.Max(0,Math.Min(1,energy+dt*(bite?.2:air?-1.0/900:fall?0:wish.Len<.1?1.0/120:run?1.0/600:1.0/300)));
- if(bite&&!full){meal+=dt;if(meal>=5){full=true;meal=0;if(nearby.Exists(b=>b.kind=="host"&&(b.p-pos).Len<.85)){threat=.36;target=pos;Danger();}}}
+ Body previous=feet;
+ feet=contact&&Edible(land)?land:null;
+ V probeNormal;
+ canPierce=!full&&feet!=null&&wish.Len<.01&&vel.Len<.05&&Aim.Dot(normal)<-.9&&feet.Gap(pos+Aim*.017,out probeNormal)<=0;
+ if(!canPierce||previous!=feet)feeding=false;
+ else if(clicked)feeding=!feeding;
+ clicked=false;
+ health=Math.Min(1,health+dt*(feeding?.2:-1.0/(1800+450*traits[1])));
+ energy=Math.Max(0,Math.Min(1,energy+dt*(feeding?.2:air?-1.0/450:fall?0:wish.Len<.1?1.0/120:run?1.0/600:1.0/300)));
+ if(feeding&&!full){meal+=dt;if(meal>=5){full=true;feeding=canPierce=false;learned++;meal=0;if(nearby.Exists(b=>b.kind=="host"&&(b.p-pos).Len<.85)){threat=.36;target=pos;Danger();}}}
  if(threat>0){threat-=dt;if(threat<=0&&(pos-target).Len<.26)health=0;}
  if(full&&water&&!air&&K(Keys.E)){eggs++;full=false;nest=pos+Z*.18;}
  if(health<=0||pos.z< -1||pos.Len>160){generation++;Reset();choosing=true;}
@@ -252,6 +273,8 @@ void Draw(){
  Rect(mid-102,18,204,10,pos.x>8?0x69cbff:0xff983d);
  Rect(mid-100,20,200,6,0x281e20);Rect(mid-100,20,200*health,6,0xdb3336);
  Rect(mid-100,31,200,4,0x281e20);Rect(mid-100,31,200*energy,4,0xffd447);
+ if(canPierce){Rect(mid-2,h*.5-2,4,4,0x55ffc0);Rect(mid-7,h*.5+7,14,2,0x55ffc0);}
+ if(feeding){Rect(mid-91,h*.66-8,182,6,0x172325);Rect(mid-90,h*.66-7,180*meal/5,4,0x55ffc0);}
  if(!third){double tip=h*(feeding?.54:.75);
  ColorOf(0x111016,1);Tri(new V(mid-10,h,0),new V(mid+10,h,0),new V(mid,tip,0));
  ColorOf(0x51434a,1);Tri(new V(mid-6,h,0),new V(mid-2,h,0),new V(mid,tip,0));
@@ -279,7 +302,7 @@ void SaveAngle(){
 }
 void Toggle(){
  if(menu)SaveAngle();
- menu=!menu;settings.Visible=menu;keys.Clear();feeding=space=armed=false;
+ menu=!menu;settings.Visible=menu;keys.Clear();clicked=feeding=space=armed=false;lesson.Visible=false;
  if(menu)Cursor.Show();else{Cursor.Position=CenterScreenPoint;Cursor.Hide();ActiveControl=null;Focus();}
 }
 void Init(){
@@ -298,12 +321,28 @@ void Test(){TestZoom();CampTest();
  Check(ReadAngle("74")==75&&ReadAngle("140")==130&&ReadAngle("bad")==105&&ReadAngle(" 91 ")==91,"FOV settings");
  Check(HalfWidth(75)<HalfWidth(105)&&HalfWidth(105)<HalfWidth(130),"FOV projection");
  for(int i=0;i<120;i++)Step(1.0/120);
- Check(Math.Abs(energy-1+1.0/900)<1e-8&&Math.Abs(health-1+1.0/3600)<1e-8,"flight");
+ Check(Math.Abs(energy-1+1.0/450)<1e-8&&Math.Abs(health-1+1.0/1800)<1e-8,"flight");
  pos=new V(0,0,.03);Jump();for(int i=0;i<80;i++)Step(.002);
  Check(air,"early landing");for(int i=0;i<30;i++)Step(.002);Check(!air&&!fall,"landing");
- Reset();pos=new V(10.64,-.17,.947);pitch=-1.5;feeding=true;energy=0.1;
+ Reset();pos=new V(10.64,-.17,.947);pitch=-1.5;clicked=true;energy=0.1;
+ Step(.002);Check(!feeding&&meal==0&&Hint().Contains("land"),"hover cannot feed");
+ Jump();for(int i=0;i<100;i++)Step(.002);
+ Check(feet!=null&&!feeding,"landing must not reuse an old click");
+ space=armed=false;pitch=0;clicked=true;Step(.002);Check(!feeding&&Hint().Contains("aim"),"aim required");
+ pitch=-1.5;Step(.002);Check(!feeding&&canPierce,"click required");
+ clicked=true;Step(.002);Step(.002);Check(feeding&&meal>0,"latch");
+ clicked=true;Step(.002);Check(!feeding,"release");
+ clicked=true;Step(.002);pitch=0;Step(.002);Check(!feeding,"aim break");
+ pitch=-1.5;clicked=true;Step(.002);Jump();Step(.002);Check(!feeding,"takeoff break");
+ Reset();pos=new V(10.64,-.17,.944);air=false;pitch=-1.5;energy=.1;Step(.002);clicked=true;
  for(int i=0;i<610;i++)Step(1.0/120);
- Check(full&&threat>0&&energy>.99,"feed");
+ Check(full&&threat>0&&energy>.99,"feed "+meal+" "+energy+" "+full+" "+threat+" "+feeding+" "+canPierce+" "+pos.z+" "+pitch+" "+fall);
+ Check(!feeding&&learned==1,"completion");
+ Reset();pos=new V(-11,-4,.577);air=false;pitch=-1.5;Step(.002);clicked=true;Step(.002);
+ Check(feeding&&feet.kind=="pet","pet feeding");
+ learned=3;Check(Hint()=="","retire tutorial");learned=0;
+ Reset();pos=new V(0,0,R);air=false;pitch=-1.5;Step(.002);clicked=true;Step(.002);
+ Check(!feeding,"ground cannot feed");full=true;
  pos=new V(2,2,.132);air=false;keys.Add(Keys.E);Step(.005);Check(eggs==1,"eggs");Reset();Check(Math.Abs(pos.x-2)<.001,"nest");nest=new V(-2,0,.51);
  keys.Clear();
  for(int mode=0;mode<3;mode++){
@@ -354,6 +393,9 @@ void RunGame(){
  Controls.Add(settings);
  var choice=new Label{Visible=false,AutoSize=false,Size=new Size(540,94),BackColor=Color.FromArgb(20,37,41),ForeColor=Color.FromArgb(253,213,102),Font=new Font("Segoe UI",12,FontStyle.Bold),TextAlign=ContentAlignment.MiddleCenter,Text="NEXT GENERATION    /    Choose a mutation\n\n1   Speed        2   Health        3   Agility        4   Stealth"};
  Controls.Add(choice);
+ lesson=new Label{Visible=false,Size=new Size(326,36),BackColor=Color.FromArgb(18,34,35),TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",11,FontStyle.Bold),Enabled=true};
+ Controls.Add(lesson);
+ lesson.MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left&&!menu)clicked=true;};
  var gear=new Button{Text="\u2699",Font=new Font("Segoe UI Symbol",15),TabStop=false,Size=new Size(40,40),Location=new Point(ClientSize.Width-56,12),Anchor=AnchorStyles.Top|AnchorStyles.Right,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Color.FromArgb(27,37,39)};
  Controls.Add(gear);ActiveControl=null;gear.Click+=(o,e)=>Toggle();
  KeyDown+=(o,e)=>{
@@ -368,8 +410,7 @@ void RunGame(){
  if(e.KeyCode==Keys.X&&cd<=0&&energy>.03){vel=(K(Keys.A)?up.Cross(heading)*-1:K(Keys.D)?up.Cross(heading):air?Aim:heading)*7;energy-=.03;dodge=.09;cd=.55;}
  };
  KeyUp+=(o,e)=>{keys.Remove(e.KeyCode);if(e.KeyCode==Keys.Space)space=armed=false;};
- MouseWheel+=(o,e)=>AdjustZoom(e.Delta);MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left&&!menu)feeding=true;};
- MouseUp+=(o,e)=>feeding=false;
+ MouseWheel+=(o,e)=>AdjustZoom(e.Delta);MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left&&!menu&&!choosing)clicked=true;};
  Deactivate+=(o,e)=>{if(!menu)Toggle();};
  Show();ActiveControl=null;Init();Cursor.Hide();Cursor.Position=CenterScreenPoint;
  var clock=Stopwatch.StartNew();double last=0;
@@ -381,16 +422,20 @@ void RunGame(){
  double angle=(m.X-c.X)*sens.Value*.00018;
  heading=(heading*Math.Cos(angle)+up.Cross(heading)*Math.Sin(angle)).Unit;
  pitch=Math.Max(-1.55,Math.Min(1.55,pitch-(m.Y-c.Y)*sens.Value*.00018));
- choice.Visible=choosing;
+ choice.Visible=choosing;if(choosing)lesson.Visible=false;
  if(choosing){choice.Location=new Point((ClientSize.Width-540)/2,(ClientSize.Height-94)/2);Text="CHOOSE MUTATION    [1] Speed      [2] Health      [3] Agility      [4] Stealth";return;}
  Predict(dt);if(slow>0)dt*=.16;MoveFlock(dt);
  while(dt>0){double d=Math.Min(.0025,dt);Step(d);dt-=d;}
+ string hint=Hint();lesson.Visible=hint.Length>0;
+ if(lesson.Visible){lesson.Text=hint;lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));lesson.ForeColor=canPierce?Color.Aquamarine:Color.White;}
  Text="MOSQUITO MAN   /   FIRST BLOOD     |     Generation "+generation+"     Eggs "+eggs+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?"Find water and land | E to lay":meal>0?"Feeding "+(int)(meal*20)+"%":"Follow the scent")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);
 }
 }
+
+
 
 
 

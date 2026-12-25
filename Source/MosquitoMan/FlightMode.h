@@ -22,6 +22,9 @@ public:
  virtual void Tick(float DeltaSeconds) override;
  float Energy=1, Health=1;
  bool Feeding=false, Full=false;
+ bool NearFood=false, OnFood=false, CanPierce=false;
+ int32 MealsLearned=0;
+ float Meal=0;
  int32 Eggs=0;
  bool ThirdPerson=false;
  float Threat=0; bool AutoSlow=true,Choosing=false;
@@ -43,7 +46,10 @@ public:
  void ToggleMenu(APlayerController* PC);
 private:
  FVector VelocityMM=FVector::ZeroVector, Surface=FVector::UpVector, EscapeFrom=FVector::ZeroVector;
- float Hold=0,Grace=0,Meal=0,Dash=0;
+ float Hold=0,Grace=0,Dash=0;
+ bool BiteClick=false;
+ TWeakObjectPtr<UPrimitiveComponent> FootPart;
+ int32 FootItem=INDEX_NONE;
  int32 Jumps=0;
  bool Flying=true,Falling=false,Consumed=false;
  UPROPERTY() TObjectPtr<class UCameraComponent> EyeCamera;

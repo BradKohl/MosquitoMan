@@ -135,6 +135,8 @@ void AMosquitoPawn::Respawn(){
  SetActorLocation(Nest);Slow=Alert=Lockout=0;
  if(Controller)Controller->SetControlRotation(FRotator(6,0,0));
  Health=Energy=1;Flying=true;Falling=Full=Feeding=Consumed=false;
+ NearFood=OnFood=CanPierce=BiteClick=false;
+ FootPart.Reset();FootItem=INDEX_NONE;
  VelocityMM=FVector::ZeroVector;Surface=FVector::UpVector;
  Hold=Meal=Threat=Grace=Dash=0;Jumps=0;
 }
@@ -200,6 +202,7 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::X)&&Energy>.03f&&Dash<=0){
   VelocityMM=Look.Vector()*7000.;Dash=.55f;Energy-=.03f;
  }
+ BiteClick=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
  for(float Left=FMath::Min(Dt,.1f)*(Slow>0?.16f:1.f);Left>0&&!Choosing;Left-=.005f)Simulate(FMath::Min(.005f,Left),PC);
  UpdateShoulder(Dt,PC);
 }
@@ -253,12 +256,29 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
    VelocityMM=FVector::VectorPlaneProject(VelocityMM,Surface);
   }
  }
+ auto Edible=[](const FHitResult& H){
+  return H.GetComponent()&&(H.GetComponent()->ComponentHasTag(TEXT("host"))||H.GetComponent()->ComponentHasTag(TEXT("pet")));
+ };
+ const FVector Feet=GetActorLocation();
+ const bool SamePart=FootPart.IsValid()&&Support.GetComponent()==FootPart.Get()&&Support.Item==FootItem;
+ OnFood=!Flying&&!Falling&&Support.bBlockingHit&&Edible(Support)&&FVector::DistSquared(Feet,Support.ImpactPoint)<16.*16.;
  FHitResult Bite;
- Feeding=Key(EKeys::LeftMouseButton)&&GetWorld()->LineTraceSingleByChannel(Bite,P,P+Eye*46.,ECC_Visibility,Params)&&Bite.GetComponent()&&(Bite.GetComponent()->ComponentHasTag(TEXT("host"))||Bite.GetComponent()->ComponentHasTag(TEXT("pet")));
- Health=FMath::Min(1.f,Health+Dt*(Feeding?.2f:-1.f/(3600+900*Traits[1])));
- Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f:Flying?-1.f/900:Falling?0.f:Wish.IsNearlyZero()?1.f/120:Run?1.f/600:1.f/300),0.f,1.f);
+ const bool HitFood=GetWorld()->LineTraceSingleByChannel(Bite,Feet,Feet+Eye*240.,ECC_Visibility,Params)&&Edible(Bite);
+ NearFood=HitFood;
+ if(!NearFood&&!OnFood&&!Full&&MealsLearned<3){
+  FHitResult Below;
+  NearFood=GetWorld()->LineTraceSingleByChannel(Below,Feet,Feet-FVector::UpVector*240.,ECC_Visibility,Params)&&Edible(Below);
+ }
+ CanPierce=!Full&&OnFood&&HitFood&&Eye.Dot(Surface)<-.90&&Bite.Distance<=17.f&&
+  Bite.GetComponent()==Support.GetComponent()&&Bite.Item==Support.Item&&Wish.IsNearlyZero()&&VelocityMM.Size()<50.;
+ if(!CanPierce||!SamePart)Feeding=false;
+ else if(BiteClick)Feeding=!Feeding;
+ BiteClick=false;
+ FootPart=OnFood?Support.GetComponent():nullptr;FootItem=Support.Item;
+ Health=FMath::Min(1.f,Health+Dt*(Feeding?.2f:-1.f/(1800+450*Traits[1])));
+ Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f:Flying?-1.f/450:Falling?0.f:Wish.IsNearlyZero()?1.f/120:Run?1.f/600:1.f/300),0.f,1.f);
  if(Feeding&&!Full&&(Meal+=Dt)>=5){
-  Meal=0;Full=true;if(Threat<=0&&Alert>0){EscapeFrom=P;Threat=.36f;Danger();}
+  Meal=0;Full=true;Feeding=CanPierce=false;++MealsLearned;if(Threat<=0&&Alert>0){EscapeFrom=P;Threat=.36f;Danger();}
  }
  if(Threat>0&&(Threat-=Dt)<=0&&FVector::Dist(P,EscapeFrom)<260.)Health=0;
  if(Full&&Key(EKeys::E)&&Support.GetComponent()&&Support.GetComponent()->ComponentHasTag(TEXT("water"))){++Eggs;Full=false;Nest=P+FVector::UpVector*180.;}
@@ -271,15 +291,33 @@ void AFlightHUD::DrawHUD(){
  Super::DrawHUD();
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
- DrawRect(M->GetActorLocation().X>8000?FLinearColor::Blue:FLinearColor(1,.32,0),X-102,18,204,10);
+ DrawRect(M->GetActorLocation().X>8000?FLinearColor::Blue:FLinearColor(1.f,.32f,0.f),X-102,18,204,10);
  DrawRect(FLinearColor::Black,X-100,20,200,6);
  DrawRect(FLinearColor::Red,X-100,20,200*M->Health,6);
  DrawRect(FLinearColor::Yellow,X-100,31,200*M->Energy,4);
  if(!M->ThirdPerson)for(int i=-8;i<=8;i++)DrawLine(X+i,H,X,H*(M->Feeding?.54f:.75f),FLinearColor::Black,1.6f);
  if(M->Full)DrawText(TEXT("Land on water + E"),FLinearColor::White,X-76,46);
+ if(!M->Full&&!M->Choosing&&!M->SettingsOpen){
+  const FLinearColor Mint(.26f,1.f,.72f);
+  const bool Teach=M->MealsLearned<3;
+  const float Y=H*.66f;
+  if(M->CanPierce){
+   DrawRect(Mint,X-2,H*.5f-2,4,4);
+   DrawRect(Mint,X-7,H*.5f+7,14,2);
+  }
+  if(M->Feeding){
+   DrawRect(FLinearColor::Black,X-91,Y-8,182,6);
+   DrawRect(Mint,X-90,Y-7,180*M->Meal/5.f,4);
+  }
+  if(Teach&&(M->OnFood||M->NearFood)){
+   const TCHAR* Hint=M->Feeding?TEXT("Feeding   /   Click to release"):M->CanPierce?TEXT("Left click to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold Space to land on skin or fur");
+   DrawRect(FLinearColor(.012f,.024f,.027f,.92f),X-150,Y,300,34);
+   DrawText(Hint,M->CanPierce?Mint:FLinearColor::White,X-136,Y+8,nullptr,1.14f);
+  }
+ }
  if(M->Slow>0||M->Alert>1||M->Threat>0)DrawText(M->Slow>0?TEXT("SKEETER-TIME"):TEXT("DODGE"),FLinearColor::Yellow,X-50,70);
  if(M->Choosing){
-  DrawRect(FLinearColor(0.02,0.05,0.06,.95),X-230,H*.45,460,92);
+  DrawRect(FLinearColor(.02f,.05f,.06f,.95f),X-230,H*.45,460,92);
   DrawText(TEXT("New generation   /   Choose one mutation"),FLinearColor::Yellow,X-204,H*.45+14,nullptr,1.3f);
   DrawText(TEXT("1  Speed      2  Health      3  Agility      4  Stealth"),FLinearColor::White,X-204,H*.45+50,nullptr,1.25f);
  }
@@ -320,6 +358,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* M){
  DrawText(TEXT("75"),Ink,L+16,142);
  DrawText(TEXT("130"),Ink,L+253,142);
 }
+
 
 
 
