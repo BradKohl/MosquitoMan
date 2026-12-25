@@ -22,7 +22,9 @@ partial class Flight {
  V CameraOffset(){
   if(boom==0)return new V();
   V right=up.Cross(heading);
-  V offset=(Aim*(-1)+right*.275+Aim.Cross(right)*.225)*boom;
+  double narrow=Math.Max(0,105-fov.Value)/30.0;
+  double lift=.225-.109*narrow*Math.Min(1,Math.Max(0,(boom-.082)/.028));
+  V offset=(Aim*(-1)+right*.275+Aim.Cross(right)*lift)*boom;
   double safe=1;
   foreach(var b in yard){
    V d=pos-b.p;
@@ -78,6 +80,7 @@ partial class Flight {
   AdjustZoom(1800);Ease(1);Check(zoom==0&&CameraOffset().Len==0,"first person");
  }
 }
+
 
 
 

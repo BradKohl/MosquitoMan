@@ -45,11 +45,13 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
 {
  static constexpr float Distances[]={0.f,44.f,61.f,82.f,110.f};
  const int32 Steps=int32(PC->WasInputKeyJustPressed(EKeys::MouseScrollDown))-int32(PC->WasInputKeyJustPressed(EKeys::MouseScrollUp));
- ZoomLevel=FMath::Clamp(ZoomLevel+Steps,0,4);
+ if(!SettingsOpen)ZoomLevel=FMath::Clamp(ZoomLevel+Steps,0,4);
  CameraDistance+=(Distances[ZoomLevel]-CameraDistance)*(1.f-FMath::Exp(-19.f*Dt));
  if(FMath::Abs(CameraDistance-Distances[ZoomLevel])<.1f)CameraDistance=Distances[ZoomLevel];
  const FRotator AimRotation=PC->GetControlRotation();
- FVector Offset=AimRotation.RotateVector(FVector(-1,.275,.225)*CameraDistance);
+ const float Narrow=FMath::Max(0,105-FieldAngle)/30.f;
+ const float Lift=.225f-.109f*Narrow*FMath::Clamp((CameraDistance-82.f)/28.f,0.f,1.f);
+ FVector Offset=AimRotation.RotateVector(FVector(-1,.275,Lift)*CameraDistance);
  if(CameraDistance>0){
   FHitResult Block;
   const FVector Origin=GetActorLocation();
@@ -70,4 +72,6 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
  RightWing->SetRelativeRotation(FRotator(0,0,-Beat));
  LeftWing->SetRelativeRotation(FRotator(0,0,Beat));
 }
+
+
 

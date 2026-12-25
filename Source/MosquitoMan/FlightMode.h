@@ -24,9 +24,26 @@ public:
  bool Feeding=false, Full=false;
  int32 Eggs=0;
  bool ThirdPerson=false;
+ float Threat=0; bool AutoSlow=true,Choosing=false;
+ float Slow=0,Alert=0,Lockout=0;
+ int32 Traits[4]={0,0,0,0};
+ FVector Nest=FVector(-2000,0,510);
+ TArray<FVector> People,Enemies,Webs,Flock;
+ TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> BirdMeshes;
+ float FlightClock=0;
+ FVector BirdOffset=FVector::ZeroVector;
+ void Danger();
+ bool MusicChecked=false,MuteBuzz=false;
+ FString CurrentBuzz;
+ void WingAudioTick();
+ virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+ bool SettingsOpen=false;
+ int32 FieldAngle=105;
+ void ApplyAngle(int32 Degrees,bool Save);
+ void ToggleMenu(APlayerController* PC);
 private:
  FVector VelocityMM=FVector::ZeroVector, Surface=FVector::UpVector, EscapeFrom=FVector::ZeroVector;
- float Hold=0,Grace=0,Meal=0,Threat=0,Dash=0;
+ float Hold=0,Grace=0,Meal=0,Dash=0;
  int32 Jumps=0;
  bool Flying=true,Falling=false,Consumed=false;
  UPROPERTY() TObjectPtr<class UCameraComponent> EyeCamera;
@@ -46,5 +63,10 @@ class AFlightHUD : public AHUD {
  GENERATED_BODY()
 public:
  virtual void DrawHUD() override;
+ bool DragAngle=false;
+ void DrawOptions(AMosquitoPawn* M);
 };
+
+
+
 

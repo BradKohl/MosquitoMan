@@ -20,14 +20,14 @@ call :detect
 if /i "%~1"=="check" exit /b %errorlevel%
 if /i "%~1"=="build" goto build
 if defined READY goto build
-echo Installing Microsoft Visual Studio 2022 Build Tools, x64 C++ and Windows SDK 22621.
+echo Installing Microsoft Visual Studio 2022 Build Tools, x64 C++ Windows SDK 22621 and .NET Framework SDK 4.8.
 echo Approve the Microsoft installer when Windows prompts you.
 set "BOOT=%OUT%\vs_BuildTools.exe"
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing 'https://aka.ms/vs/17/release/vs_BuildTools.exe' -OutFile $env:BOOT; $sig=Get-AuthenticodeSignature -LiteralPath $env:BOOT; if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Microsoft Corporation'){throw 'Installer signature check failed'}"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; if(!(Test-Path -LiteralPath $env:BOOT)){Invoke-WebRequest -UseBasicParsing 'https://aka.ms/vs/17/release/vs_BuildTools.exe' -OutFile $env:BOOT}; $sig=Get-AuthenticodeSignature -LiteralPath $env:BOOT; if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Microsoft Corporation'){throw 'Installer signature check failed'}"
 if errorlevel 1 goto failed
 set "MODE="
 if defined BT set MODE=modify --installPath "%BT%"
-start "" /wait "%BOOT%" %MODE% --wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.22621
+start "" /wait "%BOOT%" %MODE% --wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.22621 --add Microsoft.Net.Component.4.8.SDK
 set "RESULT=%errorlevel%"
 if "%RESULT%"=="3010" (
  echo Windows requires a restart. Restart and run this file again.
@@ -67,7 +67,10 @@ if exist "%VSWHERE%" (
 for /d %%D in ("%ProgramFiles(x86)%\Windows Kits\10\Include\10.*") do if exist "%%D\um\Windows.h" if exist "%ProgramFiles(x86)%\Windows Kits\10\Lib\%%~nxD\um\x64\kernel32.lib" set "SDK=%%~nxD"
 if not defined VC echo Missing MSVC x64 compiler.
 if not defined SDK echo Missing Windows SDK.
-if defined VC if defined SDK set "READY=1"
+set "NETFX="
+for /d %%D in ("%ProgramFiles(x86)%\Windows Kits\NETFXSDK\4.*") do if exist "%%D\Include\um\mscoree.h" set "NETFX=%%~nxD"
+if not defined NETFX echo Missing .NET Framework SDK.
+if defined VC if defined SDK if defined NETFX set "READY=1"
 if defined READY exit /b 0
 exit /b 1
 :failed
@@ -76,5 +79,6 @@ if /i "%~1"=="build" exit /b 1
 if /i "%~1"=="check" exit /b 1
 pause
 exit /b 1
+
 
 
