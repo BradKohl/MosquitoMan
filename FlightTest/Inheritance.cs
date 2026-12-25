@@ -30,6 +30,7 @@ partial class Flight {
     shine.InterpolationColors=new ColorBlend{Colors=new[]{mint,Color.FromArgb(124,155,79),gold,Color.FromArgb(153,96,61),Color.FromArgb(190,127,255),Color.FromArgb(109,80,169),mint},Positions=new[]{0f,.16f,.33f,.5f,.66f,.83f,1f}};
     g.FillRectangle(shine,0,0,1030,5);
    }
+   g.SmoothingMode=SmoothingMode.AntiAlias;
    int d=f.draft;
    double scale;bool broad;string titleHint;
    int coat=f.Projection(out scale,out broad,out titleHint);
@@ -38,9 +39,12 @@ partial class Flight {
    using(var shade=new SolidBrush(Color.FromArgb(10,24,30)))g.FillRectangle(shade,722,14,298,397);
    if(f.portrait!=null)g.DrawImage(f.portrait,727,58,288,288);
    using(var ring=new Pen(Color.FromArgb(82,primary),1)){
-    g.DrawEllipse(ring,739,70,264,264);g.DrawArc(ring,735,66,272,272,215,94);
+    g.DrawEllipse(ring,739,70,264,264);float phase=(float)(f.showcase*34%360);
+    ring.Width=3;ring.Color=primary;g.DrawArc(ring,735,66,272,272,phase,110);
+    ring.Color=secondary;g.DrawArc(ring,735,66,272,272,phase+180,110);
    }
-   TextAt(g,"HATCH PREVIEW",741,26,12,primary,true);
+   TextAt(g,"HATCH PREVIEW",741,23,12,primary,true);
+   TextAt(g,lineageNames[coat%4]+"  /  "+lineageNames[(coat/4)%4],741,40,10,secondary,true);
    TextAt(g,(int)Math.Round(scale*100)+"% SIZE",928,26,12,paper,true);
    TextAt(g,titleHint,741,343,18,paper,true);
    string[] marks={"Chevrons","Scales","Eyespots","Stripes"};

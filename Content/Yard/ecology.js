@@ -3,6 +3,8 @@
 const fs=require('fs'),read=file=>fs.readFileSync(__dirname+'/'+file+'.csv','utf8').trim().split(/\r?\n/).map(r=>r.split(','))
 const bug=1,fish=2,frog=4,small=8,bird=16,water=32,rodent=64
 const species={
+ whale:[0,0,.24,1.3,1.2,.12],dolphin:[0,2,.3,2,.51,.22],shark:[0,130,1.1,2.1,.54,.1],
+ octopus:[128,0,.21,.6,.14,.08],squid:[128,0,.35,1.5,.14,.12],
  snowfox:[0,small,3,2.4,.49,0],fennec:[0,small,3,2.7,.45,0],pika:[small,0,1.48,1.7,.14,0],jerboa:[small,0,1.63,2.1,.12,0],
  bee:[bug,0,.48,1.5,.04,.32],damselfly:[bug,0,1.3,2.1,.05,.42],
  spider:[0,bug,.05,.35,.15,.22],skink:[0,bug,.05,.48,.13,.15],glider:[0,bug,.2,1,.17,.2],

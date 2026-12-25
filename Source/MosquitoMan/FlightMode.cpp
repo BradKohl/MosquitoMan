@@ -115,6 +115,7 @@ static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,US
   if(FMath::Abs(Y-Trail)<R.FRandRange(.35f,1.15f)||FMath::Square(X-2.)+FMath::Square(Y-2.)<2.)continue;
   if(Corridor.Contains(FMath::RoundToInt(Y*2)*1024+FMath::RoundToInt(X*2)))continue;
   if(FMath::Abs(X-36)<1.45&&FMath::Abs(Y-8)<1.45)continue;
+  if((X>45.8&&X<67.8&&FMath::Abs(Y)<14)||(X>18&&X<48&&Y>0&&Y<4.9)||(X>42.8&&X<49&&Y>0&&Y<8.8)||(X>2.8&&X<23&&Y>4.4&&Y<12.6))continue;
   bool Skip=X>7.55&&X<18.45&&Y>-4.4&&Y<9.5;
   for(FVector2D C:{FVector2D(-9,-4),FVector2D(23,22),FVector2D(-34,25),FVector2D(33,-26)}){
    if(X>C.X-6.5&&X<C.X+6&&Y>C.Y-2.8&&Y<C.Y+5){Skip=true;break;}
@@ -168,10 +169,12 @@ void AFlightMode::StartPlay(){
  UStaticMesh* Bevel=MeadowDetailMesh(Cube,false,6);
  auto* Player=Cast<AMosquitoPawn>(World->GetFirstPlayerController()?World->GetFirstPlayerController()->GetPawn():nullptr);
  BuildDivide(Yard,Root,Cube);
- if(Player)Player->ReadMotion();
+ if(Player){Player->ReadMotion();Player->FoodWeb.roofs.Add(FVector(6,-150,31));Player->FoodWeb.roofs.Add(FVector(36,-302,4));}
  TMap<FString,UInstancedStaticMeshComponent*> Groups,Proxies;
  for(const FString& Line:Lines){
   TArray<FString> T;Line.ParseIntoArray(T,TEXT(","));
+  if(Player&&T.Num()>=8&&(T[0]=="crown"||(T[0]=="leaf"&&FCString::Atod(*T[5])>1.12)))
+   Player->FoodWeb.roofs.Add(FVector(FCString::Atod(*T[2]),FCString::Atod(*T[3]),FCString::Atod(*T[4])));
   USceneComponent* Frame=Root;
   FString TrackKey;
   if(T.Num()==9||T.Num()==12){
@@ -348,6 +351,7 @@ void AMosquitoPawn::Tick(float Dt){
  }
  if(SettingsOpen){float A=0,B=0;Options.Sample(PC,Dt,A,B);UpdateShoulder(0.f,PC);return;}
  if(!Choosing&&PC->WasInputKeyJustPressed(EKeys::I)){Draft=4;Choosing=true;return;}
+ if(Choosing&&SwatFlash>0){SwatFlash-=Dt;return;}
  if(Choosing&&Draft){GeneKeys(PC);return;}
  if(Choosing){
   if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right)||PC->WasInputKeyJustPressed(EKeys::Right))MutationIndex=(MutationIndex+1)%4;
@@ -405,6 +409,11 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::F2)){
   Flying=true;Falling=Feeding=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
   SetActorLocation(FVector(4000,-2550,1580));PC->SetControlRotation(FRotator::ZeroRotator);
+ }
+ if(PC->WasInputKeyJustPressed(EKeys::Home)||PC->WasInputKeyJustPressed(EKeys::O)){
+  Flying=true;Falling=Feeding=TapFlight=Consumed=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
+  const bool Sea=PC->WasInputKeyJustPressed(EKeys::O);
+  SetActorLocation(Sea?FVector(2000,106000,3450):FVector(40000,5000,3200));PC->SetControlRotation(Sea?FRotator(-7.5,90,0):FRotator(-4.6,4.6,0));
  }
  if(PC->WasInputKeyJustPressed(EKeys::F11))VisitDivide(PC);
  if(PC->WasInputKeyJustPressed(EKeys::Y))VisitRiver(PC);
@@ -567,6 +576,8 @@ void AFlightHUD::DrawHUD(){
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
  StormView(M);DrawSenses(M);DrawHeat(M);
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
+ const float PromptY=H-49.f-FMath::Clamp(H/48.f,10.f,24.f);
+ const bool Alerting=M->Slow>0||M->Alert>.72f||M->Threat>0;
  auto Comic=[&](FString Words,float Top,int Style){
   Words=Words.ToUpper();
   const FLinearColor Ink(.012f,.005f,.035f),Paper=Style==1?FLinearColor(1,.26f,.17f):Style==2?FLinearColor(.16f,1,.72f):FLinearColor(1,.81f,.04f);
@@ -627,13 +638,13 @@ void AFlightHUD::DrawHUD(){
     else if(!M->ReadyEgg())Prompt=FString::Printf(TEXT("Charging   %ds"),FMath::CeilToInt(20.-M->Cycle));
     Prompt+=FString::Printf(TEXT("    %d/100"),10*M->Eggs+M->Laid);
    }
-   Comic(Prompt,H*.66f,2);
+   if(!Alerting)Comic(Prompt,PromptY,2);
   }
  }
  if(!M->Full&&!M->Choosing&&!M->SettingsOpen&&!M->Options.Clean){
   const FLinearColor Mint(.26f,1.f,.72f);
   const bool Teach=M->MealsLearned<3&&!M->Options.Clean;
-  const float Y=H*.66f;
+  const float Y=PromptY;
   if(M->CanPierce){
    DrawRect(Mint,X-2,H*.5f-2,4,4);
    DrawRect(Mint,X-7,H*.5f+7,14,2);
@@ -650,11 +661,25 @@ void AFlightHUD::DrawHUD(){
   if(Teach&&!M->NearPond&&(M->OnFood||M->NearFood)){
    const TCHAR* Hint=M->Feeding?TEXT("Feeding   /   Click to release"):M->CanPierce?TEXT("Left click to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold Space to land on skin or fur");
    if(M->PadActive)Hint=M->Feeding?TEXT("Feeding   /   RT to release"):M->CanPierce?TEXT("Press RT to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold A to land on skin or fur");
-   Comic(Hint,Y,M->CanPierce?2:0);
+   if(!Alerting)Comic(Hint,Y,M->CanPierce?2:0);
   }
  }
- if(!M->Options.Clean&&(M->Slow>0||M->Alert>.72f||M->Threat>0))Comic(M->Slow>0?TEXT("SKEETER-TIME!"):M->Threat>0?TEXT("DODGE!"):TEXT("SPOTTED!"),87,1);
- if(M->NoteTime>0&&!M->Choosing&&!M->Options.Clean)Comic(M->Note,H*.78f,0);
+ if(!M->Choosing&&!M->SettingsOpen&&!M->Options.Clean){
+  if(Alerting){
+   const FVector Dir=(M->DangerPoint-M->GetActorLocation()).GetSafeNormal();
+   const double Side=Dir.Dot(M->EyeCamera->GetRightVector()),Up=Dir.Dot(M->EyeCamera->GetUpVector());
+   const TCHAR* Way=FMath::Abs(Up)>.72?(Up>0?TEXT("ABOVE"):TEXT("BELOW")):FMath::Abs(Side)>.64?(Side>0?TEXT("RIGHT"):TEXT("LEFT")):Dir.Dot(M->EyeCamera->GetForwardVector())<0?TEXT("BEHIND"):TEXT("AHEAD");
+   Comic(M->Slow>0?FString(TEXT("SKEETER-TIME / "))+Way:M->Threat>0?TEXT("DODGE!"):TEXT("SPOTTED!"),PromptY,1);
+  }else if(M->NoteTime>0&&!M->NearPond&&!M->OnFood&&!M->NearFood){
+   const auto& Msg=M->Note;
+   if(Msg.Contains(TEXT("HEARD YOU"))||Msg.Contains(TEXT("SPOTTED YOU"))||Msg.Contains(TEXT("Brushed"))||Msg.Contains(TEXT("Seek cover"))||Msg.Contains(TEXT("Scratch")))Comic(Msg,PromptY,0);
+   else{
+    float W=0,T=0;GetTextSize(Msg,W,T,nullptr,1.f);DrawRect(FLinearColor(.009f,.024f,.03f,.95f),X-W*.5f-14,PromptY,W+28,T+14);
+    DrawText(Msg,FLinearColor(.33f,1,.78f),X-W*.5f,PromptY+7);
+   }
+  }
+ }
+ if(M->Choosing&&M->SwatFlash>0){if(!M->Options.Clean)Comic(TEXT("SWATTED!"),PromptY,1);return;}
  if(M->Choosing&&M->Draft)DrawGenes(M);
  else if(M->Choosing){
   const float CX=X-FMath::Clamp((Canvas->SizeX-580)*.5f,0.f,139.f);

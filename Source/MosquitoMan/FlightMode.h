@@ -22,7 +22,7 @@ struct FWildPerformer {
 struct FWindPose {
  FTransform Gesture=FTransform::Identity;
  double Flutter=0;
- double Startled=-10; bool Rig=false; FTransform Animated=FTransform::Identity;
+ double Delay=0;bool Dive=false,Paused=false;double Startled=-10; bool Rig=false; FTransform Animated=FTransform::Identity;
  FVector Pivot=FVector::ZeroVector;
  TArray<FVector4> Samples; TArray<double> Rolls;
  TWeakObjectPtr<USceneComponent> Node;
@@ -35,7 +35,7 @@ struct FMeadowSubject {
  double Since=0;
  int32 Head=0;
  bool Human=false;
- double WalkClock=0,Itch=-10,Chills=-20,NextBite=0,ChillLock=0,Wary=0,CheckUntil=0; int32 Bites=0;bool Brushed=false;FVector HomeEye,HomeNose;
+ FVector ShelterShift=FVector::ZeroVector;double WalkClock=0,Itch=-10,Chills=-20,NextBite=0,ChillLock=0,Wary=0,CheckUntil=0; int32 Bites=0;bool Brushed=false;FVector HomeEye,HomeNose;
  double SleepUntil=0,Immune=0,Memory=0; int32 Track=0; FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
 
 UCLASS()
@@ -57,7 +57,7 @@ public:
  TWeakObjectPtr<class UDirectionalLightComponent> OrbitSun;
  TWeakObjectPtr<class USkyLightComponent> OrbitFill;
  TWeakObjectPtr<class UExponentialHeightFogComponent> StormFog;
- double HourOffset=1440,NextRoof=-1,LightRefresh=0,WindSound=0,WeatherBass=0;
+ double HourOffset=1440,NextRoof=-1,LightRefresh=0,NatureTime=0,Grain=0,WindSound=0,WeatherBass=0;
  uint32 WeatherSeed=794347;
  bool StormWarn=false;
  FVector RoofPoint=FVector::ZeroVector;
@@ -91,6 +91,7 @@ public:
  TArray<int32> Genes;
  int32 Cards[3]={},Draft=1,Page=0,Rerolls=0,SwapGene=-1,LockedSlot=-1,Bonus=0,Habitat=-1,Route=-1,Chain=0,Discoveries=0,Locations=0;
  bool SkinReady=false,NightRun=false,FounderBonus=false;
+ float SwatFlash=0;
  float BodyScale=1.f,Still=0,Charge=0,EchoTime=0,WakeTime=0,NoiseBurst=0,ChainTime=0,GuardTime=0,Evening=0,TrailTime=0,TrailTick=0,NoteTime=0,ExtraDash=0;
  FVector Lure=FVector::ZeroVector;
  TArray<FVector> Trail,LastTrail;
@@ -182,7 +183,7 @@ public:
  bool MasterMute=false,Ripples=true;
  double PulseAge=0,ActorForce=0,LastMotion=-1,WavePower=0;
  FVector EmitterPoint=FVector::ZeroVector;
- TArray<FVector> PreviousRelative;
+ TArray<FVector> PreviousRelative; TArray<FVector4> Wakes;
  void ToggleEffect(int I);
  void LoadEffects();
  void RippleTick(float RealDt);

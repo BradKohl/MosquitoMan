@@ -9,7 +9,7 @@
 #include "DrawDebugHelpers.h"
 
 namespace {
-constexpr double SightRange=3600., HalfAngle=.64;
+constexpr double HalfAngle=.64;
 
 
 }
@@ -30,6 +30,59 @@ void AMosquitoPawn::Detect(float Dt){
  const FVector Here=GetActorLocation();
  Alert=0;
  FCollisionQueryParams Query(SCENE_QUERY_STAT(Sight),false,this);
+ const double SightRange=3600.*(.38+.62*Weather.daylight)*(1-.55*Weather.front);
+ const double EarRange=2400.*(1-.71*Weather.front);
+ for(auto& A:FoodWeb.animals){
+  if(FlightClock<A.hide||!Motion.IsValidIndex(A.id))continue;
+  const auto& Track=Motion[A.id];
+  const FTransform Pose=Track.Rig?Track.Animated:Track.At(FlightClock);
+  const FVector Origin=Pose.TransformPosition(A.eye*1000.),Ray=Here-Origin;
+  const double D=Ray.Size()*.001;
+  const bool Draw=HeatVision&&ShowCones;
+  if(D>FMath::Max(A.visual,A.audio)+(Draw?3.:0.)){
+   if(A.notice>0)FoodWeb.Observe(A,Dt,FlightClock,0,0);
+   continue;
+  }
+  FVector Ahead=Pose.TransformVectorNoScale(A.axis),Right=FVector::CrossProduct(FVector::UpVector,Ahead).GetSafeNormal();
+  bool Seen=false,Audible=false;
+  for(int Channel=0;Channel<2;Channel++){
+   const double Angle=Channel?1.22:A.angle,Length=Channel?A.audio:A.visual,Split=Channel?1.36:A.split;
+   if(Length<=0)continue;
+   for(int Sign:{-1,1}){
+    FVector Axis=Ahead*FMath::Cos(Split)+Right*(Sign*FMath::Sin(Split));
+    if(D<Length&&Ray.GetSafeNormal().Dot(Axis)>FMath::Cos(Angle)){if(Channel)Audible=true;else Seen=true;}
+    if(Draw){
+     FVector U,V;Axis.FindBestAxisVectors(U,V);
+     FVector Prev=Origin;
+     FColor Tint=Channel?FColor(54,170,255):A.notice>.55?FColor(255,82,64):FColor(255,206,97);
+     for(int J=0;J<=20;J++){
+      double F=J*UE_PI/10;
+      FVector Edge=Origin+(Axis*FMath::Cos(Angle)+(U*FMath::Cos(F)+V*FMath::Sin(F))*FMath::Sin(Angle))*(1000.*Length);
+      if(J)DrawDebugLine(GetWorld(),Prev,Edge,Tint,false,-1.f,0,1.25f);
+      if(J%5==0)DrawDebugLine(GetWorld(),Origin,Edge,Tint,false,-1.f,0,1.25f);
+      Prev=Edge;
+     }
+    }
+    if(!Split)break;
+   }
+  }
+  bool Blocked=false;
+  if(Seen||Audible){
+   FCollisionQueryParams Test=Query;
+   for(int J=0;J<A.count;J++)if(auto* Node=Motion[A.id+J].Node.Get()){
+    for(const auto& Child:Node->GetAttachChildren())if(auto* Part=Cast<UPrimitiveComponent>(Child))Test.AddIgnoredComponent(Part);
+   }
+   Blocked=GetWorld()->LineTraceTestByChannel(Origin,Here,ECC_Visibility,Test);
+  }
+  double Level=Dash>.46?1.9:Flying?(QuietFlight?.09:.36+.85*FMath::Min(1.,VelocityMM.Size()/3000.)):FMath::Min(.32,VelocityMM.Size()/3600.);
+  double Vision=Seen&&!Blocked?Recognition()*(.53+.66*FMath::Min(1.,VelocityMM.Size()/2000.))*(1-.7*D/A.visual):0;
+  double Sound=Audible?Level*Loudness()*(Blocked?.12:1)*(1-D/A.audio):0;
+  double Gain=GuardTime>0||(EchoTime>0&&FVector::Dist(Origin,Lure)<3000)?0.:1./(1+.28*Traits[3]);
+  const double HeardAt=A.heard;
+  FoodWeb.Observe(A,Dt,FlightClock,Gain*Vision,Gain*Sound);
+  if(A.heard!=HeardAt&&NoteTime<=0){Note=A.kind.ToUpper()+(Sound>Vision?TEXT(" HEARD YOU!"):TEXT(" SPOTTED YOU!"));NoteTime=1;}
+ }
+
  for(auto& C:Subjects){
   if(C.Kind!=TEXT("awake")||C.SleepUntil>FlightClock||GuardTime>0)continue;
   C.Memory=FMath::Max(0.,C.Memory-.04*Dt);
@@ -42,20 +95,20 @@ void AMosquitoPawn::Detect(float Dt){
   double Rate=(.58+.54*FMath::Min(1.,VelocityMM.Size()/2000.)+(Flying?.19:0.))*(1-.65*Distance/SightRange)/(1+.24*Traits[3]);
   double Heard=0;
   for(int Sign:{-1,1}){
-   const FVector Ear=Head.TransformPosition(FVector(0,153*Sign,0));
+   const FVector Ear=Head.TransformPosition(FVector(0,(C.Track>=620?109:153)*Sign,0));
    const FVector Out=Head.TransformVectorNoScale(FVector(.18,Sign,-.12)).GetSafeNormal();
    const FVector Delta=Here-Ear;
-   if(Delta.Size()<2400.&&Delta.GetSafeNormal().Dot(Out)>FMath::Cos(.9)){
+   if(Delta.Size()<EarRange&&Delta.GetSafeNormal().Dot(Out)>FMath::Cos(.9)){
     const double Noise=Dash>.46?1.9:Flying?(QuietFlight?.09:.36+.85*FMath::Min(1.,VelocityMM.Size()/3000.)):FMath::Min(.32,VelocityMM.Size()/3600.);
     const bool Muffled=GetWorld()->LineTraceTestByChannel(Ear,Here,ECC_Visibility,Query);
-    Heard=FMath::Max(Heard,Noise*Loudness()*(Swarm>=15?.8:1.)*(1.-Delta.Size()/2400.)*(Muffled?.12:1.)/(1.+.3*Traits[3]));
+    Heard=FMath::Max(Heard,Noise*Loudness()*(Swarm>=15?.8:1.)*(1.-Delta.Size()/EarRange)*(Muffled?.12:1.)/(1.+.3*Traits[3]));
    }
    if(HeatVision&&ShowCones&&Distance<11000){
     FVector A,B;Out.FindBestAxisVectors(A,B);
     FVector Prev=Ear;
     for(int I=0;I<=32;I++){
      const double T=I*UE_PI/16.;
-     const FVector Boundary=Ear+(Out*FMath::Cos(.9)+(A*FMath::Cos(T)+B*FMath::Sin(T))*FMath::Sin(.9))*2400.;
+     const FVector Boundary=Ear+(Out*FMath::Cos(.9)+(A*FMath::Cos(T)+B*FMath::Sin(T))*FMath::Sin(.9))*EarRange;
      const FColor Blue(43,157,255);
      if(I>0)DrawDebugLine(GetWorld(),Prev,Boundary,Blue,false,-1.f,0,1.8f);
      if(I%8==0&&I<32)DrawDebugLine(GetWorld(),Ear,Boundary,Blue,false,-1.f,0,1.8f);

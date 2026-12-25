@@ -25,7 +25,67 @@ partial class Flight {
  bool cones=true,senses=true;
  V swatSource;
  double kick;
- const double reach=3.6,half=.64;
+ const double half=.64;
+ double humanSight{get{return 3.6*(.38+.62*sky.daylight)*(1-.55*sky.front);}}
+ double humanEar{get{return 2.4*(1-.71*sky.front);}}
+ void AnimalSenses(double dt,bool draw){
+  foreach(var a in habitat.animals){
+   if(flightClock<a.hide)continue;
+   Pose pose=motions[a.id].current;
+   V origin=pose.Apply(a.eye),forward=pose.Rotate(a.axis).Unit,side=Z.Cross(forward).Unit;
+   V ray=pos-origin;double distance=ray.Len;
+   if(distance>Math.Max(a.visual,a.audio)+(draw?3:0)){
+    if(!draw&&a.notice>0)habitat.Observe(a,dt,flightClock,0,0);
+    continue;
+   }
+   bool seen=false,heard=false;
+   for(int channel=0;channel<2;channel++){
+    bool ear=channel==1;
+    double angle=ear?1.22:a.angle,length=ear?a.audio:a.visual,split=ear?1.36:a.split;
+    if(length<=0)continue;
+    for(int sign=-1;sign<=1;sign+=2){
+     V axis=forward*Math.Cos(split)+side*(sign*Math.Sin(split));
+     if(distance<length&&ray.Unit.Dot(axis)>Math.Cos(angle)){if(ear)heard=true;else seen=true;}
+     if(draw){
+      int tint=ear?0x36aaff:a.notice>.55?0xff5240:0xffce61;
+      V u=Z.Cross(axis).Unit,v=axis.Cross(u),prev=new V();
+      glBegin(1);
+      for(int j=0;j<=20;j++){
+       double f=j*Pi/10;
+       V edge=origin+(axis*Math.Cos(angle)+(u*Math.Cos(f)+v*Math.Sin(f))*Math.Sin(angle))*length;
+       if(j>0){ColorOf(tint,1,.56+.35*a.notice);P(prev);P(edge);}
+       if(j%4==0){ColorOf(tint,1,.53);P(origin);P(edge);}
+       prev=edge;
+      }
+      glEnd();
+      glBegin(4);ColorOf(tint,1,.032+.03*a.notice);
+      for(int j=0;j<=20;j++){
+       double f=j*Pi/10;
+       V edge=origin+(axis*Math.Cos(angle)+(u*Math.Cos(f)+v*Math.Sin(f))*Math.Sin(angle))*length;
+       if(j>0)Tri(origin,prev,edge);
+       prev=edge;
+      }
+      glEnd();
+     }
+     if(split==0)break;
+    }
+   }
+   if(draw)continue;
+   bool blocked=false;
+   if(seen||heard)foreach(var b in nearby){
+    if(b.track>=a.id&&b.track<a.id+a.count||b.kind=="web"||b.kind=="bird")continue;
+    if(Entry(b,origin,ray)<.999){blocked=true;break;}
+   }
+   double noise=dodge>0?1.9:air?(K(System.Windows.Forms.Keys.ControlKey)?.09:.36+.85*Math.Min(1,vel.Len/3)):Math.Min(.32,vel.Len/3.6);
+   double sight=seen&&!blocked?SightFactor()*(.53+.66*Math.Min(1,vel.Len/2))*(1-.7*distance/a.visual):0;
+   double sound=heard?noise*Noise()*(blocked?.12:1)*(1-distance/a.audio):0;
+   double gain=guardTime>0||echo>0&&(origin-lure).Len<3?0:1/(1+.28*traits[3]);
+   double before=a.notice;
+   habitat.Observe(a,dt,flightClock,gain*sight,gain*sound);
+   if(a.heard==flightClock+3&&before<1&&messageTime<=0)ShowNote(a.kind.ToUpperInvariant()+(sound>sight?" HEARD YOU!":" SPOTTED YOU!"),1);
+  }
+ }
+
  void ReadLife(){
   foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","creatures.csv")))life.Add(new Creature(row,life.Count));
  }
@@ -62,19 +122,20 @@ partial class Flight {
   }
   return fraction;
  }
- static V Ear(Creature c,int side){return c.person.face.Apply(new V(0,.153*side,0));}
+ static V Ear(Creature c,int side){return c.person.face.Apply(new V(0,(c.track>=620?.109:.153)*side,0));}
  static V HearingAxis(int side){return new V(.18,side,-.12).Unit;}
  double Heard(Creature c){
   double level=0;
   for(int side=-1;side<=1;side+=2){
    V ear=Ear(c,side),ray=pos-ear;
-   if(ray.Len>=2.4||ray.Unit.Dot(c.person.face.Rotate(HearingAxis(side)))<=Math.Cos(.9))continue;
+   if(ray.Len>=humanEar||ray.Unit.Dot(c.person.face.Rotate(HearingAxis(side)))<=Math.Cos(.9))continue;
    double noise=dodge>0?1.9:air?(K(System.Windows.Forms.Keys.ControlKey)?.09:.36+.85*Math.Min(1,vel.Len/3)):Math.Min(.32,vel.Len/3.6);
-   level=Math.Max(level,noise*Noise()*(swarm>=15?.8:1)*(1-ray.Len/2.4)*(Sight(ear,ray)<.999?.12:1)/(1+.3*traits[3]));
+   level=Math.Max(level,noise*Noise()*(swarm>=15?.8:1)*(1-ray.Len/humanEar)*(Sight(ear,ray)<.999?.12:1)/(1+.3*traits[3]));
   }
   return level;
  }
  void Detect(double dt){
+  AnimalSenses(dt,false);double reach=humanSight;
   alert=0;
   foreach(Creature c in life){
    if(c.kind!="awake")continue;
@@ -189,13 +250,14 @@ partial class Flight {
    }
   }
   glEnd();glBlendFunc(770,771);
+  double reach=humanSight;if(cones)AnimalSenses(0,true);
   if(cones)foreach(Creature c in life){
    if(c.kind!="awake"||c.sleep>flightClock||(pos-c.eye).Len>11)continue;
    for(int sign=-1;sign<=1;sign+=2){
     V origin=Ear(c,sign),axis=c.person.face.Rotate(HearingAxis(sign)),horizontal=Z.Cross(axis).Unit,verticalAxis=axis.Cross(horizontal),last=origin;
     for(int j=0;j<=32;j++){
      double arc=j*Pi/16;
-     V edge=origin+(axis*Math.Cos(.9)+(horizontal*Math.Cos(arc)+verticalAxis*Math.Sin(arc))*Math.Sin(.9))*2.4;
+     V edge=origin+(axis*Math.Cos(.9)+(horizontal*Math.Cos(arc)+verticalAxis*Math.Sin(arc))*Math.Sin(.9))*humanEar;
      if(j>0){
       glBegin(4);ColorOf(0x239cff,1,.09);P(origin);ColorOf(0x4aaaff,1,.035);P(last);P(edge);glEnd();
       glBegin(1);ColorOf(0x369bff,1,.58);P(last);P(edge);if(j%8==0){P(origin);P(edge);}glEnd();
@@ -232,7 +294,7 @@ partial class Flight {
   var perch=yard.Find(b=>b.kind=="wood"&&(b.p-new V(-56,6.79,1.82)).Len<.001);
   V contact;Check(perch!=null&&Math.Abs(perch.Gap(new V(-56,6.79,1.94),out contact)-.02)<.001&&contact.z>.99,"branch perch");
   Check(Entry(perch,new V(-56,6.79,2.82),Z*(-2))<.5,"branch cover");
-  Check(life.Count==199&&life.FindAll(v=>v.kind=="skink").Count==5&&life.FindAll(v=>v.kind=="glider").Count==4&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==9&&life.FindAll(v=>v.flyingBird).Count==42&&life.FindAll(v=>v.kind=="blackswan").Count==1,"one sensor per subject");
+  Check(life.Count==223&&life.FindAll(v=>v.kind=="skink").Count==5&&life.FindAll(v=>v.kind=="glider").Count==4&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==19&&life.FindAll(v=>v.flyingBird).Count==42&&life.FindAll(v=>v.kind=="blackswan").Count==1,"one sensor per subject");
   var guard=life.Find(v=>v.kind=="awake");
   Reset();pos=Ear(guard,1)+HearingAxis(1)*.75;UpdateNearby();vel=new V(3,0,0);
   double loud=Heard(guard);Check(loud>.6,"flight noise");

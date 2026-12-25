@@ -147,7 +147,7 @@ partial class Flight {
  }
  void Evade(){
   if(guardTime>0)return;
-  if(!skin){cause="Swat";health=0;return;}
+  if(!skin){if(!royal)swatFlash=.46;cause="Swat";health=0;return;}
   skin=false;meal=0;full=feeding=false;Lift();vel=Z*2;guardTime=2;ShowNote("Second Skin   /   Meal lost");
  }
  void DrawTrail(){

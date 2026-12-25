@@ -176,6 +176,10 @@ module.exports=function(rows,emit,add,people){
  const prior=people.length
  require('./divide')(rows,emit,add,motion)
  require('./encounters')([],people.slice(prior),motion,true)
+ require('./school')(rows,emit,add,motion)
+ const sea=people.length
+ require('./offshore')(rows,emit,add,motion)
+ require('./encounters')([],people.slice(sea),motion,true)
  motion.save()
 }
 

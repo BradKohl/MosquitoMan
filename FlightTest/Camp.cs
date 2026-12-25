@@ -37,6 +37,7 @@ partial class Flight {
     if(Math.Abs(v.x)<.02+R&&d<.54){cause="Silk";health=0;}
    }
    if(b.kind=="glider"||b.kind=="lizard"||b.kind=="bird"){
+    if(d<.33&&habitat!=null&&Array.Exists(habitat.animals,a=>a.id==b.track&&a.asleep))continue;
     if(echo>0&&(lure-b.p).Len<(Pair(2)?4:1.5))continue;
     if(d<.325)Danger(b.p);
     if(d<(b.kind=="glider"?.063:.144)+R){cause="Predator";health=0;}

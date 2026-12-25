@@ -60,6 +60,7 @@ partial class Flight {
    double x=-113+220*r.NextDouble(),y=134*r.NextDouble()-67;
    if(i<21500){x=-92+r.NextDouble()*75;y=(r.NextDouble()-.5)*27;}
    if(Math.Abs(x-36)<1.45&&Math.Abs(y-8)<1.45)continue;
+   if((x>45.8&&x<67.8&&Math.Abs(y)<14)||(x>18&&x<48&&y>0&&y<4.9)||(x>42.8&&x<49&&y>0&&y<8.8)||(x>2.8&&x<23&&y>4.4&&y<12.6))continue;
    if(Cleared(x,y))continue;
    if(x>-16&&x<18.5&&Math.Abs(y)<12)continue;
    double trail=1.12*Math.Sin((x+71)*.22)+.48*Math.Sin((x+71)*.42);

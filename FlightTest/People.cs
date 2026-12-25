@@ -8,7 +8,7 @@ partial class Flight {
   public int baseId,mode,bites;
   public double clock,itch=-10,chills=-20,nextBite,immune,suspicion,checkUntil;
   public bool brushed;
-  public V origin,baseEye,baseNose;
+  public V shelter,origin,baseEye,baseNose;
   public Pose face;
   public Pose[] joints=new Pose[12];
   public bool fever(double t){return chills>t;}
@@ -21,7 +21,7 @@ partial class Flight {
   string[] lines=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","gestures.csv"));
   poses=Array.ConvertAll(lines,l=>Array.ConvertAll(l.Split(','),Double.Parse));
   foreach(var c in life)if(c.kind=="awake"||c.kind=="sleeper"){
-   Person h=new Person{c=c,baseId=c.track,prone=c.kind=="sleeper",chair=c.core.z<1.5,origin=new V(c.core.x,c.core.y,0),baseEye=c.eye,baseNose=c.nose};
+   Person h=new Person{c=c,baseId=c.track,prone=c.kind=="sleeper",chair=c.track>=620?c.core.z<1:c.core.z<1.5,origin=new V(c.core.x,c.core.y,0),baseEye=c.eye,baseNose=c.nose};
    c.person=h;campers.Add(h);
    for(int i=0;i<(h.prone?1:12);i++)owner.Add(c.track+i,h);
   }
@@ -48,6 +48,18 @@ partial class Flight {
   foreach(var h in campers){
    var c=h.c;double t=flightClock,age=t-h.itch;
    bool sick=h.fever(t),rub=age>=0&&age<1.65,nap=c.sleep>t;
+   bool pupil=c.track>=620;double size=pupil?.71:1;var local=zones[0];
+   bool night=local.daylight<.17+.035*(h.baseId%4),cover=(night||local.front>.18)&&h.baseId!=59&&h.baseId!=164;
+   V targetShift=new V();
+   if(cover)targetShift=h.prone?(h.baseId%26==84%26?new V(4,0,.06):new V()):new V();
+   if(cover&&!h.prone){
+    V offset=motions[c.track].At(h.clock).Apply(h.origin)-h.origin;
+    if(pupil){int slot=(c.track-668)/12;targetShift=h.chair?new V():new V((slot%3-1)*1.12,8+slot/3*1.8,.08)-offset;}
+    else targetShift=(h.chair?new V(3.22,-1.02,.06):new V(4.18,-3.32,.06))-offset;
+   }
+   V toward=targetShift-h.shelter;
+   h.shelter+=toward.Unit*Math.Min(toward.Len,dt*(local.front>.18?1.95:1.1));
+   if(night&&toward.Len<.15&&!rub&&t>h.checkUntil){nap=true;c.sleep=Math.Max(c.sleep,t+.32);c.suspicion=0;}
    h.suspicion=Math.Max(0,h.suspicion-dt*.009);
    if(!h.brushed&&age>.45&&age<1.65){
     h.brushed=true;Person perch;
@@ -57,29 +69,29 @@ partial class Flight {
    }
    if(h.prone){
     double stir=rub?.038*Math.Sin(9*age)*Math.Sin(Pi*age/1.65):0;
-    h.joints[0]=new Pose{delta=new V(0,stir,.004*Math.Sin(2*t)+Math.Abs(stir)*.5)};
+    h.joints[0]=new Pose{delta=h.shelter+new V(0,stir,.004*Math.Sin(2*t)+Math.Abs(stir)*.5)};
     c.eye=h.baseEye+h.joints[0].delta;c.nose=h.baseNose+h.joints[0].delta;
    }else{
-    if(!nap&&!rub)h.clock+=dt*(sick?.52:1);
-    Pose root=motions[c.track].At(h.clock);
+    if(!cover&&!nap&&!rub)h.clock+=dt*(sick?.52:1);
+    Pose root=motions[c.track].At(h.clock);root.delta+=h.shelter;
     double u=(h.clock+Math.Floor((h.baseId-60)/26.0)*7)%18;
-    bool walk=!h.chair&&u>=5&&u<12;
+    bool walk=!h.chair&&(toward.Len>.1||!cover&&(pupil||u>=5&&u<12));
     double alertness=stress+h.suspicion;
     bool scanning=t<h.checkUntil||c.suspicion>.36||((t+Math.Abs(c.phase))%(16-5*alertness)<1.8+alertness);
     int mode=nap?6:rub?4:sick&&(t+c.phase)%3<1.35?5:scanning?2:h.chair&&(t+c.phase)%10<2.4?3:walk?1:0;
     h.mode=mode;
     double rate=mode==1?1.07:mode==4?1.55:mode==5?1.35:mode==2?.48+.22*alertness:.29;
-    double f=(mode==1?h.clock:t)*rate*32;
-    int j=(int)f%32,first=((h.chair?7:0)+mode)*32;
+    double f=(mode==1&&toward.Len<=.1?h.clock:t)*rate*32;
+    int j=(int)f%32,first=((h.chair||cover&&!pupil&&toward.Len<.15?7:0)+mode)*32;
 
     double mix=init?1:1-Math.Exp(-dt*14);
     for(int i=0;i<12;i++){
      bool stride=walk&&!nap&&!rub&&i>=2&&i<8;
-     double frame=stride?h.clock*1.07*32:f;
+     double frame=stride?(toward.Len>.1?t:h.clock)*1.07*32:f;
      int start=stride?32:first,index=stride?(int)frame%32:j;
      double[] a=poses[start+index],b=poses[start+(index+1)%32];
      int k=6*i;double w=frame-Math.Floor(frame);
-     V p=h.origin+new V(a[k]+(b[k]-a[k])*w,a[k+1]+(b[k+1]-a[k+1])*w,a[k+2]+(b[k+2]-a[k+2])*w);
+     V p=h.origin+new V(a[k]+(b[k]-a[k])*w,a[k+1]+(b[k+1]-a[k+1])*w,a[k+2]+(b[k+2]-a[k+2])*w)*size;
      Pose last=h.joints[i];double yaw=root.yaw+a[k+3]+(b[k+3]-a[k+3])*w;
      Pose bone=new Pose{delta=last.delta+(root.Apply(p)-last.delta)*mix,
       yaw=last.yaw+Math.Atan2(Math.Sin(yaw-last.yaw),Math.Cos(yaw-last.yaw))*mix,
@@ -87,12 +99,12 @@ partial class Flight {
       bank=last.bank+(a[k+5]+(b[k+5]-a[k+5])*w-last.bank)*mix};
      h.joints[i]=bone;
     }
-    h.face=h.joints[1];c.eye=h.face.Apply(new V(-.162,0,.025));c.nose=h.face.Apply(new V(-.176,0,-.054));
+    h.face=h.joints[1];c.eye=h.face.Apply(new V(-.162,0,.025)*size);c.nose=h.face.Apply(new V(-.176,0,-.054)*size);
    }
   }
  }
  void PeopleTest(){
-  Check(campers.Count==26,"camper count");
+  Check(campers.Count==36,"camper count");
   Person h=campers.Find(x=>!x.prone&&!x.chair);
   Body part=motions[h.baseId+1].parts[0];
   double initial=stress;

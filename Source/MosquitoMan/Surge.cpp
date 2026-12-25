@@ -66,6 +66,11 @@ void AFlightHUD::DrawPreview(AMosquitoPawn* M){
  if(Caption.IsEmpty())Caption=FString::Printf(TEXT("%s   /   %d%%"),Lineage::Label(Main),FMath::RoundToInt(Size*100));
  if(Width>=130)DrawText(Caption,A,X-Width/2+10,Y+Width/2-24);
  const double Clock=FPlatformTime::Seconds();
+ for(int J=0;J<2;J++)for(int K=0;K<42;K++){
+  double Phase=Clock*.59+J*UE_PI+K*.045,R=Width*.39;
+  DrawLine(X+R*FMath::Cos(Phase),Y+R*FMath::Sin(Phase),X+R*FMath::Cos(Phase+.045),Y+R*FMath::Sin(Phase+.045),J?B:A,2.f);
+ }
+ if(Width>=215)DrawText(FString::Printf(TEXT("%s  /  %s"),Lineage::Label(Main),Lineage::Label((Key/4)%4)),B,X-Width/2+10,Y-Width/2+9);
  const FQuat Turn=FQuat(FVector::ForwardVector,.925)*FQuat(FVector::UpVector,Clock*.59);
  struct FFacet{double Depth;FCanvasUVTri Tri;};
  TArray<FFacet> Faces;

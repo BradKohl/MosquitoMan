@@ -25,7 +25,7 @@ void AMosquitoPawn::RippleTick(float RealDt){
  if(Slow<=0||!Ripples){PulseAge=ActorForce=0;LastMotion=-1;return;}
  if(PreviousRelative.Num()!=Subjects.Num()){PreviousRelative.Init(FVector::ZeroVector,Subjects.Num());LastMotion=-1;}
  double Step=FlightClock-LastMotion,Fastest=0;
- FVector SourcePoint=DangerPoint;
+ Wakes.Reset();FVector SourcePoint=DangerPoint;
  for(int I=0;I<Subjects.Num();I++){
   const auto& C=Subjects[I];FVector P=C.Core;
   if(C.Kind=="awake")P=C.Eye;
@@ -36,6 +36,10 @@ void AMosquitoPawn::RippleTick(float RealDt){
   if(LastMotion>=0&&Step>0&&Diff.Size()<9000&&Diff.GetSafeNormal().Dot(EyeCamera->GetForwardVector())>.32){
    const double Speed=(Diff-PreviousRelative[I]).Size()/Step;
    const double Weight=FMath::Clamp((Speed-1400.)/4800.,0.,1.)/(1.+.00025*Diff.Size());
+   if(Weight>.045){
+    int J=0;while(J<Wakes.Num()&&Wakes[J].W>Weight)J++;
+    if(J<8){Wakes.Insert(FVector4(P,Weight),J);if(Wakes.Num()>8)Wakes.Pop();}
+   }
    if(Weight>Fastest){Fastest=Weight;SourcePoint=P;}
   }
   PreviousRelative[I]=Diff;
@@ -73,8 +77,18 @@ void AFlightHUD::DrawRipple(AMosquitoPawn* M){
   DrawRect(Shade,0,I*Dy,W,Dy);DrawRect(Shade,0,H-(I+1)*Dy,W,Dy);
   DrawRect(Shade,I*Dx,0,Dx,H);DrawRect(Shade,W-(I+1)*Dx,0,Dx,H);
  }
- for(int J=0;J<2;J++){
-  const double Age=T-J*.155;if(Age<0)continue;
+ for(const auto& Wake:M->Wakes){
+  FVector P=Project(FVector(Wake));if(P.Z<=0)continue;
+  for(int K=0;K<3;K++){
+   double Age=FMath::Fmod(M->PulseAge*2.1+K/3.,1.),R=H*(.007+Age*(.041+.065*Wake.W));
+   for(int I=0;I<32;I++){
+    double A=I*UE_PI/16,B=A+UE_PI/16;
+    DrawLine(P.X+R*FMath::Cos(A),P.Y+R*FMath::Sin(A),P.X+R*FMath::Cos(B),P.Y+R*FMath::Sin(B),FLinearColor(.17f,.84f,1,float(Env*(1-Age)*(.4+.57*Wake.W))),1.4f);
+   }
+  }
+ }
+ for(int J=0;J<5;J++){
+  const double Age=T-J*.095;if(Age<0)continue;
   double R=H*(.034+Age*(.93+.31*Power));
   for(int I=0;I<128;I++){
    double A=I*UE_PI/64.,B=(I+1)*UE_PI/64.;

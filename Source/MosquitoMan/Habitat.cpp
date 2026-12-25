@@ -18,6 +18,13 @@ void AMosquitoPawn::ReadHabitat(){
   S.group=FCString::Atoi(*D[2]);S.diet=FCString::Atoi(*D[3]);
   S.range=FCString::Atod(*D[4]);S.speed=FCString::Atod(*D[5]);
   S.reach=FCString::Atod(*D[6]);S.height=FCString::Atod(*D[7]);
+  if(S.kind=="dolphin")for(int J=0;J<A.Count;J++)Motion[A.Id+J].Dive=true;
+  FoodWeb.Profile(S);S.eye=A.Local*.001;
+  for(const auto& C:Subjects)if(C.Track==A.Id){
+   S.eye=C.Eye*.001;
+   if(!(C.Nose-C.Eye).GetSafeNormal2D().IsNearlyZero())S.axis=(C.Nose-C.Eye).GetSafeNormal2D();
+   break;
+  }
   S.link.Init(0.,Rows.Num());Ids.Add(A.Id,I);
  }
  FoodWeb.n=Rows.Num();
@@ -49,9 +56,14 @@ void AMosquitoPawn::SaveHabitat(){
 }
 void AMosquitoPawn::HabitatTick(){
  const double T=FlightClock;
+ FWeatherModel Zones[3];
+ for(int K=0;K<3;K++)Zones[K].Update(T,HourOffset,0,-150*K,false);
  for(int I=0;I<FoodWeb.n;I++){
   const auto& A=Wildlife[I];auto& S=FoodWeb.animals[I];
   S.p=A.Point*.001+S.shift;S.occupied=false;
+  const auto& Zone=Zones[S.p.Y< -238?2:S.p.Y< -94?1:0];
+  FoodWeb.Conditions(S,Zone.daylight,Zone.front,T);
+  for(int J=0;J<A.Count;J++)Motion[A.Id+J].Paused=(S.retreat||S.returning)&&S.kind!="skink";
   if(Ride.IsValid())for(int J=0;J<A.Count;J++)if(Motion[A.Id+J].Node.Get()==Ride.Get())S.occupied=true;
  }
  FoodWeb.Advance(T,GetActorLocation()*.001);
@@ -59,7 +71,7 @@ void AMosquitoPawn::HabitatTick(){
   auto& A=Wildlife[I];auto& S=FoodWeb.animals[I];
   const FVector Offset=T<S.hide?FVector(0,0,-400000):S.shift*1000.;
   for(int J=0;J<A.Count;J++)Motion[A.Id+J].Gesture=FTransform(Offset);
-  if(T<S.hide){A.Start=-100;continue;}
+  if(T<S.hide||S.retreat||S.returning){A.Start=-100;continue;}
   if(S.mood!=A.PreviousMood&&S.mood>=1&&S.mood<=3)A.Begin(T,S.mood==1?1:2,S.motion.GetSafeNormal());
   A.PreviousMood=S.mood;
  }

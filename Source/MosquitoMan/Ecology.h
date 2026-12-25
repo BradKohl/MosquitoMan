@@ -5,19 +5,84 @@ struct FWildAnimal {
  int id=0,count=0,group=0,diet=0,mood=0,hunt=-1,pal=-1;
  FString kind;
  double range=0,speed=0,reach=0,height=0,sense=0,meal=0,rest=0,hide=0,safe=0,bite=-1,panic=0,heard=0,greet=0,solitude=0,until=0,fear=0;
- bool occupied=false;
+ bool occupied=false,night=false,bird=false,aquatic=false,asleep=false,retreat=false,returning=false;
+ double vision=0,ears=0,visual=0,audio=0,angle=0,split=0,notice=0;
+ FVector refuge=FVector::ZeroVector,eye=FVector::ZeroVector,axis=FVector::ForwardVector;
  FVector p=FVector::ZeroVector,shift=FVector::ZeroVector,motion=FVector::ZeroVector,goal=FVector::ZeroVector;
  TArray<double> link;
 };
 struct FWildHabitat {
- TArray<FWildAnimal> animals;
+ TArray<FWildAnimal> animals; TArray<FVector> roofs; bool sensors=true;
  int n=0,chases=0,catches=0,greetings=0,lastHunter=0;
  double last=-1,think=0,lastCatch=-100;
 // The decision pass uses metres and simulation seconds in both renderers.
+ // All distances in metres. Each broad visual field is a pair of overlapping lobes.
+ void Profile(FWildAnimal& a){
+  FString k=a.kind;
+  a.night=k==TEXT("owl")||k==TEXT("fennec")||k==TEXT("snowfox")||k==TEXT("jerboa")||k==TEXT("cat")||k==TEXT("frog")||k==TEXT("spider");
+  a.bird=a.range==0&&a.height>1;
+  a.aquatic=k==TEXT("whale")||k==TEXT("dolphin")||k==TEXT("octopus")||k==TEXT("squid")||k==TEXT("shark")||k==TEXT("trout")||k==TEXT("turtle")||k==TEXT("crocodile");
+  a.vision=2.6;a.ears=1.6;a.angle=.86;
+  if(k==TEXT("owl")){a.vision=6.8;a.ears=5.6;a.angle=.74;}
+  else if(k==TEXT("hawk")||k==TEXT("vulture")){a.vision=8;a.ears=2.2;a.angle=.53;}
+  else if(k==TEXT("deer")||k==TEXT("rabbit")||k==TEXT("ibex")){a.vision=4.6;a.ears=4.2;a.angle=1.43;a.split=1.36;}
+  else if(k==TEXT("dog")||k==TEXT("cat")||k==TEXT("bear")||k==TEXT("fennec")||k==TEXT("snowfox")){a.vision=3.3;a.ears=4.7;a.angle=1.05;}
+  else if(k==TEXT("lizard")||k==TEXT("skink")||k==TEXT("glider")||k==TEXT("snake")||k==TEXT("frog")){a.vision=1.8;a.ears=.92;a.angle=1.1;}
+  else if(k==TEXT("spider")||k==TEXT("bee")||k==TEXT("damselfly")||k==TEXT("crab")){a.vision=.86;a.ears=.62;a.angle=1.24;}
+  else if(a.bird){a.vision=4.4;a.ears=2.3;a.angle=1.12;a.split=.86;}
+  else if(k==TEXT("dolphin")||k==TEXT("whale")){a.vision=3.2;a.ears=6;a.split=1.12;a.angle=1.1;}
+  else if(k==TEXT("shark")){a.vision=3.9;a.ears=3.2;}
+  else if(a.aquatic){a.vision=1.6;a.ears=.82;}
+  a.visual=a.vision;a.audio=a.ears;
+ }
+ void Conditions(FWildAnimal& a,double day,double storm,double t){
+  a.visual=a.vision*(a.night?1.17-.28*day:.29+.71*day)*(1-.57*storm);
+  a.audio=a.ears*(1-.71*storm);
+  bool rest=a.night?day>.78:day<.18;
+  bool retreat=storm>.22+.025*(a.id%6);
+  if(a.aquatic&&a.p.Y>105)rest=false;
+  if(t<a.panic||a.notice>.78)rest=false;
+  a.asleep=rest&&!retreat;
+  a.retreat=retreat||rest;
+  if(a.asleep){a.visual=0;a.audio*=.24;}
+ }
+ void Observe(FWildAnimal& a,double dt,double t,double sight,double sound){
+  double stimulus=(sight+sound)*(1+.65*a.fear);
+  a.notice=FMath::Min(1.,FMath::Max(0.,a.notice+dt*(stimulus>.045?stimulus:-.58)));
+  if(a.notice>=1&&t>a.heard){
+   a.heard=t+3;a.fear=FMath::Min(1.,a.fear+.05);a.panic=t+1.7;a.notice=.72;
+  }
+ }
+ void FindCover(FWildAnimal& a){
+  FVector best=FVector::ZeroVector;double score=a.bird?1600:144;
+  if(a.aquatic){best.Z=a.p.Y>105?(a.kind==TEXT("whale")?-5:-2.8):-FMath::Min(.14,a.height);}
+  else if(a.range>.3||a.bird||a.kind==TEXT("chicken")){
+   for(const FVector& v:roofs){
+    FVector shift=v-a.p+a.shift;
+    if(a.kind==TEXT("gull")&&(v.Y<91||v.Y>134))continue;
+    if(!a.bird&&(shift.Z<-.45||shift.Z>12))continue;
+    if(!a.bird&&a.p.Y< -94&&FMath::Abs(shift.Z)>4)continue;
+    shift.Z=a.bird?shift.Z-.48:0;
+    double dist=shift.Dot(shift);
+    if(dist<score){score=dist;best=shift;}
+   }
+  }
+  if(best.Size()<.01){
+   best=FVector(-.24*FMath::Cos(a.id*1.0),.24*FMath::Sin(a.id*1.0),a.bird?-.65:-.025);
+   if(a.aquatic||a.range<.2&&!a.bird)best=best*.24;
+  }
+  a.refuge=best;
+ }
  void Think(double t,FVector player){
   for(int i=0;i<n;i++){
    auto& a=animals[i];
    if(t<a.hide)continue;
+   if(a.retreat||a.returning){
+    if(a.retreat&&!a.returning){FindCover(a);a.returning=true;}
+    a.hunt=a.pal=-1;a.mood=a.asleep?6:7;a.goal=a.retreat?a.refuge:FVector::ZeroVector;
+    if(!a.retreat&&a.shift.Size()<.04)a.returning=false;
+    continue;
+   }
    int food=-1,enemy=-1,pal=-1;
    double mealScore=0,alarm=0,friendScore=0;
    double hunger=a.diet==0?0:FMath::Min(1.,(t-a.meal)/28);
@@ -33,10 +98,11 @@ struct FWildHabitat {
     if((a.diet&b.group)!=0&&hunger>.5&&t>=a.rest&&t>=b.safe){
      double reach=a.range+1.35;
      if(a.range==0)reach=a.height+.85;
+     if(a.night&&!a.bird&&sensors)reach=FMath::Max(reach,a.visual);
      double score=reach-d+.24*bond+(a.hunt==j?.7:0);
      if(score>mealScore&&d<reach){food=j;mealScore=score;}
     }
-    if((b.diet&a.group)!=0){
+    if(!b.retreat&&(b.diet&a.group)!=0){
      double danger=(b.hunt==i?2.5:.78)+FMath::Max(0.,-bond)*.83-d;
      if(danger>alarm){alarm=danger;enemy=j;}
     }else if((a.diet&b.group)==0&&d<FMath::Min(a.sense,b.sense)&&d>.1){
@@ -46,15 +112,16 @@ struct FWildHabitat {
    }
    FVector away=a.p-player;
    double buzz=away.Size();
-   if(buzz<.35&&t>a.heard){
+   if(!sensors&&buzz<.35&&t>a.heard){
     a.fear=FMath::Min(1.,a.fear+.035);a.heard=t+6;
    }
    int previous=a.hunt;
    if(previous>=0&&food<0)a.rest=t+2.6;
    a.hunt=-1;a.pal=-1;
    FVector want=FVector::ZeroVector;
-   if(t<a.panic||buzz<.19+1.32*a.fear){
-    want=away.GetSafeNormal()*(a.range+a.height);a.mood=3;
+   if(t<a.panic||(!sensors&&buzz<.19+1.32*a.fear)){
+    bool strike=(a.diet&1)!=0&&a.range>.25;
+    want=strike?a.shift-away:away.GetSafeNormal()*(a.range+a.height);a.mood=strike?1:3;
    }else if(enemy>=0){
     auto& foe=animals[enemy];
     if(foe.hunt==i)a.link[enemy]=FMath::Max(-4.,a.link[enemy]-.06);
@@ -96,7 +163,8 @@ struct FWildHabitat {
     want=FVector(FMath::Cos(phase),FMath::Sin(phase*.73),0)*(.22*a.range);
    }
    double h=want.Z;want.Z=0;
-   if(want.Size()>a.range)want=want.GetSafeNormal()*a.range;
+   double limit=a.night&&!a.bird&&a.mood==1&&sensors?FMath::Max(3.5,a.range):a.range;
+   if(want.Size()>limit)want=want.GetSafeNormal()*limit;
    want.Z=FMath::Max(-a.height,FMath::Min(a.height,h));
    if(a.group==4||a.range==0)want.Z=FMath::Max(.19-a.p.Z+a.shift.Z,want.Z);
    if(a.range==0&&a.height==0)want.Z=0;
@@ -108,7 +176,7 @@ struct FWildHabitat {
   if(last<0||dt<0||dt>1){
    for(int i=0;i<n;i++){
     auto& a=animals[i];
-    a.shift=FVector::ZeroVector;a.goal=FVector::ZeroVector;a.motion=FVector::ZeroVector;
+    a.returning=false;a.notice=0;a.shift=FVector::ZeroVector;a.goal=FVector::ZeroVector;a.motion=FVector::ZeroVector;
     a.bite=-1;a.hunt=-1;a.pal=-1;a.hide=-1;a.rest=-1;a.safe=-1;a.panic=-1;a.heard=-1;
     a.meal=t-(a.id%29);a.greet=t;a.solitude=t;a.mood=0;
    }
@@ -121,6 +189,7 @@ struct FWildHabitat {
    if(t<a.hide){a.shift=FVector::ZeroVector;a.motion=FVector::ZeroVector;a.goal=FVector::ZeroVector;continue;}
    FVector dv=a.goal-a.shift;
    double pace=a.speed*(a.mood==1?1.36:a.mood==2||a.mood==3?1:.43);
+   if(a.mood>=6)pace=a.bird?5:FMath::Max(.3,a.speed);
    FVector target=dv.GetSafeNormal()*FMath::Min(dv.Size()*3.8,pace);
    a.motion=a.motion+(target-a.motion)*(1-FMath::Exp(-dt*9));
    a.shift=a.shift+a.motion*dt;

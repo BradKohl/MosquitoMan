@@ -43,13 +43,18 @@ partial class Flight {
   foreach(var a in wildlife){
    if(reset){a.start=-100;a.next=t+.25+(a.id*1.618)%5;a.turn=0;}
    var track=motions[a.id];
+   for(int j=0;j<a.count;j++){
+    var limb=motions[a.id+j];
+    if(reset||t==0)limb.delay=0;
+    else if(limb.paused)limb.delay+=Math.Max(0,t-habitat.last);
+   }
    a.point=track.At(track.startled>=0?Math.Min(3.999,Math.Max(0,t-track.startled)):t).Apply(a.local);
    for(int j=0;j<a.count;j++)motions[a.id+j].gesture=new Pose();
   }
   HabitatTick(t);
   for(int index=0;index<wildlife.Count;index++){
    var a=wildlife[index];var state=habitat.animals[index];
-   if(t<state.hide)continue;
+   if(t<state.hide||state.retreat||state.returning)continue;
    if(t>=a.next){
     Performer b=state.pal<0?null:wildlife[state.pal];
     if(b!=null&&(t<b.start+b.duration||habitat.animals[state.pal].mood!=5))b=null;
@@ -87,14 +92,15 @@ partial class Flight {
   }
  }
  void EncounterTest(){
-  Check(wildlife.Count==187,"all wildlife rigs");
+  baseline=true;habitat.last=-1;
+  Check(wildlife.Count==201,"all wildlife rigs");
   var acted=new HashSet<int>();var solo=new HashSet<int>();
   var birds=life.FindAll(c=>c.flyingBird);var prev=new V[birds.Count];
   for(int i=0;i<=660;i++){
    flightClock=i*.1;Animate();
    for(int j=0;j<birds.Count;j++){
     Pose p=motions[birds[j].track].current;
-    if(i>0)Check(p.Rotate(new V(1,0,0)).Dot(p.delta-prev[j])>0,"forward during gestures "+birds[j].kind);
+    if(i>0)Check(p.Rotate(new V(1,0,0)).Dot(p.delta-prev[j])>0,"forward during gestures "+birds[j].kind+" at "+i);
     if(birds[j].kind=="gull")Check(p.delta.y>=91&&p.delta.y<=134,"coastal gestures");
     prev[j]=p.delta;
    }
@@ -106,10 +112,10 @@ partial class Flight {
   Console.WriteLine("Chases "+habitat.chases+" captures "+habitat.catches+" greetings "+habitat.greetings);
   Check(habitat.chases>0&&habitat.catches>0&&habitat.greetings>0,"live habitat");
   Check(acted.Count>65&&solo.Count>140,"wildlife exchange coverage");
-  flightClock=0;Animate();
+  baseline=false;flightClock=0;Animate();
  }
  class Track {
-  public double startled=-10;
+  public bool dive,paused; public double delay, startled=-10;
   public V pivot;
   public double[] data;
   public List<Body> parts=new List<Body>();
@@ -121,6 +127,7 @@ partial class Flight {
    pivot=new V(data[0],data[1],0);
   }
   public Pose At(double t){
+   t-=delay;
    int n=(data.Length-2)/stride;
    double frame=(t*24%n+n)%n;
    int a=(int)frame,b=(a+1)%n;
@@ -129,6 +136,7 @@ partial class Flight {
    double angle=data[a+3],d=data[b+3]-angle;
    Pose pose=new Pose{yaw=angle+Math.Atan2(Math.Sin(d),Math.Cos(d))*f};
    V p=new V(data[a],data[a+1],data[a+2]),q=new V(data[b],data[b+1],data[b+2]);
+   if(dive)pose.tilt=-.78*Math.Atan2((q.z-p.z)*24,2.5);
    if(stride==5)pose.bank=data[a+4]+(data[b+4]-data[a+4])*f;
    pose.delta=pivot-pose.Rotate(pivot)+p+(q-p)*f;
    return pose;
@@ -138,8 +146,17 @@ partial class Flight {
  Body riding;
  void LoadMotion(){
   foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","encounters.csv")))wildlife.Add(new Performer(row));
-  habitat=new Habitat(wildlife);
   foreach(string l in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","motion.csv")))motions.Add(new Track(l));
+  habitat=new Habitat(wildlife);habitat.sensors=true;
+  foreach(var b in yard)if(b.kind=="crown"||b.kind=="leaf"&&b.h.x>.56)habitat.roofs.Add(b.p);
+  habitat.roofs.Add(new V(6,-150,31));habitat.roofs.Add(new V(36,-302,4));
+  foreach(var a in habitat.animals){
+   if(a.kind=="dolphin")for(int part=0;part<a.count;part++)motions[a.id+part].dive=true;
+   var c=life.Find(v=>v.track==a.id);
+   a.eye=c!=null?c.eye:wildlife[Array.IndexOf(habitat.animals,a)].local;
+   a.axis=c!=null?c.nose-c.eye:new V(1,0,0);
+   a.axis.z=0;if(a.axis.Len<.001)a.axis=new V(1,0,0);a.axis=a.axis.Unit;
+  }
   foreach(var b in yard)if(b.track>0){motions[b.track].parts.Add(b);b.rest=b.p;}
   foreach(var c in life)c.flyingBird=c.track>0&&motions[c.track].parts.Exists(part=>part.kind=="bird");
  }

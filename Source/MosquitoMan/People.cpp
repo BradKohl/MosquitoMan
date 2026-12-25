@@ -49,11 +49,24 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
  if(Gesture.Num()!=448)return;
  const double T=FlightClock,Stress=Paranoia();
  for(auto& C:Subjects)if(C.Human){
-  const bool Prone=C.Kind=="sleeper",Chair=C.Core.Z<1500;
+  const bool Prone=C.Kind=="sleeper",Pupil=C.Track>=620,Chair=Pupil?C.Core.Z<1000:C.Core.Z<1500;
+  const double BodySize=Pupil?.71:1.;FWeatherModel LocalSky;LocalSky.Update(T,HourOffset,0,0,false);
   const int Count=Prone?1:12;
   if(!Motion.IsValidIndex(C.Track+Count-1))continue;
   const double Age=T-C.Itch;
-  const bool Rub=Age>=0&&Age<1.65,Sick=C.Chills>T,Nap=C.SleepUntil>T;
+  const bool Rub=Age>=0&&Age<1.65,Sick=C.Chills>T;
+  const bool Night=LocalSky.daylight<.17+.035*(C.Track%4),Cover=(Night||LocalSky.front>.18)&&C.Track!=59&&C.Track!=164;
+  FVector Destination=FVector::ZeroVector;
+  if(Cover)Destination=Prone?(C.Track%26==84%26?FVector(4000,0,60):FVector::ZeroVector):FVector::ZeroVector;
+  if(Cover&&!Prone){
+   const FVector Anchor(C.Core.X,C.Core.Y,0),Offset=Motion[C.Track].At(C.WalkClock).TransformPosition(Anchor)-Anchor;
+   if(Pupil){int Slot=(C.Track-668)/12;Destination=Chair?FVector::ZeroVector:FVector((Slot%3-1)*1120,8000+Slot/3*1800,80)-Offset;}
+   else Destination=(Chair?FVector(3220,-1020,60):FVector(4180,-3320,60))-Offset;
+  }
+  const FVector Toward=Destination-C.ShelterShift;
+  C.ShelterShift+=Toward.GetSafeNormal()*FMath::Min(Toward.Size(),Dt*(LocalSky.front>.18?1950.:1100.));
+  if(Night&&Toward.Size()<150&&!Rub&&T>C.CheckUntil){C.SleepUntil=FMath::Max(double(C.SleepUntil),T+.32);C.Notice=0;}
+  const bool Nap=C.SleepUntil>T;
   C.Wary=FMath::Max(0.,C.Wary-Dt*.009);
   if(!C.Brushed&&Rub&&Age>.45){
    C.Brushed=true;
@@ -66,34 +79,34 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
   if(Prone){
    const double Stir=Rub?38*FMath::Sin(9*Age)*FMath::Sin(PI*Age/1.65):0;
    FVector Shift(0,Stir,4*FMath::Sin(2*T)+FMath::Abs(Stir)*.5);
-   Base.Rig=true;Base.Animated=FTransform(Shift);C.Eye=C.HomeEye+Shift;C.Nose=C.HomeNose+Shift;
+   Shift+=C.ShelterShift;Base.Rig=true;Base.Animated=FTransform(Shift);C.Eye=C.HomeEye+Shift;C.Nose=C.HomeNose+Shift;
   }else{
-   if(!Nap&&!Rub)C.WalkClock+=Dt*(Sick?.52:1.);
-   const auto Root=Base.At(C.WalkClock);
+   if(!Cover&&!Nap&&!Rub)C.WalkClock+=Dt*(Sick?.52:1.);
+   auto Root=Base.At(C.WalkClock);Root.AddToTranslation(C.ShelterShift);
    const double U=FMath::Fmod(C.WalkClock+((C.Track-60)/26)*7.,18.);
    const double Risk=Stress+C.Wary;
    const bool Scan=T<C.CheckUntil||C.Notice>.36||FMath::Fmod(T+C.Phase,16.-5*Risk)<1.8+Risk;
-   const int Mode=Nap?6:Rub?4:Sick&&FMath::Fmod(T+C.Phase,3.)<1.35?5:Scan?2:Chair&&FMath::Fmod(T+C.Phase,10.)<2.4?3:!Chair&&U>=5&&U<12?1:0;
+   const int Mode=Nap?6:Rub?4:Sick&&FMath::Fmod(T+C.Phase,3.)<1.35?5:Scan?2:Chair&&FMath::Fmod(T+C.Phase,10.)<2.4?3:!Chair&&(Toward.Size()>100||(!Cover&&(Pupil||(U>=5&&U<12))))?1:0;
    const double Rate=Mode==1?1.07:Mode==4?1.55:Mode==5?1.35:Mode==2?.48+.22*Risk:.29;
-   const double F=(Mode==1?C.WalkClock:T)*Rate*32;
-   const int J=int(F)%32,First=((Chair?7:0)+Mode)*32;
+   const double F=(Mode==1&&Toward.Size()<=100?C.WalkClock:T)*Rate*32;
+   const int J=int(F)%32,First=((Chair||(Cover&&!Pupil&&Toward.Size()<150)?7:0)+Mode)*32;
    auto Value=[&](int K){
-    if(!Chair&&!Nap&&!Rub&&U>=5&&U<12&&K>=12&&K<48){
-     const double Step=C.WalkClock*1.07*32;
+    if(!Chair&&!Nap&&!Rub&&(Toward.Size()>100||(!Cover&&(Pupil||(U>=5&&U<12))))&&K>=12&&K<48){
+     const double Step=(Toward.Size()>100?T:C.WalkClock)*1.07*32;
      return FMath::Lerp(Gesture[32+int(Step)%32][K],Gesture[32+(int(Step)+1)%32][K],Step-int(Step));
     }
     return FMath::Lerp(Gesture[First+J][K],Gesture[First+(J+1)%32][K],F-int(F));
    };
    for(int I=0;I<12;I++){
     auto& Bone=Motion[C.Track+I];const int K=6*I;
-    FVector P=FVector(C.Core.X,C.Core.Y,0)+1000.*FVector(Value(K),Value(K+1),Value(K+2));
+    FVector P=FVector(C.Core.X,C.Core.Y,0)+1000.*BodySize*FVector(Value(K),Value(K+1),Value(K+2));
     FQuat Q=Root.GetRotation()*FQuat(FVector::UpVector,Value(K+3))*FQuat(FVector::RightVector,Value(K+4))*FQuat(FVector::ForwardVector,Value(K+5));
     const FTransform Prev=Bone.Animated;
     Bone.Animated.Blend(Prev,FTransform(Q,Root.TransformPosition(P)),Init?1.:1.-FMath::Exp(-Dt*14.));
     Bone.Rig=true;
    }
    const auto& Head=Motion[C.Track+1].Animated;
-   C.Eye=Head.TransformPosition(FVector(-162,0,25));C.Nose=Head.TransformPosition(FVector(-176,0,-54));
+   C.Eye=Head.TransformPosition(FVector(-162,0,25)*BodySize);C.Nose=Head.TransformPosition(FVector(-176,0,-54)*BodySize);
   }
  }
 }

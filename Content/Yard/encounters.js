@@ -3,6 +3,8 @@ module.exports=function(rows,people,motion,append=false){
  const {PI,sin,cos,max}=Math
  // Body tracks, notice radius, rhythm, beats, lift, twist, travel, food-chain rank.
  const style={
+  whale:[3,15,6,1,.16,.035,0,3],dolphin:[2,8,2.7,2,.19,.065,0,2],shark:[2,9,3,2,.05,.07,0,3],
+  octopus:[9,3,3,2,.055,.26,.03,1],squid:[9,4,2,2,.11,.12,.11,1],
   snowfox:[1,6,1.87,2,.1,.25,.22,2],fennec:[1,6,1.4,2,.12,.3,.21,2],
   pika:[1,5,1.2,2,.096,.24,.08,0],jerboa:[1,5,1.38,3,.14,.2,.09,0],
   dog:[4,5,1.65,2,.102,.21,.38,2],cat:[4,4,2.15,1,.075,.36,.26,2],

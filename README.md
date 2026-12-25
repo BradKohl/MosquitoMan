@@ -1,6 +1,18 @@
-# Mosquito Man 0.23 / High Alert - Stormwing
+# Mosquito Man 0.24 / High Alert - Recess
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Recess
+
+Press Home to approach Meadow School or follow the paved road around the cabin garage. Fly through the front doors or the open playground entrance. Four pupils are in class and six run at recess until bad weather or night brings them inside.
+
+Press O to face the open ocean from above the surf. L still goes to the beach. Look around the pier for octopuses and squid, then follow the dorsal fins and dolphin pod toward the two surfacing whales. Salt water is still hazardous. The ocean surface is opaque.
+
+Press V for sensory vision and G to hide or restore the cones. Gold shows sight, blue shows hearing. The outlines show maximum reach. Obstacles can block sight and muffle sound inside those limits. Left Ctrl quiets your approach. Deer have overlapping side views, hawks look forward, and owls become active around dusk. A sleeping animal can wake to noise or a bite. Night hunters patrol as daytime animals settle. Weather shortens detection ranges.
+
+Wildlife uses local storm conditions and looks for nearby tree cover, rock shelves or water. Where cover is unavailable creatures hunker down locally. Routes and shelter motion are procedural and can clip through scenery. The school, coast and atmosphere share one simulation clock. K mutes all sounds including the storm and nighttime ambience.
+
+The rotating hatch preview shows your projected primary and secondary colors. Interaction prompts sit along the bottom. In Skeeter-Time the main pulse has five rings. Smaller wakes follow up to eight moving subjects. The existing ripple setting controls both.
 
 ## Stormwing
 

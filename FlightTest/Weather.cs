@@ -33,12 +33,27 @@ partial class Flight {
   wasCovered=roof;lastRegion=sky.region;
  }
  bool wasCovered;
+ double NatureTime,Grain;
  double WeatherSound(){
   staticSeed=unchecked(1664525*staticSeed+1013904223);
   double noise=(staticSeed>>8)/8388608.0-1;
   windSound+=(noise-windSound)*(sky.region==0?.31:.065);
   bass+=(windSound-bass)*.016;
-  return windSound*(sky.strength*1570+sky.front*110)+bass*sky.rumble*25400;
+  // 24 kHz environmental bed. Filtered hiss, individual drops and grains, distant calls.
+  NatureTime+=1.0/24000;
+  double dusk=1-sky.daylight,open=sky.sheltered?.22:1;
+  double breeze=windSound*(56+26*Math.Sin(NatureTime*1.67));
+  double phase=NatureTime-6.8*Math.Floor(NatureTime/6.8);
+  double trill=Math.Sin(26400*NatureTime)*Math.Max(0,Math.Sin(148*NatureTime))*Math.Max(0,Math.Sin(4.1*NatureTime));
+  double call=phase<1.3?Math.Sin(2380*NatureTime+12*Math.Sin(phase*6))*Math.Pow(Math.Sin(phase*7.25),4):0;
+  double wild=dusk*(trill*136+call*143);
+  if(noise>.996)Grain=1;
+  Grain*=sky.region==0?.978:.87;
+  double gust=1+.32*Math.Sin(NatureTime*2.3)+.16*Math.Sin(NatureTime*.57);
+  double storm=sky.region==0?windSound*1270+Grain*noise*2400:
+   sky.region==1?bass*6400+windSound*1320+Math.Sin(NatureTime*1330+22*Math.Sin(NatureTime*1.4))*103:
+   windSound*2230+noise*Grain*3520;
+  return open*(breeze+wild*(1-sky.front))+storm*gust*(sky.strength+.09*sky.front)+bass*sky.rumble*25400;
  }
  void Celestial(V side,V above){
   double sign=sky.altitude<0?-1:1;
@@ -126,6 +141,65 @@ partial class Flight {
   Check(UnderCover(new V(13,0,1))&&!UnderCover(new V(24,-302,3)),"cabin vs open sky");
   Check(UnderCover(new V(6,-150,30))&&UnderCover(new V(36,-302,3)),"biome overhangs");
   Console.WriteLine("Day/night, weather regions, wind and shelter passed");
+ }
+ void RecessTest(){
+  var herd=habitat.animals;
+  var deer=Array.Find(herd,a=>a.kind=="deer");
+  var owl=Array.Find(herd,a=>a.kind=="owl");
+  var hawk=Array.Find(herd,a=>a.kind=="hawk");
+  var lizard=Array.Find(herd,a=>a.kind=="lizard");
+  Check(Array.TrueForAll(herd,a=>a.vision>0&&a.ears>0&&a.axis.Len>.99),"sensory coverage");
+  Check(deer.split+deer.angle>2.7&&hawk.angle<.6&&hawk.split==0,"peripheral vs front");
+  habitat.Conditions(owl,0,0,550);habitat.Conditions(lizard,0,0,550);
+  Check(!owl.asleep&&lizard.asleep&&owl.visual>lizard.visual,"night shifts");
+  double ears=owl.audio,sight=owl.visual;
+  habitat.Conditions(owl,0,1,550);
+  Check(owl.retreat&&owl.audio<ears*.35&&owl.visual<sight*.5,"storm masks");
+  habitat.Observe(deer,1,500,.6,.6);Check(deer.panic>500,"alarm");
+  habitat.Observe(deer,2,503,0,0);Check(deer.notice==0,"lost pursuit");
+  var kids=campers.FindAll(p=>p.baseId>=620);
+  Check(kids.Count==10&&kids.FindAll(p=>p.chair).Count==4,"class sizes");
+  flightClock=0;Animate();PeopleTick(0,true);
+  Check(kids.TrueForAll(p=>p.chair?p.c.eye.y>0:p.c.eye.y<0),"class and recess");
+  flightClock=96;Animate();PeopleTick(12,true);
+  Check(kids.TrueForAll(p=>p.c.eye.y>0&&p.c.eye.y<13),"storm recess ends");
+  Check(UnderCover(new V(58,5,1))&&!UnderCover(new V(58,-6,1)),"school roof");
+  flightClock=530;Animate();PeopleTick(12,true);
+  Check(kids.TrueForAll(p=>p.c.sleep>flightClock),"lights out");
+  flightClock=2160;Animate();PeopleTick(12,true);
+  Check(kids.TrueForAll(p=>p.chair||p.c.eye.y<0),"play resumes");
+  int offshore=0;
+  foreach(var a in herd)if(a.aquatic&&a.id>740){
+   offshore++;double top=-10;
+   for(int j=0;j<220;j++){
+    V point=motions[a.id].At(j*.25).Apply(a.eye);
+    Check(point.y>105&&point.Len<159,"within surf boundary");
+    top=Math.Max(top,point.z);
+   }
+   Check(top>0,"surfaces "+a.kind);
+  }
+  Check(offshore==14,"ocean population");
+  quietScore=true;silence=false;LoadScore();
+  sky.Update(96,620,0,0,false);MixBlock(true);
+  Check(Array.Exists(pcm,x=>Math.Abs((int)x)>110),"rain independent of score");
+  silence=true;MixBlock(true);Check(Array.TrueForAll(pcm,x=>x==0),"ambient mute");
+  for(int h=400;h<=2160;h+=40)Check(PromptTop(h)>h*.82&&PromptTop(h)+53<h,"lower prompt safe area");
+  Console.WriteLine("Recess, rain, nocturnal senses, school shelter, offshore routes, audio and HUD passed");
+ }
+ void SchoolPhotos(){
+  gallery=true;zoom=0;fov.Value=80;senses=cones=heat=false;
+  Action<string> shot=n=>{Draw();File.Copy("capture0-80.png",n+".png",true);};
+  flightClock=0;PeopleTick(0,true);Animate();WeatherTick();
+  pos=new V(11,114.9,2.1);heading=new V(-.14,1,0).Unit;pitch=-.12;shot("Pod");
+  pos=new V(-6,125,3.1);heading=new V(.68,1,0).Unit;pitch=-.16;shot("Whale");
+  pos=new V(-14.9,107.2,1.2);heading=new V(.7,1,0).Unit;pitch=-.42;shot("Reef");
+  pos=new V(11,108.3,1.15);heading=new V(0,1,0);pitch=-.33;shot("Squid");
+  pos=new V(-25,115,1.44);heading=new V(1,1,0).Unit;pitch=-.2;shot("Fin");
+  flightClock=4;PeopleTick(4,true);Animate();WeatherTick();
+  pos=new V(37,2,3.7);heading=new V(1,.28,0).Unit;pitch=-.045;shot("School");
+  pos=new V(52,-18,5.55);heading=new V(.43,1,0).Unit;pitch=-.298;shot("Recess");
+  pos=new V(55.8,6.4,1.48);heading=new V(.84,-.54,0).Unit;pitch=-.09;shot("Classroom");
+  pos=new V(-61,-27,2.1);heading=new V(.63,.82,0).Unit;pitch=-.15;heat=senses=cones=true;shot("Watch");
  }
  void WeatherPhotos(){
   gallery=true;zoom=0;fov.Value=82;heat=false;senses=cones=false;

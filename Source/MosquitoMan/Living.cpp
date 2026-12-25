@@ -9,12 +9,14 @@
 #include "PhysicsEngine/BodyInstance.h"
 
 FTransform FWindPose::At(double Time) const{
+ Time-=Delay;
  if(!Samples.Num())return FTransform::Identity;
  const double Index=FMath::Fmod(FMath::Fmod(Time*24.,double(Samples.Num()))+Samples.Num(),double(Samples.Num()));
  const int32 A=int32(Index)%Samples.Num();
  const FVector4 L=Samples[A],R=Samples[(A+1)%Samples.Num()];
  const double Alpha=Index-FMath::FloorToDouble(Index);
  FQuat Turn(FVector::UpVector,L.W+FMath::FindDeltaAngleRadians(L.W,R.W)*Alpha);
+ if(Dive)Turn=Turn*FQuat(FVector::RightVector,-.78*FMath::Atan2((R.Z-L.Z)*24.,2500.));
  if(Rolls.Num())Turn=Turn*FQuat(FVector::ForwardVector,FMath::Lerp(Rolls[A],Rolls[(A+1)%Rolls.Num()],Alpha));
  const FVector Offset=FMath::Lerp(FVector(L.X,L.Y,L.Z),FVector(R.X,R.Y,R.Z),Alpha);
  const FVector Center=Pivot-Turn.RotateVector(Pivot)+Offset;
@@ -56,7 +58,8 @@ void AMosquitoPawn::Encounters(){
  const double T=FlightClock;
  for(auto& A:Wildlife){
   for(int J=0;J<A.Count;J++){
-   auto& M=Motion[A.Id+J];M.Gesture=FTransform::Identity;M.Flutter=0;
+   auto& M=Motion[A.Id+J];if(M.Paused&&FoodWeb.last>=0)M.Delay+=FMath::Clamp(T-FoodWeb.last,0.,1.);
+   M.Gesture=FTransform::Identity;M.Flutter=0;
   }
   const auto& Base=Motion[A.Id];
   A.Point=Base.At(Base.Startled>=0?FMath::Clamp(T-Base.Startled,0.,3.999):T).TransformPosition(A.Local);
@@ -64,7 +67,7 @@ void AMosquitoPawn::Encounters(){
  HabitatTick();
  for(int I=0;I<FoodWeb.n;I++){
   auto& A=Wildlife[I];auto& S=FoodWeb.animals[I];
-  if(T<A.Next||T<S.hide)continue;
+  if(S.retreat||S.returning||T<A.Next||T<S.hide)continue;
   FWildPerformer* B=S.pal<0?nullptr:&Wildlife[S.pal];
   if(B&&(T<B->Start+B->Duration||FoodWeb.animals[S.pal].mood!=5))B=nullptr;
   if(B&&A.Turn%3!=2){
@@ -97,8 +100,10 @@ void AMosquitoPawn::Encounters(){
 }
 void AMosquitoPawn::AnimateForest(){
  Encounters();
+ TSet<int32> Sleeping;
+ for(const auto& S:FoodWeb.animals)if(S.asleep)Sleeping.Add(S.id);
  Flock.Reset();
- for(int32 TrackId:FlockTracks)if(Motion.IsValidIndex(TrackId))Flock.Add(Motion[TrackId].At(FlightClock).GetLocation());
+ for(int32 TrackId:FlockTracks)if(!Sleeping.Contains(TrackId)&&Motion.IsValidIndex(TrackId))Flock.Add(Motion[TrackId].At(FlightClock).GetLocation());
  GliderJaws.Reset();
  for(auto& C:Subjects)if(Motion.IsValidIndex(C.Track)){
   auto& M=Motion[C.Track];
@@ -107,7 +112,7 @@ void AMosquitoPawn::AnimateForest(){
    if(FlightClock-M.Startled<4&&FVector::Dist(GetActorLocation(),M.Animated.TransformPosition(C.Core))<950)M.Startled=FMath::Max(M.Startled,FlightClock-1.);
    M.Rig=true;M.Animated=M.At(FMath::Min(3.999,FlightClock-M.Startled));
   }
-  if(C.Kind=="glider")GliderJaws.Add(M.At(FlightClock).TransformPosition(C.Core+FVector(129,0,0)));
+  if(C.Kind=="glider"&&!Sleeping.Contains(C.Track))GliderJaws.Add(M.At(FlightClock).TransformPosition(C.Core+FVector(129,0,0)));
  }
  // Keep bounded simulation-time history for subjects outside the view too.
  for(auto& C:Subjects){

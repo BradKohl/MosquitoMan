@@ -136,7 +136,7 @@ float AMosquitoPawn::Recognition() const{
 }
 void AMosquitoPawn::Swatted(){
  if(GuardTime>0)return;
- if(!SkinReady){Cause=TEXT("Swat");Health=0;return;}
+ if(!SkinReady){if(!Royal)SwatFlash=.46f;Cause=TEXT("Swat");Health=0;return;}
  SkinReady=Full=Feeding=Falling=false;Meal=0;Flying=true;VelocityMM=FVector(0,0,2000);GuardTime=2;Note=TEXT("Second Skin   /   Meal lost");NoteTime=3;
 }
 void AFlightHUD::Spectrum(float X,float Y,float W){

@@ -54,7 +54,21 @@ double AMosquitoPawn::WeatherAudio(){
  double Noise=(WeatherSeed>>8)/8388608.-1;
  WindSound+=(Noise-WindSound)*(Weather.region==0?.31:.065);
  WeatherBass+=(WindSound-WeatherBass)*.016;
- return WindSound*(Weather.strength*1570+Weather.front*110)+WeatherBass*Weather.rumble*25400;
+  // 24 kHz environmental bed. Filtered hiss, individual drops and grains, distant calls.
+  NatureTime+=1.0/24000;
+  double dusk=1-Weather.daylight,open=Weather.sheltered?.22:1;
+  double breeze=WindSound*(56+26*FMath::Sin(NatureTime*1.67));
+  double phase=NatureTime-6.8*FMath::Floor(NatureTime/6.8);
+  double trill=FMath::Sin(26400*NatureTime)*FMath::Max(0.,FMath::Sin(148*NatureTime))*FMath::Max(0.,FMath::Sin(4.1*NatureTime));
+  double call=phase<1.3?FMath::Sin(2380*NatureTime+12*FMath::Sin(phase*6))*FMath::Pow(FMath::Sin(phase*7.25),4.):0;
+  double wild=dusk*(trill*136+call*143);
+  if(Noise>.996)Grain=1;
+  Grain*=Weather.region==0?.978:.87;
+  double gust=1+.32*FMath::Sin(NatureTime*2.3)+.16*FMath::Sin(NatureTime*.57);
+  double storm=Weather.region==0?WindSound*1270+Grain*Noise*2400:
+   Weather.region==1?WeatherBass*6400+WindSound*1320+FMath::Sin(NatureTime*1330+22*FMath::Sin(NatureTime*1.4))*103:
+   WindSound*2230+Noise*Grain*3520;
+  return open*(breeze+wild*(1-Weather.front))+storm*gust*(Weather.strength+.09*Weather.front)+WeatherBass*Weather.rumble*25400;
 }
 void AFlightHUD::StormView(AMosquitoPawn* Pilot){
  const auto& Sky=Pilot->Weather;

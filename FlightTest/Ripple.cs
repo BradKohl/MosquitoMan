@@ -50,11 +50,14 @@ partial class Flight{
  double pulseAge,force,actorForce,lastMotionTime=-1;
  V emitter;
  V[] previousRelative;
+ readonly V[] wakes=new V[8];
+ readonly double[] wakePower=new double[8];
+ int wakeCount;
  void TrackRipple(double realDt){
   if(slow<=0||!ripples){pulseAge=actorForce=0;lastMotionTime=-1;return;}
   if(previousRelative==null)previousRelative=new V[life.Count];
   double step=flightClock-lastMotionTime,fastest=0;
-  V source=dangerPoint;
+  wakeCount=0;V source=dangerPoint;
   for(int i=0;i<life.Count;i++){
    var c=life[i];
    V p=c.track>0?motions[c.track].current.Apply(c.core):c.core;
@@ -63,6 +66,13 @@ partial class Flight{
    if(lastMotionTime>=0&&step>0&&diff.Len<9&&diff.Unit.Dot(Aim)>.32){
     double speed=(diff-previousRelative[i]).Len/step;
     double weight=Math.Min(1,Math.Max(0,(speed-1.4)/4.8))/(1+.25*diff.Len);
+    if(weight>.045){
+     int j=Math.Min(7,wakeCount);
+     if(wakeCount<8||weight>wakePower[j]){
+      while(j>0&&wakePower[j-1]<weight){wakePower[j]=wakePower[j-1];wakes[j]=wakes[j-1];j--;}
+      wakePower[j]=weight;wakes[j]=p;wakeCount=Math.Min(8,wakeCount+1);
+     }
+    }
     if(weight>fastest){source=p;fastest=weight;}
    }
    previousRelative[i]=diff;
@@ -91,8 +101,8 @@ partial class Flight{
   glCopyTexImage2D(3553,0,6407,0,0,w,h,0);
   glEnable(3553);glColor4d(1,1,1,1);
   glBegin(7);
-  for(int wave=0;wave<2;wave++){
-   double age=t-wave*.155;if(age<0)continue;
+  for(int wave=0;wave<5;wave++){
+   double age=t-wave*.095;if(age<0)continue;
    double radius=h*(.034+age*(.93+.31*force));
    double band=Math.Min(radius*.65,h*.046);
    for(int i=0;i<128;i++)for(int k=-3;k<3;k++){
@@ -115,8 +125,8 @@ partial class Flight{
    Rect(j*dx,0,dx,h,0x04142f,alpha);Rect(w-(j+1)*dx,0,dx,h,0x04142f,alpha);
   }
   glEnd();glBlendFunc(770,1);glBegin(4);
-  for(int wave=0;wave<2;wave++){
-   double age=t-wave*.155;if(age<0)continue;
+  for(int wave=0;wave<5;wave++){
+   double age=t-wave*.095;if(age<0)continue;
    double radius=h*(.034+age*(.93+.31*force));
    double power=env*(1-age/.8)*(.54+.4*force);
    for(int i=0;i<160;i++){
@@ -131,6 +141,20 @@ partial class Flight{
      Tri(p,q,r);Tri(r,q,s);
     }
     if(i%4==0&&force>.24){ColorOf(tint,alpha*.47);P(center+n*radius);P(center+m*radius);ColorOf(tint,0);P(center+n*(radius+h*(.017+.035*force)));}
+   }
+  }
+  glEnd();
+  glBegin(1);
+  for(int j=0;j<wakeCount;j++){
+   V d=wakes[j]-pos;double z=d.Dot(Aim);if(z<.04)continue;
+   V origin=new V(w*.5+f*d.Dot(side)/z,h*.5-f*d.Dot(above)/z,0);
+   for(int k=0;k<3;k++){
+    double age=(pulseAge*2.1+k/3.0)%1,rad=h*(.007+age*(.041+.065*wakePower[j]));
+    ColorOf(0x73eaff,1,env*(1-age)*(.4+.57*wakePower[j]));
+    for(int i=0;i<32;i++){
+     double a=i*Pi/16,b=a+Pi/16;
+     P(origin+new V(Math.Cos(a),Math.Sin(a),0)*rad);P(origin+new V(Math.Cos(b),Math.Sin(b),0)*rad);
+    }
    }
   }
   glEnd();glBlendFunc(770,771);

@@ -52,7 +52,7 @@ void AMosquitoPawn::MixScore(){
      add+=Cue[24000+2*DeathFrame++]*.91;
     }
     if(!Silent){L=L*duck+add;R=R*duck+add;}else if(MasterMute){L=R=0;}
-   if(!MasterMute&&Weather.front>0){float Ambience=float(WeatherAudio());L+=Ambience;R+=Ambience;}
+   if(!MasterMute){float Ambience=float(WeatherAudio());L+=Ambience;R+=Ambience;}
    Block[Frame*2]=int16(FMath::Clamp(L,-32767.f,32767.f));
    Block[Frame*2+1]=int16(FMath::Clamp(R,-32767.f,32767.f));
   }
