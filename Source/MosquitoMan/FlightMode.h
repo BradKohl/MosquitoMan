@@ -5,6 +5,7 @@
 #include "GameFramework/HUD.h"
 #include "FlightOptions.h"
 #include "Ecology.h"
+#include "WeatherModel.h"
 #include "FlightMode.generated.h"
 
 struct FPortraitPart { int32 Group; FString Hex; FVector Center,Radii; FQuat Axis; };
@@ -52,6 +53,16 @@ public:
  AMosquitoPawn();
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
+ FWeatherModel Weather;
+ TWeakObjectPtr<class UDirectionalLightComponent> OrbitSun;
+ TWeakObjectPtr<class USkyLightComponent> OrbitFill;
+ TWeakObjectPtr<class UExponentialHeightFogComponent> StormFog;
+ double HourOffset=1440,NextRoof=-1,LightRefresh=0,WindSound=0,WeatherBass=0;
+ uint32 WeatherSeed=794347;
+ bool StormWarn=false;
+ FVector RoofPoint=FVector::ZeroVector;
+ void WeatherTick();
+ double WeatherAudio();
  double BodyF=75,Extreme=0,Trend=0,Thermal=0;
  int32 DivideStop=0;
  void Climate(double Dt);
@@ -238,7 +249,8 @@ public:
  void DrawMeters(AMosquitoPawn* M,float X);
  void DrawHeat(AMosquitoPawn* Pilot);
  void DrawSenses(AMosquitoPawn* Pilot);
- bool DragAngle=false;
+ bool DragAngle=false,DragDeprivation=false;
+ void StormView(AMosquitoPawn* Pilot);
  void DrawOptions(AMosquitoPawn* M);
  void Spectrum(float X,float Y,float W);
  void DrawGenes(AMosquitoPawn* M);

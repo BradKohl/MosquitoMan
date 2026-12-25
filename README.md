@@ -1,6 +1,14 @@
-# Mosquito Man 0.22 / High Alert - Fire and Ice
+# Mosquito Man 0.23 / High Alert - Stormwing
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Stormwing
+
+Start at 4 PM. One full day takes 36 minutes of simulation time. Dusk arrives three minutes into a new game. F4 advances the clock to dusk for the 18-minute migration challenge.
+
+The first meadow thunderstorm starts building after 55 seconds. Rain pulls you down and chills you. Blizzard gusts make the pass harder to climb. Sandstorms bring fierce crosswinds and amplify daytime heat and nighttime cold. Each region has its own repeating weather schedule with varying storm lengths. Land to escape drift. Get under a roof or rock shelf to block gusts and recover toward 74 F. Look east of the mountain spring and east of the oasis for rock shelters.
+
+Press V for sensory vision. In settings, Sensory deprivation adjusts the scenery from full color at 0% to grayscale at 100% during sensory vision. Blood vessels and sensory cues keep their colors. Normal vision is unchanged.
 
 ## Fire and Ice
 

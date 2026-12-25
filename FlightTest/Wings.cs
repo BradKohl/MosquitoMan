@@ -74,7 +74,7 @@ partial class Flight{
   Console.WriteLine("Surge mix peak "+peak+" / 32767");
  }
  void MixBlock(){
-  int mode=slow>0?3:threat>0||alert>.12?2:!air?1:nightScore?4:0;
+  int mode=slow>0?3:threat>0||alert>.12?2:!air?1:nightScore||sky.daylight<.35?4:0;
   double response=MusicOff?.001:mode==3?.00095:mode==2?.00022:.000059;
    double approach=threat>0?1-threat/.36:0;
    exposure=Math.Max(0.0,Math.Min(6.0,exposure+(alert>.08||threat>0?.02:-.04)));
@@ -110,6 +110,7 @@ partial class Flight{
      add+=panic[24000+2*deathFrame++]*.91;
     }
     if(!MusicOff){l=l*duck+add;r=r*duck+add;}else if(silence){l=r=0;}
+   if(!silence&&sky.front>0){double ambience=WeatherSound();l+=ambience;r+=ambience;}
    pcm[i]=(short)Math.Max(-32767,Math.Min(32767,l));pcm[i+1]=(short)Math.Max(-32767,Math.Min(32767,r));
   }
  }

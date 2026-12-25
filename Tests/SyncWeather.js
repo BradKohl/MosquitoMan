@@ -1,0 +1,10 @@
+const fs=require('fs'),root=__dirname+'/../'
+let code=fs.readFileSync(root+'FlightTest/WeatherModel.cs','utf8')
+ .replace('using System;','#pragma once\n#include "CoreMinimal.h"')
+ .replace('class WeatherModel {','struct FWeatherModel {')
+ .replaceAll('public ','').replaceAll('Math.','FMath::')
+ .replaceAll('FMath::Floor(','FMath::FloorToDouble(')
+ .replace('Min(1,','Min(1.,').replace('Max(0,','Max(0.,')
+ .replace('int region;','int region=0;').replace('bool sheltered;','bool sheltered=false;')
+ .replace('sunX,sunY,clock=16,front,strength,flash,rumble,windX,windY,windZ,govern=1;', 'sunX=0,sunY=0,clock=16,front=0,strength=0,flash=0,rumble=0,windX=0,windY=0,windZ=0,govern=1;')
+fs.writeFileSync(root+'Source/MosquitoMan/WeatherModel.h',code.trim()+';\n')

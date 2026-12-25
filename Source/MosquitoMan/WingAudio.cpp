@@ -10,7 +10,7 @@
 void AMosquitoPawn::MixScore(){
  if(!IsValid(ScoreWave)||!IsValid(ScoreVoice))return;
  const bool Silent=QuietScore||MasterMute;
- const int32 Mode=Slow>0?3:Threat>0||Alert>.12f?2:!Flying?1:NightScore?4:0;
+ const int32 Mode=Slow>0?3:Threat>0||Alert>.12f?2:!Flying?1:(NightScore||Weather.daylight<.35)?4:0;
  const float Response=Silent?.001f:Mode==3?.00095f:Mode==2?.00022f:.000059f;
  for(int32 Count=0;Count<4 && ScoreWave->GetAvailableAudioByteCount()<7680;++Count){
   int16 Block[960];
@@ -52,6 +52,7 @@ void AMosquitoPawn::MixScore(){
      add+=Cue[24000+2*DeathFrame++]*.91;
     }
     if(!Silent){L=L*duck+add;R=R*duck+add;}else if(MasterMute){L=R=0;}
+   if(!MasterMute&&Weather.front>0){float Ambience=float(WeatherAudio());L+=Ambience;R+=Ambience;}
    Block[Frame*2]=int16(FMath::Clamp(L,-32767.f,32767.f));
    Block[Frame*2+1]=int16(FMath::Clamp(R,-32767.f,32767.f));
   }

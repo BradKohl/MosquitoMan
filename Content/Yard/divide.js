@@ -107,6 +107,12 @@ module.exports=function(rows,emit,add,motion){
    }
   }
  }
+ // Rock ledges on the east banks leave room to land and recover beneath them.
+ for(let [x,y,z,c] of [[6,-150,29,'8499b4'],[36,-302,2,'b85c3e']]){
+  emit('box',c,x+1.71,y,z+1,.85,4,2.1)
+  emit('box',c,x,y,z+2.2,4.75,4.4,.57)
+  emit('leaf',c,x+.46,y,z+2.49,3.6,3.4,.82)
+ }
  // Shared rigs for four species. Circular patrol with intermittent hops, scent and vascular targets.
  function mammal(name,x,d,z,s,coat,ears,hunter,index){
   let span=hunter?1.82:.98,h=.32*s,period=hunter?14:9

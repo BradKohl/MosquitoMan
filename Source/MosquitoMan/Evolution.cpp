@@ -18,6 +18,11 @@ FString Book(){return FPaths::ProjectSavedDir()/TEXT("Lineage.txt");}
 void AMosquitoPawn::CalcCamera(float Dt,FMinimalViewInfo& Out){
  Super::CalcCamera(Dt,Out);
  Out.PerspectiveNearClipPlane=3.f*BodyScale;
+ if(HeatVision&&Options.Deprivation>0){
+  Out.PostProcessBlendWeight=1.f;
+  Out.PostProcessSettings.bOverride_ColorSaturation=true;
+  Out.PostProcessSettings.ColorSaturation=FVector4(1,1,1,1.-Options.Deprivation*.01);
+ }
 }
 void AMosquitoPawn::StartLineage(){
  FString History;
@@ -93,7 +98,7 @@ void AMosquitoPawn::Nursery(FVector P){
 }
 void AMosquitoPawn::Evolve(float Dt,APlayerController* PC){
  GuardTime-=Dt;NoiseBurst-=Dt;EchoTime-=Dt;WakeTime-=Dt;ChainTime-=Dt;NoteTime-=Dt;TrailTime-=Dt;ExtraDash-=Dt;
- if(PC->WasInputKeyJustPressed(EKeys::F4)&&!NightRun){NightRun=true;Locations=0;Evening=1080;Note=TEXT("Three nurseries before dawn    /    18 minutes");NoteTime=4;}
+ if(PC->WasInputKeyJustPressed(EKeys::F4)&&!NightRun){NightRun=true;HourOffset=1620-FlightClock;Locations=0;Evening=1080;Note=TEXT("Three nurseries before dawn    /    18 minutes");NoteTime=4;}
  if(NightRun&&(Evening-=Dt)<=0){NightRun=false;Note=TEXT("Dawn    /    Try another migration");NoteTime=5;}
  if(PC->WasInputKeyJustPressed(EKeys::F5)){
   Route=(Route+1)%3;

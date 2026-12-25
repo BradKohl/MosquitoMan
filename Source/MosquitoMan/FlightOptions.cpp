@@ -25,15 +25,16 @@ void FFlightOptions::Load(){
  Detected=FlightTuning::Device(Handheld,PLATFORM_MAC&&(CPU.Contains(TEXT("Apple M4"))||GPU.Contains(TEXT("Apple M4"))),PLATFORM_MAC,GPU.Contains(TEXT("Intel(R) UHD"))||GPU.Contains(TEXT("Iris"))||GPU.Contains(TEXT("Radeon(TM) Graphics")));
  TArray<FString> Data;
  FFileHelper::LoadFileToStringArray(Data,*PrefFile());
- if(Data.Num()!=14||Data[0]!=TEXT("MM1"))return;
+ if((Data.Num()!=14&&Data.Num()!=15)||Data[0]!=TEXT("MM1"))return;
  auto Read=[&Data](int32 I,int32 A,int32 B){return FMath::Clamp(FCString::Atoi(*Data[I]),A,B);};
+ if(Data.Num()==15)Deprivation=Read(14,0,100);
  Hardware=Read(1,0,4);Preset=Read(2,0,2);Power=Read(3,0,2);Mouse=Read(4,1,40);
  StickSpeed=Read(5,50,300);Bank=Read(6,0,10);Motion=Read(7,0,3);Gain=Read(8,25,300);
  Axis=Read(9,0,1);Invert=Read(10,0,1)!=0;InvertGyro=Read(11,0,1)!=0;Clean=Read(12,0,1)!=0;
  if(!Bias.InitFromString(Data[13])||Bias.ContainsNaN()||Bias.Size()>.35)Bias=FVector::ZeroVector;
 }
 void FFlightOptions::Save()const{
- const FString Data=FString::Printf(TEXT("MM1\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%s"),Hardware,Preset,Power,Mouse,StickSpeed,Bank,Motion,Gain,Axis,int32(Invert),int32(InvertGyro),int32(Clean),*Bias.ToString());
+ const FString Data=FString::Printf(TEXT("MM1\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%s"),Hardware,Preset,Power,Mouse,StickSpeed,Bank,Motion,Gain,Axis,int32(Invert),int32(InvertGyro),int32(Clean),*Bias.ToString())+TEXT("\n")+FString::FromInt(Deprivation);
  if(!FFileHelper::SaveStringToFile(Data,*PrefFile()))UE_LOG(LogTemp,Warning,TEXT("Flight preferences could not be saved"));
 }
 void FFlightOptions::Apply(AMosquitoPawn& Pilot,float Dt){
@@ -92,6 +93,7 @@ void FFlightOptions::Adjust(AMosquitoPawn& P,int32 D){
  case 3:Bank=FMath::Clamp(Bank+D,0,10);break;
  case 4:Clean=!Clean;break;
  case 5:P.ApplyAngle(FMath::Clamp(P.FieldAngle+D,75,130),false);break;
+ case 7:Deprivation=FMath::Clamp(Deprivation+D*5,0,100);break;
  case 6:P.SetDifficulty((P.Difficulty+D+5)%5);break;
  case 10:Mouse=FMath::Clamp(Mouse+D,1,40);break;
  case 11:StickSpeed=FMath::Clamp(StickSpeed+10*D,50,300);break;
@@ -114,6 +116,7 @@ FString FFlightOptions::Value(const AMosquitoPawn& P,int32 I)const{
  case 0:return Hardware?FString(Machines[Hardware]):FString(TEXT("Auto / "))+Machines[Detected];
  case 1:return Looks[Preset];case 2:return Powers[Power];case 3:return FString::Printf(TEXT("%d deg"),Bank);
  case 4:return YesNo(Clean);case 5:return FString::Printf(TEXT("%d deg"),P.FieldAngle);
+ case 7:return FString::Printf(TEXT("%d%%"),Deprivation);
  case 6:return P.DifficultyName();
  case 10:return FString::FromInt(Mouse);case 11:return FString::Printf(TEXT("%d deg/s"),StickSpeed);
  case 12:return YesNo(Invert);case 13:return YesNo(P.AutoSlow);case 14:return YesNo(!P.MuteBuzz);

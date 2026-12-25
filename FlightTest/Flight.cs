@@ -259,7 +259,7 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*traits[2]));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
  if(air&&BodyScale<1&&!Has(2)&&!K(Keys.ControlKey))pos+=new V(.12,.29+.12*Math.Sin(time*1.7),.04)*(dt*(1-BodyScale));
- pos+=vel*dt;
+ pos+=(air?vel*sky.govern+Wind:vel)*dt;
  bool contact=false;nearPond=false;
  nearFood=false;
  double best=fall&&space&&armed?5*length+.000001:R+.003*BodyScale;
@@ -433,10 +433,7 @@ void Draw(){
  V p=pos+(l+Z*y)*29,q=pos+(r+Z*y)*29,d=Z*3.082;
  Sky(p);Sky(q);Sky(p+d);Sky(q);Sky(q+d);Sky(p+d);
  }}
- V solar=pos+new V(22,-10,7.1);
- for(int i=0;i<48;i++){
- ColorOf(0xfffada,1);Tri(solar,solar+s*Math.Cos(i*Pi/24)+u*Math.Sin(i*Pi/24),solar+s*Math.Cos((i+1)*Pi/24)+u*Math.Sin((i+1)*Pi/24));
- }
+ Celestial(s,u);
  if(pos.z>12){
   ColorOf(0xb9d4e8,1);
   for(int i=0;i<48;i++){
@@ -445,11 +442,11 @@ void Draw(){
   }
  }
  Atmosphere(s,u);glEnd();
- glEnable(2929);glEnable(2912);glFogfv(2918,pos.y< -85&&pos.y> -225?new float[]{.74f,.85f,.94f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,(float)(.018-.012*Math.Max(0,Math.Min(1,(-pos.y-22)/70))));glCallList(palette+1);Shore();DrawMotion();DrawRelics();
+ glEnable(2929);glEnable(2912);glFogfv(2918,pos.y< -85&&pos.y> -225?new float[]{.74f,.85f,.94f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,(float)(.018-.012*Math.Max(0,Math.Min(1,(-pos.y-22)/70))+.031*sky.strength));glCallList(palette+1);Shore();DrawMotion();DrawRelics();
  
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
- FireGlow(s,u);Flecks(s,u);glEnd();glDepthMask(0);glBegin(4);FallsSpray(s,u);CloudSea(s,u);glEnd();glDepthMask(1);if(heat){DrawSenses(s,u);Bloodflow(eye,a,w);DrawTrail();}if(third)DrawInsect(a,s,u);glDisable(2929);
+ FireGlow(s,u);Flecks(s,u);glEnd();glDepthMask(0);glBegin(4);FallsSpray(s,u);CloudSea(s,u);glEnd();glDepthMask(1);SkyPass(w,h,s,u);if(heat){DrawSenses(s,u);Bloodflow(eye,a,w);DrawTrail();}if(third)DrawInsect(a,s,u);glDisable(2929);
  glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
  glMatrixMode(5888);glLoadIdentity();if(threat>0)Palm(w,h,s,u);Ripple(w,h,s,u);glBegin(4);
  ClimateEdges(w,h);Lightning(w,h);DrawWarning(w,h,s,u);double mid=w*.5;
@@ -469,7 +466,7 @@ void Draw(){
  SwapBuffers(dc);
 }
 TrackBar sens=new TrackBar{Minimum=1,Maximum=40,Value=14,Width=220},fov=new TrackBar{Minimum=75,Maximum=130,Value=105,Width=220};
-Panel settings=new FlowLayoutPanel{Width=252,Height=422,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(10),BackColor=Color.FromArgb(27,37,39),ForeColor=Color.White,Visible=false};
+Panel settings=new FlowLayoutPanel{Width=252,Height=508,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(10),BackColor=Color.FromArgb(27,37,39),ForeColor=Color.White,Visible=false};
 Point CenterScreenPoint{get{return PointToScreen(new Point(ClientSize.Width/2,ClientSize.Height/2));}}
 static double HalfWidth(int degrees){return .003*Math.Tan(degrees*Pi/360);}
 static readonly string fovFile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Saved","FOV.txt");
@@ -493,10 +490,11 @@ void Init(){
  Compile();CompileShore();CompileJoints();CompileInsect();CompileMotion();
 }
 void LoadWorld(){
+ sky.Update(0,hourOffset,0,0,false);
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;ReadLife();ReadCorridor();ReadDivide();vessels=Circulation("vascular");branches=Circulation("pulse");
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row));
- banks.AddRange(yard.FindAll(b=>b.kind=="mistbank"));yard.RemoveAll(b=>b.kind=="mistbank");yard.Add(terrain);
+ banks.AddRange(yard.FindAll(b=>b.kind=="mistbank"));yard.RemoveAll(b=>b.kind=="mistbank");yard.Add(terrain);LoadShelters();
  relics.AddRange(yard.FindAll(b=>b.kind=="relic"));
  LoadMotion();SetupPeople();
  Reset();
@@ -553,7 +551,7 @@ void Test(){TestZoom();CampTest();VisionTest();
    if(args[0]=="effects-panel"){g.RunGame(true);return;}
    if(args[0]=="soundtrack"){g.MixTest();return;}
    if(args[0]=="founder"){g.PreviewTest();File.Copy("Preview0.png","Founder.png",true);return;}
-   using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();trial.RiverTest();trial.CoastTest();trial.EncounterTest();trial.MemoryTest();trial.ClimateTest();}
+   using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();trial.RiverTest();trial.CoastTest();trial.EncounterTest();trial.MemoryTest();trial.ClimateTest();trial.WeatherTest();}
    g.Test();g.ControllerTest();g.LivingTest();g.EvolutionTest();
    if(args[0]=="render"){
     g.Reset();g.LoadScore();g.EffectsTest();
@@ -564,8 +562,8 @@ void Test(){TestZoom();CampTest();VisionTest();
     }
     g.quietScore=true;for(int j=0;j<180;j++)g.MixBlock();
     g.Check(!Array.Exists(g.pcm,x=>Math.Abs((int)x)>5),"mute music");
-    g.Reset();g.Animate();if(args.Length>1&&(args[1]=="divide"||args[1]=="river"||args[1]=="coast"||args[1]=="surge"||args[1]=="coat"||args[1]=="ripple"||args[1]=="meters"||args[1]=="thermal"||args[1]=="eggs"||args[1]=="cabin"||args[1]=="shore"||args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
-    if(args.Length>1&&args[1]=="divide"){g.DividePhotos();}else if(args.Length>1&&args[1]=="river"){g.RiverPhotos();}
+    g.Reset();g.Animate();if(args.Length>1&&(args[1]=="weather"||args[1]=="divide"||args[1]=="river"||args[1]=="coast"||args[1]=="surge"||args[1]=="coat"||args[1]=="ripple"||args[1]=="meters"||args[1]=="thermal"||args[1]=="eggs"||args[1]=="cabin"||args[1]=="shore"||args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
+    if(args.Length>1&&args[1]=="weather"){g.WeatherPhotos();}else if(args.Length>1&&args[1]=="divide"){g.DividePhotos();}else if(args.Length>1&&args[1]=="river"){g.RiverPhotos();}
     else if(args.Length>1&&args[1]=="coast"){
      g.fov.Value=85;g.zoom=0;
      Action<string> shot=n=>{g.Draw();File.Copy("capture0-85.png",n+".png",true);};
@@ -673,7 +671,7 @@ void RunGame(bool previewPanel=false){
  LoadSwarm();StartEvolution();
  if(!previewPanel){habitatFile=Path.Combine(Path.GetDirectoryName(SwarmFile),"Habitat.txt");WildlifeSave(true);FormClosing+=(o,e)=>WildlifeSave(false); }
  ClientSize=new Size(1280,720);MinimumSize=new Size(640,400);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
- settings.Location=new Point(ClientSize.Width-272,55);settings.Height=Math.Min(422,ClientSize.Height-60);Resize+=(o,e)=>settings.Height=Math.Max(160,Math.Min(422,ClientSize.Height-60));settings.Anchor=AnchorStyles.Top|AnchorStyles.Right;
+ settings.Location=new Point(ClientSize.Width-272,55);settings.Height=Math.Min(508,ClientSize.Height-60);Resize+=(o,e)=>settings.Height=Math.Max(160,Math.Min(508,ClientSize.Height-60));settings.Anchor=AnchorStyles.Top|AnchorStyles.Right;
  settings.Controls.Add(new Label{Text="Mouse / stick sensitivity",Width=210});settings.Controls.Add(sens);
  try{if(File.Exists(fovFile))fov.Value=ReadAngle(File.ReadAllText(fovFile));}
  catch(IOException){}catch(UnauthorizedAccessException){}
@@ -684,7 +682,7 @@ void RunGame(bool previewPanel=false){
  fov.ValueChanged+=(o,e)=>{angleLabel.Text="Field of view   "+fov.Value+"\u00b0";if(menu)Draw();};
  FormClosing+=(o,e)=>{if(menu)SaveAngle();};
  var angleRow=new FlowLayoutPanel{Width=220,Height=29,Margin=Padding.Empty};angleRow.Controls.Add(angleLabel);angleRow.Controls.Add(resetAngle);settings.Controls.Add(angleRow);settings.Controls.Add(fov);
- SetupDifficulty();SetupSlow();SetupHeat();SetupEffects();var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
+ SetupDifficulty();SetupSlow();SetupHeat();SetupDeprivation();SetupEffects();var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
  Controls.Add(settings);
  if(previewPanel){
   Controls.Remove(settings);settings.Visible=true;settings.CreateControl();settings.PerformLayout();
@@ -720,7 +718,7 @@ void RunGame(bool previewPanel=false){
  e.SuppressKeyPress=true;
  if(e.KeyCode==Keys.Space)Jump();
  if(e.KeyCode==Keys.I){draft=4;choosing=true;space=armed=false;}
- if(e.KeyCode==Keys.F4&&!e.Alt&&!nightRun){nightRun=true;locations=0;evening=1080;ShowNote("Three nurseries before dawn   /   18 minutes");}
+ if(e.KeyCode==Keys.F4&&!e.Alt&&!nightRun){nightRun=true;hourOffset=1620-flightClock;locations=0;evening=1080;ShowNote("Three nurseries before dawn   /   18 minutes");}
  if(e.KeyCode==Keys.F2){PondTour();pos=new V(4,-2.55,1.58);pitch=0;UpdateNearby();}
  if(e.KeyCode==Keys.F3)PondTour();
  if(e.KeyCode==Keys.F11)VisitDivide();
@@ -766,7 +764,7 @@ void RunGame(bool previewPanel=false){
   Text="MOSQUITO MAN   /   HIGH ALERT / PULSE";return;
  }
  if(choice.Visible){panelState="";choice.Hide();Cursor.Hide();Cursor.Position=c;}
- double realDt=dt;Predict(dt);if(slow>0)dt*=.16;flightClock+=dt;PeopleTick(dt);Animate();
+ double realDt=dt;Predict(dt);if(slow>0)dt*=.16;flightClock+=dt;PeopleTick(dt);Animate();WeatherTick();
  while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
  TrackRipple(realDt);
  string hint=FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(threat>0&&!gallery)hint="DODGE!";if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
@@ -774,7 +772,7 @@ void RunGame(bool previewPanel=false){
   lesson.Caption(hint,ClientSize.Width,slow>0||threat>0||canPierce&&flow==4?1:canPierce||nearPond?2:0);
   lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));
  }
- Text="MOSQUITO MAN   /   FIRE AND ICE     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"F11   /   Divide     Y   /   River     V   /   Senses     L   /   Beach     U   /   Well")+"     [Esc] Settings";
+ Text="MOSQUITO MAN   /   STORMWING     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"F11   /   Divide     Y   /   River     V   /   Senses     L   /   Beach     U   /   Well")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);

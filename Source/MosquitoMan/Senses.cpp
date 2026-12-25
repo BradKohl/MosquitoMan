@@ -130,7 +130,7 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   };
   auto Drift=[&](FVector P,double Age){
    double U=Clock-.00012*P.Y-.000045*P.X-4.;
-   return FVector(220+160*FMath::Sin(.00007*P.Y),840,105)*(Front(U)-Front(U-Age));
+   return FVector(Pilot->Weather.windX,Pilot->Weather.windY,Pilot->Weather.windZ)*(320*Age)+FVector(220+160*FMath::Sin(.00007*P.Y),840,105)*(Front(U)-Front(U-Age));
   };
   FVector Last[2]={Center,Center};
   bool Connected=false,Blocked=false;

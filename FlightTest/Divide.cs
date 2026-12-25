@@ -49,9 +49,10 @@ partial class Flight{
  void Climate(double dt){
   double d=-pos.y;
   bool spring=(pos-new V(0,-150,29)).Len<6,oasis=(pos-new V(24,-302,2)).Len<11;
-  double target=nightRun?66:81,rate=.018;
+  double target=81,rate=.018;
   if(d>94&&d<238){target=62-.58*pos.z;rate=.24+.003*Math.Min(110,Math.Max(0,pos.z));}
-  if(d>=238){target=nightRun?54:121;rate=.39;}
+  if(d>=238){target=121;rate=.39;}
+  target=sky.Ambient(target);rate=sky.Rate(rate);
   if((pos-new V(11,-2.97,.96)).Len<2.4){target=115;rate=.62;}
   if(spring||oasis){target=spring?82:72;rate=1.65;}
   trend=Math.Sign(target-bodyF);

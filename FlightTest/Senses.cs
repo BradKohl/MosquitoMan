@@ -129,9 +129,9 @@ partial class Flight {
   double cycle=Math.Floor(t/13),x=Math.Min(1,(t-cycle*13)/2);
   return cycle+x*x*(3-2*x);
  }
- static V Drift(V p,double t,double age){
+ V Drift(V p,double t,double age){
   double u=t-.12*p.y-.045*p.x-4;
-  return new V(.22+.16*Math.Sin(.07*p.y),.84,.105)*(Front(u)-Front(u-age));
+  return Wind*(age*.32)+new V(.22+.16*Math.Sin(.07*p.y),.84,.105)*(Front(u)-Front(u-age));
  }
  void DrawAir(Creature c,V core,V mouth,V side,V vertical,double dist,double fade){
   Trail trail=c.trail;

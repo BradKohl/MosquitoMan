@@ -142,7 +142,7 @@ void AFlightMode::StartPlay(){
  Yard->SetRootComponent(Root);
  Root->RegisterComponent();
  auto* Sun=NewObject<UDirectionalLightComponent>(Yard);
- Sun->SetupAttachment(Root);
+ Sun->SetupAttachment(Root);Sun->SetMobility(EComponentMobility::Movable);
  Sun->SetRelativeRotation(FRotator(-17,151,0));
  Sun->SetIntensity(6.f);
  Sun->SetLightColor(FLinearColor(1,.74f,.49f));
@@ -223,7 +223,8 @@ void AFlightMode::StartPlay(){
  }
  if(Player){Player->ReadPeople();Player->AnimateForest();}
  auto* Mist=NewObject<UExponentialHeightFogComponent>(Yard);
- Mist->SetupAttachment(Root);
+ Mist->SetupAttachment(Root);Mist->SetMobility(EComponentMobility::Movable);
+ if(Player){Player->OrbitSun=Sun;Player->OrbitFill=Fill;Player->StormFog=Mist;}
  Mist->SetFogDensity(.005f);
  Mist->SetFogHeightFalloff(.027f);
  Mist->SetFogInscatteringColor(FLinearColor(.54f,.61f,.78f));
@@ -423,6 +424,7 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::F10)){Respawn();const FVector Bunny=Motion.IsValidIndex(55)?Motion[55].At(FlightClock).TransformPosition(FVector(62000,42000,0)):FVector(62000,42000,0);SetActorLocation(Bunny+FVector(-690,-770,420));PC->SetControlRotation(FRotator(-5.3,48.14,0));}
  if(PC->WasInputKeyJustPressed(EKeys::F8)){Respawn();SetActorLocation(FVector(-66750,7050,1380));PC->SetControlRotation(FRotator(16.36,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::C)){Respawn();SetActorLocation(FVector(-15000,-4000,3000));PC->SetControlRotation(FRotator(-15,0,0));}
+ WeatherTick();
  if(PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))TapFlight=Flying;
  if((PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&!Flying&&Jumps<2){
   if(Charge>=1&&Hybrid(1)){Charge=0;Flying=Consumed=true;Falling=false;VelocityMM=Look.Vector()*7000.+FVector::UpVector*3000.;Dash=.70f;Kick=.46f;}
@@ -474,7 +476,8 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  }
  FHitResult Hit;
  const FVector Drift=Flying&&!Gene(2)&&!QuietFlight?FVector(120,290+120*FMath::Sin(FlightClock*1.7f),40)*(1-BodyScale):FVector::ZeroVector;
- AddActorWorldOffset((VelocityMM+Drift)*Dt,true,&Hit);
+ const FVector Driven=Flying?VelocityMM*Weather.govern+FVector(Weather.windX,Weather.windY,Weather.windZ)*1000.:VelocityMM;
+ AddActorWorldOffset((Driven+Drift)*Dt,true,&Hit);
  if(Hit.bBlockingHit){
   if(GuardTime<=0)Health-=FMath::Max(0.,-VelocityMM.Dot(Hit.Normal)-2600.)*.00017*(1.+.15*Difficulty)/(1.+Traits[1]*.25);
   if(Health<=0)Cause=TEXT("Impact");
@@ -562,7 +565,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
 void AFlightHUD::DrawHUD(){
  Super::DrawHUD();
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
- DrawSenses(M);DrawHeat(M);
+ StormView(M);DrawSenses(M);DrawHeat(M);
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
  auto Comic=[&](FString Words,float Top,int Style){
   Words=Words.ToUpper();
@@ -682,7 +685,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  const float W=Canvas->SizeX,H=Canvas->SizeY;
  const FLinearColor Ink(.94f,.95f,.86f),Gold(1.f,.68f,.20f),Mint(.45f,.94f,.79f),Dark(.009f,.023f,.029f,.96f);
  if(!Pilot->SettingsOpen){
-  DragAngle=false;
+  DragAngle=DragDeprivation=false;
   if(!O.Clean){DrawRect(Dark,W-62,14,48,29);DrawText(TEXT("Tab"),Ink,W-49,20);}
   return;
  }
@@ -696,14 +699,14 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  MX=(MX-L)/S;MY=(MY-T)/S;
  bool Click=HasMouse&&PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
  auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
- if((Click&&MX>=342&&MX<=410&&MY>=0&&MY<=46)||Press(EKeys::Gamepad_FaceButton_Right)){Pilot->ToggleMenu(PC);DragAngle=false;return;}
+ if((Click&&MX>=342&&MX<=410&&MY>=0&&MY<=46)||Press(EKeys::Gamepad_FaceButton_Right)){Pilot->ToggleMenu(PC);DragAngle=DragDeprivation=false;return;}
  int32 Next=O.Tab;
  if(Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::PageDown))Next=(Next+1)%3;
  if(Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::PageUp))Next=(Next+2)%3;
  if(Click&&MY>=48&&MY<85&&MX>=10&&MX<400)Next=int32((MX-10)/130);
- if(Next!=O.Tab){O.Tab=Next;O.Row=0;DragAngle=false;}
- const int OptionRows=O.Tab==1?10:O.Tab==0?7:6;
- const int RowHeight=O.Tab==1?30:O.Tab==0?34:40;
+ if(Next!=O.Tab){O.Tab=Next;O.Row=0;DragAngle=DragDeprivation=false;}
+ const int OptionRows=O.Tab==1?10:O.Tab==0?8:6;
+ const int RowHeight=O.Tab==1?30:O.Tab==0?30:40;
  if(Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up))O.Row=(O.Row+OptionRows-1)%OptionRows;
  if(Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down))O.Row=(O.Row+1)%OptionRows;
  int32 Delta=0;
@@ -711,13 +714,15 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  if(Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Right)||Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))Delta=1;
  if(Click&&MX>=10&&MX<=400&&MY>=92&&MY<92+RowHeight*OptionRows){
   O.Row=int32((MY-92)/RowHeight);Delta=MX<245?-1:1;
+  if(O.Tab==0&&O.Row==7&&MX>=176&&MX<=340){DragDeprivation=true;Delta=0;}
  }
  if(Delta)O.Adjust(*Pilot,Delta);
  if(O.Tab==0){
   if(Click&&MY>=333&&MY<=365&&MX>=18&&MX<=326)DragAngle=true;
   if(Click&&MY>=333&&MY<=365&&MX>326&&MX<=398)Pilot->ApplyAngle(105,false);
+  if(DragDeprivation&&HasMouse)O.Deprivation=FMath::Clamp(FMath::RoundToInt((MX-183)/1.5f),0,100);
   if(DragAngle&&HasMouse)Pilot->ApplyAngle(75+FMath::RoundToInt((MX-24)*55/296),false);
-  if(!PC->IsInputKeyDown(EKeys::LeftMouseButton))DragAngle=false;
+  if(!PC->IsInputKeyDown(EKeys::LeftMouseButton))DragAngle=DragDeprivation=false;
  }
  static const TCHAR* Tabs[]={TEXT("Picture"),TEXT("Controls"),TEXT("Gyroscope")};
  static const TCHAR* Names[]={TEXT("Device"),TEXT("Graphics"),TEXT("Battery saver"),TEXT("Camera bank"),TEXT("Hide flight HUD"),TEXT("Field of view"),
@@ -733,6 +738,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
   float Y=92.f+RowHeight*I;
   if(I==O.Row)Box(10,Y,390,RowHeight-2,FLinearColor(.035f,.095f,.098f));
   static const TCHAR* Extras[]={TEXT("Sensory Vision [V]"),TEXT("Music [M]"),TEXT("Time ripples"),TEXT("Mute all [K]")};
+  if(O.Tab==0&&I==7){Label(TEXT("Sensory deprivation"),20,Y+8,Ink,1.0f);Box(183,Y+14,150,3,Ink);Box(180+1.50f*O.Deprivation,Y+7,6,17,Gold);Label(O.Value(*Pilot,I),345,Y+7,Gold,1.f);continue;}
   Label(I==6&&O.Tab==0?TEXT("Difficulty"):I>=6?Extras[I-6]:Names[6*O.Tab+I],20,Y+9,Ink);
   Label(TEXT("<"),202,Y+9,Mint);Label(O.Value(*Pilot,I),222,Y+9,Gold,1.04f);Label(TEXT(">"),376,Y+9,Mint);
  }

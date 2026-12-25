@@ -57,9 +57,10 @@ void AMosquitoPawn::VisitDivide(APlayerController* PC){
 void AMosquitoPawn::Climate(double Dt){
  const FVector P=GetActorLocation()*.001;const double D=-P.Y;
  const bool Spring=FVector::Dist(P,FVector(0,-150,29))<6,Oasis=FVector::Dist(P,FVector(24,-302,2))<11;
- double Goal=NightRun?66:81,Rate=.018;
+ double Goal=81,Rate=.018;
  if(D>94&&D<238){Goal=62-.58*P.Z;Rate=.24+.003*FMath::Clamp(P.Z,0.,110.);}
- if(D>=238){Goal=NightRun?54:121;Rate=.39;}
+ if(D>=238){Goal=121;Rate=.39;}
+ Goal=Weather.Ambient(Goal);Rate=Weather.Rate(Rate);
  if(FVector::Dist(P,FVector(11,-2.97,.96))<2.4){Goal=115;Rate=.62;}
  if(Spring||Oasis){Goal=Spring?82:72;Rate=1.65;}
  Trend=FMath::Sign(Goal-BodyF);
