@@ -66,7 +66,7 @@ module.exports=function(rows,put,add,motion){
  }
  for(let j=0;j<45;j++){
   let x=rand()*234-117
-  if(Math.abs(x)<4)continue
+  if(Math.abs(x)<4||Math.abs(x-44)<14||Math.abs(x+9)<2)continue
   stone('dbb675',x,88.5,0,2+rand()*4,2.5,.45+rand()*.74)
   for(let k=0;k<11;k++)grain(k%2?'749445':'b9b052',x+rand()-.5,88.5+rand(),.38,.073,.069,.35+rand()*.71)
  }
@@ -139,7 +139,7 @@ module.exports=function(rows,put,add,motion){
  }
  for(let i=0;i<8;i++)box('996d47',-9,96.7+i*.29,.078*(i+1),2.21,.3,.156*(i+1))
  // A miniature keep with a passable vaulted entry and a hidden amber.
- for(let [x,y] of [[1,99],[-37,101],[45,97]]){
+ for(let [x,y] of [[1,99],[-37,101],[68,99]]){
   for(let s of [-1,1]){
    box('d59954',x+s*.49,y,.29,.47,1.36,.58)
    for(let q of [-1,1]){
@@ -156,7 +156,7 @@ module.exports=function(rows,put,add,motion){
  // Sand crabs, five-armed stars, spiral shells and wrack.
  for(let i=0;i<46;i++){
   let x=i<10?i*2.2-10:rand()*235-117,y=100.8+rand()*3.9
-  if(Math.abs(x+9)<1.3)continue
+  if(Math.abs(x+9)<1.3||Math.abs(x-44)<15)continue
   if(i%3===0){
    put('crab','cb3222',x,y,.092,.289,.217,.15)
    for(let s of [-1,1]){
@@ -170,6 +170,7 @@ module.exports=function(rows,put,add,motion){
  }
  for(let i=0;i<20;i++){
   const x=rand()*216-108,y=103+rand()*1.4
+  if(Math.abs(x-44)<15)continue
   pole('916347',x,y,.106,x+1.44,y+.5,.095,.114)
   for(let k=0;k<6;k++)grain(k%2?'507342':'779748',x+k*.23,y+k*.06-.09,.03,.41,.11,.058)
  }
@@ -178,17 +179,6 @@ module.exports=function(rows,put,add,motion){
  stone('ffe3cd',-8.46,110,.194,.58,.43,.07)
  stone('957686',-8.46,110.21,.348,.64,.09,.51)
  put('relic','ffcaff',-8.46,110,.306,.142,.142,.142)
- for(let [x,y,z] of [[0,102,1.16],[-7,113,2.21],[31,98,1.61],[-57,100,1.55],[84,100,1.09]]){
-  put('bird','fff9e6',x,y,z,.55,.221,.22)
-  put('bird','fff5eb',x-.2,y,z+.109,.226,.195,.192)
-  put('bird','ffaf34',x-.367,y,z+.092,.192,.071,.063)
-  for(let s of [-1,1]){
-   put('bird','695659',x,y+s*.331,z+.055,.278,.561,.064)
-   put('plume','4d435a',x+.083,y+s*.629,z+.079,.19,.25,.04)
-   put('plume','252333',x-.237,y+s*.09,z+.14,.029,.024,.03)
-  }
-  add('bird',[x-.237,y,z+.14],[x-.367,y,z+.092],[x,y,z],.32)
- }
  for(let [x,y] of [[5,114],[-25,121],[35,125],[78,116],[-64,117]]){
   const id=motion.loop(x,y,6,t=>[.11*sin(t*PI/3),0,.045*sin(t*tau/3),.04*sin(t*PI/3)])
   emit(id,'leaf','b4462a',x,y,.246,4.1,1.72,.65)

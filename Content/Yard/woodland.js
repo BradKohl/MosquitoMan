@@ -68,7 +68,14 @@ module.exports=function(rows,emit,add,people){
    if(home||index<58)leaf(colors[1],dx+x+.52*Math.cos(t),dy+y+.58*Math.sin(t),z-.36,1.42,1.27,.96)
   }
  }
- trees.forEach((t,i)=>tree(t[0]>5&&t[0]<21&&t[1]>-7&&t[1]<12?[t[0],t[1]+20,t[2]]:t,i))
+ const river=require('./river')
+ trees.forEach((t,i)=>{
+  if(t[0]>5&&t[0]<21&&t[1]>-7&&t[1]<12)t=[t[0],t[1]+20,t[2]]
+  const mark=rows.length
+  tree(t,i)
+  // Consume the same random samples so unrelated trees keep their shape.
+  if(river.clear(t[0],t[1]))rows.length=mark
+ })
  const dark='241c23',cream='ffe1a5',eye='151720'
  function model(x,y,z){
   return (c,a,b,h,w,l,d,k='detail')=>put(k,c,x+a,y+b,z+h,w,l,d)
@@ -163,6 +170,9 @@ module.exports=function(rows,emit,add,people){
  require('./pets')(rows,people,motion)
  require('./cabin')(rows,emit,add,motion,Number(people[0].split(',')[14]))
  require('./coast')(rows,emit,add,motion)
+ river.build(rows,emit,add,motion)
+ require('./aviary')(rows,emit,add,motion)
+ require('./encounters')(rows,people,motion)
  motion.save()
 }
 

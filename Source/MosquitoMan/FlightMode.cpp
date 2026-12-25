@@ -34,6 +34,15 @@ AFlightMode::AFlightMode(){
 static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,UStaticMesh* Cube){
  UStaticMesh* Cone=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cone.Cone"));
  if(!Cone)return;
+ TSet<int32> Corridor;
+ TArray<FString> Cuts;
+ FFileHelper::LoadFileToStringArray(Cuts,*(FPaths::ProjectContentDir()/TEXT("Yard/corridor.csv")));
+ for(const auto& Row:Cuts){
+  TArray<FString> Fields;Row.ParseIntoArray(Fields,TEXT(","));
+  if(Fields.Num()!=3)continue;
+  const int32 Y=FCString::Atoi(*Fields[0]),End=FCString::Atoi(*Fields[2]);
+  for(int32 X=FCString::Atoi(*Fields[1]);X<End;++X)Corridor.Add(Y*1024+X);
+ }
  FRandomStream R(13051);
  auto* PC=Yard->GetWorld()->GetFirstPlayerController();
  auto* Pilot=PC?Cast<AMosquitoPawn>(PC->GetPawn()):nullptr;
@@ -104,6 +113,7 @@ static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,US
   else if(I<23000){X=R.FRandRange(-95,-17);Y=R.FRandRange(-11,11);}
   double Trail=X< -17?1.12*FMath::Sin((X+71)*.22)+.48*FMath::Sin((X+71)*.42):0.;
   if(FMath::Abs(Y-Trail)<R.FRandRange(.35f,1.15f)||FMath::Square(X-2.)+FMath::Square(Y-2.)<2.)continue;
+  if(Corridor.Contains(FMath::RoundToInt(Y*2)*1024+FMath::RoundToInt(X*2)))continue;
   if(FMath::Abs(X-36)<1.45&&FMath::Abs(Y-8)<1.45)continue;
   bool Skip=X>7.55&&X<18.45&&Y>-4.4&&Y<9.5;
   for(FVector2D C:{FVector2D(-9,-4),FVector2D(23,22),FVector2D(-34,25),FVector2D(33,-26)}){
@@ -173,11 +183,12 @@ void AFlightMode::StartPlay(){
    }
   }
   const bool Limb=T.Num()==11&&T[0]==TEXT("wood");
-  if(!Limb&&T.Num()!=8)continue;
+  const bool Strip=T.Num()==11&&(T[0]=="flow"||T[0]=="run"||T[0]=="trim");
+  if(!Limb&&!Strip&&T.Num()!=8)continue;
   const bool Pond=T[0]==TEXT("water");
-  const bool Box=T[0]==TEXT("box")||T[0]==TEXT("stem");
+  const bool Box=Strip||T[0]==TEXT("box")||T[0]==TEXT("stem");
   auto& Proxy=Proxies.FindOrAdd(T[0]+TrackKey);
-  if(!Proxy&&T[0]!=TEXT("grain")&&T[0]!=TEXT("relic")&&T[0]!=TEXT("detail")&&T[0]!=TEXT("bird")&&T[0]!=TEXT("plume")){
+  if(!Proxy&&T[0]!=TEXT("trim")&&T[0]!=TEXT("grain")&&T[0]!=TEXT("relic")&&T[0]!=TEXT("detail")&&T[0]!=TEXT("bird")&&T[0]!=TEXT("plume")){
    Proxy=NewObject<UInstancedStaticMeshComponent>(Yard);
    Proxy->SetupAttachment(Frame);Proxy->SetStaticMesh((Limb||Pond)?Wood:Box?Cube:Ball);
    Proxy->SetCollisionProfileName(TEXT("BlockAll"));Proxy->ComponentTags.Add(FName(*T[0]));
@@ -187,22 +198,19 @@ void AFlightMode::StartPlay(){
   if(!Group){
    Group=NewObject<UInstancedStaticMeshComponent>(Yard);
    Group->SetupAttachment(Frame);
-   Group->SetStaticMesh((Limb||Pond)?Wood:(T[0]==TEXT("crown")||T[0]==TEXT("grain"))?Canopy:Box?Bevel:Smooth);
+   Group->SetStaticMesh((Limb||Pond)?Wood:(T[0]==TEXT("crown")||T[0]==TEXT("grain"))?Canopy:Strip?Cube:Box?Bevel:Smooth);
    Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
    Group->ComponentTags.Add(FName(*T[0]));
    Group->RegisterComponent();
    if(T[0]==TEXT("detail"))Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-   if(T[0]==TEXT("bird")||T[0]==TEXT("plume")){
-    Group->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    if(auto* Pilot=Cast<AMosquitoPawn>(World->GetFirstPlayerController()?World->GetFirstPlayerController()->GetPawn():nullptr))Pilot->BirdMeshes.Add(Group);
-   }
+
    if(auto* Mat=Group->CreateDynamicMaterialInstance(0)){
     Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(T[1])));
    }
   }
   FVector P(FCString::Atod(*T[2]),FCString::Atod(*T[3]),FCString::Atod(*T[4]));
   FVector Size(FCString::Atod(*T[5]),FCString::Atod(*T[6]),FCString::Atod(*T[7]));
-  const FQuat Orientation=Limb?FRotationMatrix::MakeFromZ(FVector(FCString::Atod(*T[8]),FCString::Atod(*T[9]),FCString::Atod(*T[10]))).ToQuat():FQuat::Identity;
+  const FQuat Orientation=Strip?FRotationMatrix::MakeFromX(FVector(FCString::Atod(*T[8]),FCString::Atod(*T[9]),FCString::Atod(*T[10]))).ToQuat():Limb?FRotationMatrix::MakeFromZ(FVector(FCString::Atod(*T[8]),FCString::Atod(*T[9]),FCString::Atod(*T[10]))).ToQuat():FQuat::Identity;
   const FTransform Placement(Orientation,P*1000.,Size*10.);
   if(Proxy)Proxy->AddInstance(Placement);
   Group->AddInstance(Placement);
@@ -263,10 +271,11 @@ void AMosquitoPawn::BeginPlay(){
  FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/yard.csv")));
  for(const FString& Row:Rows){
   TArray<FString> Col;Row.ParseIntoArray(Col,TEXT(","));
+  if(Col.Num()==9&&Col[0]==TEXT("bird"))FlockTracks.Add(FCString::Atoi(*Col[8]));
   if(Col.Num()!=8)continue;
   FVector Point(FCString::Atod(*Col[2]),FCString::Atod(*Col[3]),FCString::Atod(*Col[4]));
 
-  if(Col[0]==TEXT("bird"))Flock.Add(Point*1000.);
+
   if(Col[0]==TEXT("lizard"))Enemies.Add(Point*1000.);
   if(Col[0]==TEXT("spider"))Webs.Add(Point*1000.);
  }
@@ -361,9 +370,7 @@ void AMosquitoPawn::Tick(float Dt){
  Feedback-=Dt;
  PlaceEgg=PC->IsInputKeyDown(EKeys::E)||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left);
  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left))PadActive=true;
- BirdOffset=FVector(-6000.*FMath::Sin(FlightClock*.75f),500.*FMath::Sin(FlightClock*1.5f),520.*FMath::Sin(FlightClock*2.f));
- for(const auto& Part:BirdMeshes)if(Part.IsValid())Part->SetRelativeLocation(BirdOffset);
- for(const FVector& Bird:Flock)if(FVector::DistSquared(Here,Bird+BirdOffset)<475.*475.)Danger(Bird+BirdOffset);
+ for(const FVector& Bird:Flock)if(FVector::DistSquared(Here,Bird)<475.*475.)Danger(Bird);
  if(PC->WasInputKeyJustPressed(EKeys::G)||PC->WasInputKeyJustPressed(EKeys::Gamepad_RightThumbstick))ShowCones=!ShowCones;
  if(PC->WasInputKeyJustPressed(EKeys::T))ShowSenses=!ShowSenses;
  Detect(Dt*(Slow>0?.16f:1.f));
@@ -395,6 +402,7 @@ void AMosquitoPawn::Tick(float Dt){
   Flying=true;Falling=Feeding=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
   SetActorLocation(FVector(4000,-2550,1580));PC->SetControlRotation(FRotator::ZeroRotator);
  }
+ if(PC->WasInputKeyJustPressed(EKeys::Y))VisitRiver(PC);
  const bool WellTrip=PC->WasInputKeyJustPressed(EKeys::U);
  if(WellTrip||PC->WasInputKeyJustPressed(EKeys::L)){
   Flying=true;Falling=Feeding=TapFlight=Consumed=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
@@ -533,11 +541,11 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  SpawnSac(Support.ImpactPoint,Dt);
  if(GuardTime<=0){
  for(const FVector& Web:Webs)if(FMath::Abs(Web.X-P.X)<20+12*BodyScale&&FVector::DistSquared(Web,P)<540.*540.){Cause=TEXT("Silk");Health=0;}
- for(const FVector& Bird:Flock)if(!Distracts(Bird+BirdOffset)&&FVector::Dist(Bird+BirdOffset,P)<153+12*BodyScale){Cause=TEXT("Predator");Health=0;}
+ for(const FVector& Bird:Flock)if(!Distracts(Bird)&&FVector::Dist(Bird,P)<153+12*BodyScale){Cause=TEXT("Predator");Health=0;}
  for(const FVector& Jaw:GliderJaws)if(!Distracts(Jaw)&&FVector::Dist(Jaw,P)<63+12*BodyScale){Cause=TEXT("Predator");Health=0;}
  for(const FVector& Enemy:Enemies)if(!Distracts(Enemy)&&FVector::Dist(Enemy,P)<144+12*BodyScale){Cause=TEXT("Predator");Health=0;}
  }
- CoastTick(Dt);
+ CoastTick(Dt);RiverTick(Dt);
  const bool InShaft=FMath::Abs(P.X-36000)<1010&&FMath::Abs(P.Y-8000)<1010;
  if(Health<=0||P.Z<(InShaft?-12500:-1000)||P.Size()>160000)Hatch();
 }

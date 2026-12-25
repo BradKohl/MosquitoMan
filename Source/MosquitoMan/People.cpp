@@ -18,13 +18,13 @@ void AMosquitoPawn::ReadPeople(){
   for(auto& Cell:Cells)Frame.Add(FCString::Atod(*Cell));
  }
  for(auto& C:Subjects)if(C.Kind=="awake"||C.Kind=="sleeper"){
-  C.HomeEye=C.Eye;C.HomeNose=C.Nose;C.Breaths.Init(C.Nose,36);
+  C.HomeEye=C.Eye;C.HomeNose=C.Nose;C.Human=true;
  }
  PeopleTick(0,true);
 }
 void AMosquitoPawn::Bitten(UPrimitiveComponent* Part){
  BittenTrack=-1;if(!Part)return;
- for(auto& C:Subjects)if(C.Breaths.Num()){
+ for(auto& C:Subjects)if(C.Human){
   const bool Nap=C.Kind=="sleeper";
   for(int I=C.Track;I<C.Track+(Nap?1:12);++I){
    if(!Motion.IsValidIndex(I)||Motion[I].Node.Get()!=Part->GetAttachParent())continue;
@@ -46,7 +46,7 @@ void AMosquitoPawn::Bitten(UPrimitiveComponent* Part){
 void AMosquitoPawn::PeopleTick(float Dt,bool Init){
  if(Gesture.Num()!=448)return;
  const double T=FlightClock,Stress=Paranoia();
- for(auto& C:Subjects)if(C.Breaths.Num()){
+ for(auto& C:Subjects)if(C.Human){
   const bool Prone=C.Kind=="sleeper",Chair=C.Core.Z<1500;
   const int Count=Prone?1:12;
   if(!Motion.IsValidIndex(C.Track+Count-1))continue;
@@ -93,6 +93,5 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
    const auto& Head=Motion[C.Track+1].Animated;
    C.Eye=Head.TransformPosition(FVector(-162,0,25));C.Nose=Head.TransformPosition(FVector(-176,0,-54));
   }
-  if(Init||T>=C.NextSample){C.NextSample=T+.05;C.Sample=(C.Sample+1)%36;C.Breaths[C.Sample]=C.Nose;}
  }
 }

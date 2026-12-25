@@ -82,8 +82,8 @@ void AMosquitoPawn::GeneKeys(APlayerController* PC){
  for(int I=0;I<4;I++)if(Key(Numbers[I])){PickGene(I);return;}
 }
 void AMosquitoPawn::Nursery(FVector P){
- const int I=P.Z< -1000?5:P.X<-25000?2:P.X<0?1:P.X>25000?4:P.X>12000?3:0;
- const int Affinity[]={6,1,5,3,4,7};
+ const int I=P.Z>8000?6:P.Y>40000&&P.X< -12000&&P.X> -20000?7:P.Z< -1000?5:P.X<-25000?2:P.X<0?1:P.X>25000?4:P.X>12000?3:0;
+ const int Affinity[]={6,1,5,3,4,7,2,6};
  if(Habitat<0)Habitat=Affinity[I];
  Locations|=1<<I;
  if(NightRun&&FPlatformMath::CountBits64(uint64(Locations))>=3){

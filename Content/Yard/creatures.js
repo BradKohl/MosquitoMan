@@ -34,14 +34,6 @@ module.exports=function(put,world){
    detail('fce06a',x-.146,y-2+s*.045,.094,.034,.019,.024)
    detail('d84a36',x+.957,y+4+s*.018,1.14,.019,.014,.018)
   }
-  for(let j=0;j<4;j++){
-   let a=x-3+j*2,b=y+1+j*.8,z=3+j*1.2
-   add('bird',[a-.207,b,z+.09],[a-.386,b,z+.018],[a,b,z],.345)
-   for(let s of [-1,1]){
-    put('plume','ffd996',a-.18,b+s*.076,z+.055,.042,.041,.039)
-    for(let f=0;f<4;f++)put('plume','4d435a',a+.13+f*.021,b+s*(.29+.073*f),z+.056,.29,.09,.038)
-   }
-  }
  }
  add('awake',[12.198,-1.54,1.375],[12.184,-1.54,1.296],[12.36,-1.54,1.35],.34,[12.36,-1.54,.45])
  require('./woodland')(world,put,add,rows)

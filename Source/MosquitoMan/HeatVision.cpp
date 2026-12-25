@@ -23,9 +23,6 @@ void AMosquitoPawn::SetHeat(bool Enabled,bool Save){
   Read(TEXT("pulse.csv"),9,BloodPaths);
  }
  HeatVision=Enabled&&BloodShapes.Num()&&BloodPaths.Num();
- auto& PP=EyeCamera->PostProcessSettings;
- PP.bOverride_ColorSaturation=HeatVision;
- PP.ColorSaturation=HeatVision?FVector4(0,0,0,0):FVector4(1,1,1,1);
  if(Save)FFileHelper::SaveStringToFile(HeatVision?TEXT("1"):TEXT("0"),*(FPaths::ProjectSavedDir()/TEXT("HeatVision.txt")));
 }
 
@@ -43,7 +40,6 @@ void AFlightHUD::DrawHeat(AMosquitoPawn* Pilot){
    auto& Track=Pilot->Motion[Index];Pose=Track.Rig?Track.Animated:Track.At(Clock);
   }
   FVector Center=Pose.TransformPosition(1000.*FVector(V[2],V[3],V[4]));
-  if(V[1])Center+=Pilot->BirdOffset+FVector(0,0,V[1]==2?84*FMath::Sin(14*Clock):0);
   const FVector H=1000.*FVector(V[5],V[6],V[7]);
   const double Radius=H.GetMax(),Dist=FVector::Dist(Center,Eye),Depth=(Center-Eye).Dot(Aim);
   if(Dist>17000||Dist>100*Radius||Depth<-Radius)continue;

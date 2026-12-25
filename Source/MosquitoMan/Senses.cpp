@@ -10,9 +10,7 @@
 
 namespace {
 constexpr double SightRange=3600., HalfAngle=.64;
-FVector BirdPosition(double Clock){
- return FVector(-6000*FMath::Sin(Clock*.75),500*FMath::Sin(Clock*1.5),520*FMath::Sin(Clock*2.));
-}
+
 
 }
 void AMosquitoPawn::LoadSubjects(){
@@ -118,14 +116,48 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   DrawTexture(MistSprite,Screen.X-R,Screen.Y-R,2*R,2*R,0,0,1,1,Color,BLEND_Additive);
  };
  for(const auto& C:Pilot->Subjects){
-  bool Bird=C.Kind==TEXT("bird");
-  const FVector Offset=Bird?Pilot->BirdOffset:FVector::ZeroVector;
+
+
   const FWindPose* Track=C.Track&&Pilot->Motion.IsValidIndex(C.Track)?&Pilot->Motion[C.Track]:nullptr;
   const auto Pose=Track?(Track->Rig?Track->Animated:Track->At(Clock)):FTransform::Identity;
   const bool Standing=C.Kind=="awake"&&Pilot->Motion.IsValidIndex(C.Track+1);
-  const FVector Center=Standing?Pilot->Motion[C.Track+1].Animated.GetLocation():Pose.TransformPosition(C.Core)+Offset;
+  const FVector Center=Standing?Pilot->Motion[C.Track+1].Animated.GetLocation():Pose.TransformPosition(C.Core);
   const double Distance=FVector::Dist(Camera,Center);
-  if(Distance>(Pilot->Gene(5)?9000:17000)||(Center-Camera).Dot(Forward)<-2000)continue;
+  const double Scale=FMath::Min(1.,C.Radius*.0038);
+  auto Front=[](double T){
+   double Cycle=FMath::FloorToDouble(T/13.),X=FMath::Min(1.,(T-Cycle*13.)/2.);
+   return Cycle+X*X*(3.-2.*X);
+  };
+  auto Drift=[&](FVector P,double Age){
+   double U=Clock-.00012*P.Y-.000045*P.X-4.;
+   return FVector(220+160*FMath::Sin(.00007*P.Y),840,105)*(Front(U)-Front(U-Age));
+  };
+  FVector Last[2]={Center,Center};
+  bool Connected=false,Blocked=false;
+  for(int I=0;I<C.Trail.Num();I++){
+   const auto& D=C.Trail[(C.Head+C.Trail.Num()-I)%C.Trail.Num()];
+   double Age=Clock-D.Time,F=Age/6.5;
+   if(F>=1||Age<0)break;
+   if(FVector::DistSquared(Camera,D.Point)>13000.*13000.){Connected=false;continue;}
+   FVector P=D.Point+Drift(D.Point,Age)+FVector::UpVector*(Scale*F*(130+340*D.Still));
+   double Range=FVector::Dist(Camera,P);
+   if(Range>=11000||(P-Camera).Dot(Forward)<150){Connected=false;continue;}
+   if(I%5==0||(!Connected&&!Blocked))Blocked=GetWorld()->LineTraceTestByChannel(Camera,P,ECC_Visibility,Q);
+   if(Blocked){Connected=false;continue;}
+   double A=D.Time*3.4+C.Phase+.68*Age+F*D.Still*7;
+   FVector Curl=FVector(FMath::Cos(A),FMath::Sin(A),.65*FMath::Cos(A*1.37))*(Scale*(19+38*F+31*D.Still));
+   float Alpha=float(.57*(1-F)*FMath::Min(1.,(11000.-Range)/3000.)*(1+.22*D.Still));
+   for(int J=0;J<2;J++){
+    FVector Next=P+(J?-Curl:Curl);
+    if(Connected&&FVector::DistSquared(Next,Last[J])<1600.*1600.){
+     FVector From=Project(Last[J]),To=Project(Next);
+     DrawLine(From.X,From.Y,To.X,To.Y,J?FLinearColor(1,.52f,.025f,Alpha):FLinearColor(.035f,1,.48f,Alpha),float((J?1.2:1.6)*(1+.26*D.Still)));
+    }
+    Last[J]=Next;
+   }
+   Connected=true;
+  }
+  if(Distance>17000||(Center-Camera).Dot(Forward)<-2000)continue;
   const double Fade=FMath::Clamp((17000.-Distance)/6000.,0.,1.)*FMath::Min(1.,Distance/(C.Radius*1.25));
   const int Steps=1+FMath::CeilToInt(FVector::Dist(C.Core,C.End)/(C.Radius*1.15));
   for(int I=0;I<Steps;++I){
@@ -134,35 +166,18 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
    if(GetWorld()->LineTraceSingleByChannel(H,Camera,Pos,ECC_Visibility,Q)&&FVector::Dist(H.ImpactPoint,Pos)>C.Radius*1.1)continue;
    Halo(Pos,C.Radius*1.78,FLinearColor(1.f,.012f,.042f,float(Fade*(.28+.08*FMath::Sin(6*Clock+C.Phase)))));
   }
-  const double Scale=FMath::Min(1.,C.Radius*.0038);
-  bool Occluded=false;
-  FVector Last[2]={FVector::ZeroVector,FVector::ZeroVector};
-  bool Connected=false;
-  int Count=Bird?76:24;
-  for(int I=0;I<Count;++I){
-   double F=double(I)/Count,Age=F*1.65,T=Clock-Age;
-   FVector Origin=C.Kind=="skink"?Pose.TransformPosition(C.Nose):C.Breaths.Num()?C.Breaths[(C.Sample+36-int(Age*20))%36]:(Track?Track->At(T).TransformPosition(C.Nose):C.Nose)+(Bird?BirdPosition(T):FVector::ZeroVector);
-   FVector Exhale=(C.Kind==TEXT("sleeper")||C.Kind==TEXT("infant"))?FVector::UpVector:Standing?Pilot->Motion[C.Track+1].Animated.TransformVectorNoScale(FVector(-1,0,-.2)):FVector(-1,0,.12);
-   FVector Mist=Origin+Exhale*((1-FMath::Exp(-Age*4))*460.*Scale)+FVector(70*Age,340*Age+54*FMath::Sin(6*T+C.Phase)*F,200*Age+65*F*FMath::Sin(8*T+C.Phase));
-   if(I%4==0)Occluded=GetWorld()->LineTraceTestByChannel(Camera,Mist,ECC_Visibility,Q);
-   if(Occluded||(Mist-Camera).Dot(Forward)<30){Connected=false;continue;}
-   if(Distance<11000){
-    const double Twist=12*F+C.Phase+Clock*1.8;
-    const FVector Curl=PC->PlayerCameraManager->GetCameraRotation().RotateVector(FVector(0,FMath::Cos(Twist),FMath::Sin(Twist)))*(Scale*(22+57*F));
-    const float Alpha=float(Fade*(1-F)*.64*FMath::Min(1.,(11000.-Distance)/3000.));
-    for(int J=0;J<2;J++){
-     const FVector P=Mist+(J?-Curl:Curl);
-     if(Connected&&FVector::DistSquared(P,Last[J])<850.*850.){
-      const FVector A=Project(Last[J]),B=Project(P);
-      DrawLine(A.X,A.Y,B.X,B.Y,J?FLinearColor(1,.52f,.025f,Alpha):FLinearColor(.035f,1,.48f,Alpha),J?1.2f:1.6f);
-     }
-     Last[J]=P;
-    }
-    Connected=true;
-   }
-   double Puff=.18+.82*FMath::Pow(.5+.5*FMath::Cos(3.7*T+C.Phase),3.);
-   Halo(Mist,(59+173*F)*Scale,FLinearColor(C.Chills>Clock?.68f:.38f,.84f,C.Chills>Clock?.34f:1.f,float(Fade*(1-F)*Puff*(Bird?.225:.49))));
+  double Still=C.Trail.Num()?C.Trail[C.Head].Still:0.;
+  FVector Mouth=C.Human?C.Nose:Pose.TransformPosition(C.Nose);
+  bool Ill=C.Chills>Clock,Occluded=false;
+  for(int I=0;I<42;I++){
+   double F=I/42.,Age=F*(2.2+.65*Still),T=Clock-Age;
+   double A=C.Phase+2.3*T+F*(5+5*Still)+(I%3)*2*UE_PI/3;
+   double R=F*(100+95*Still+60*FMath::Sin(5*T+C.Phase));
+   FVector Mist=Mouth+FVector(R*FMath::Cos(A),R*FMath::Sin(A),Age*(Ill?430.:340.)+40*F*FMath::Sin(T*7))*Scale+Drift(Mouth,Age);
+   if(I%3==0)Occluded=GetWorld()->LineTraceTestByChannel(Camera,Mist,ECC_Visibility,Q);
+   if(Occluded)continue;
+   double Puff=.25+.75*FMath::Pow(.5+.5*FMath::Cos(3.7*T+C.Phase),3.);
+   Halo(Mist,(48+175*F)*Scale*(1+.14*Still),FLinearColor(Ill?.68f:.38f,.84f,Ill?.34f:1.f,float(Fade*(1-F)*Puff*(Ill?.48:.32)*(1+.24*Still))));
   }
  }
 }
-

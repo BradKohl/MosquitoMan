@@ -15,6 +15,7 @@ for(let i=0;i<58;i++){
 for(let i=0;i<160;i++){
  let x=r()*18-11,y=(r()-.5)*15,h=.22+r()*.94
  if(Math.abs(y)<.72||Math.hypot(x-2,y-2)<1.65)continue
+ if(y>4.35&&x>-2.3&&x<8){r();continue}
  put('stem','507532',x,y,h/2,.025,.025,h)
  orb('82a440',x,y+.066,h*.59,.09,.19,.04)
  let c=['fffdec','f58346','ce75ab','ffcf54','e7bdff'][i%5]

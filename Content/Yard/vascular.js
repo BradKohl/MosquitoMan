@@ -12,7 +12,7 @@ for(const row of read('yard')){
  for(let [i,c] of creatures.entries()){
   const base=+c[14]
   if(track){
-   let span=({awake:12,dog:4,cat:4,glider:3,bear:3})[c[0]]||1
+   let span=({awake:12,dog:4,cat:4,glider:3,bear:3,crocodile:8,ibex:2})[c[0]]||1
    if(!base||track<base||track>=base+span)continue
   }else if(base||kind!==c[0])continue
   const dist=Math.hypot(x-c[7],y-c[8],z-c[9])
@@ -21,8 +21,8 @@ for(const row of read('yard')){
  if(owner<0&&!bee)continue
  covered.add(owner)
  let type=bee?'bee':creatures[owner][0]
- let rate=({awake:1.23,sleeper:.97,infant:1.9,bear:.91,dog:1.58,cat:2.21,bird:3.4,rabbit:3.1,bee:4.2})[type]||1.84
- parts.push([track,kind==='bird'?(color==='695659'?2:1):0,x,y,z,w/2,d/2,h/2,rate,owner].join(','))
+ let rate=({awake:1.23,sleeper:.97,infant:1.9,bear:.91,dog:1.58,cat:2.21,bird:3.4,rabbit:3.1,bee:4.2,crocodile:.68,trout:1.52,ibex:1.19,egret:2.52,frog:1.24,turtle:.53,damselfly:4.6})[type]||1.84
+ parts.push([track,0,x,y,z,w/2,d/2,h/2,rate,owner].join(','))
 }
 for(const [i,c] of creatures.entries())if(!covered.has(i))throw Error('missing circulation '+i+' '+c[0])
 // Paired curved trunks with alternating tapered forks in normalized ellipsoid space.

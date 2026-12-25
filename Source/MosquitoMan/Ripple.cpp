@@ -32,7 +32,6 @@ void AMosquitoPawn::RippleTick(float RealDt){
   else if(C.Track>0&&Motion.IsValidIndex(C.Track)){
    const auto& Track=Motion[C.Track];P=(Track.Rig?Track.Animated:Track.At(FlightClock)).TransformPosition(C.Core);
   }
-  if(C.Kind=="bird")P+=BirdOffset;
   FVector Diff=P-GetActorLocation();
   if(LastMotion>=0&&Step>0&&Diff.Size()<9000&&Diff.GetSafeNormal().Dot(EyeCamera->GetForwardVector())>.32){
    const double Speed=(Diff-PreviousRelative[I]).Size()/Step;

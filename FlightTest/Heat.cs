@@ -2,8 +2,8 @@ using System;
 using System.IO;
 using System.Windows.Forms;
 partial class Flight{
- bool heat,gray,heatCompiled;
- int palette;
+ bool heat;
+ const int palette=0;
  CheckBox heatBox;
  double[][] vessels,branches;
  double[][] Circulation(string name){
@@ -21,13 +21,6 @@ partial class Flight{
   };
   settings.Controls.Add(heatBox);
  }
- void WorldPalette(){
-  gray=heat;palette=heat?1000:0;
-  if(heat&&!heatCompiled){
-   vessels=Circulation("vascular");
-   Compile();CompileShore();CompileMotion();heatCompiled=true;
-  }
- }
  V SurfacePoint(double[] b,int i,V h,int axis){
   double x=b[i],y=b[i+1],z=b[i+2];
   if(axis==1)return new V(y*h.x,x*h.y,z*h.z);
@@ -43,7 +36,6 @@ partial class Flight{
   foreach(double[] v in vessels){
    int track=(int)v[0];Pose pose=track>0?motions[track].current:new Pose();
    V center=pose.Apply(new V(v[2],v[3],v[4]));
-   if(v[1]!=0)center+=BirdAt(flightClock)+Z*(v[1]==2?.084*Math.Sin(14*flightClock):0);
    V h=new V(v[5],v[6],v[7]);double r=Math.Max(h.x,Math.Max(h.y,h.z)),d=(center-eye).Len;
    if(d>17||d>r*100||(center-eye).Dot(aim)<-r)continue;
    int axis=h.z>h.x&&h.z>h.y?2:h.y>h.x?1:0;

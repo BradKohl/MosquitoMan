@@ -3,18 +3,7 @@ using System.IO;
 using System.Windows.Forms;
 using System.Collections.Generic;
 partial class Flight {
- readonly List<Body> flock=new List<Body>();
- readonly List<V> roost=new List<V>();
  double flightClock;
- void MoveFlock(double dt){
-  flightClock+=dt;
-  double t=flightClock;
-  V offset=new V(-6*Math.Sin(t*.75),.5*Math.Sin(t*1.5),.52*Math.Sin(t*2));
-  for(int i=0;i<flock.Count;i++){
-   var b=flock[i]; b.p=roost[i]+offset;
-   if(b.color==0x695659||b.color==0x4d435a)b.p+=Z*(.084*Math.Sin(14*t));
-  }
- }
  V nest=new V(-2,0,.51);
  double slow,lockout,alert;
  bool autoSlow=true,choosing;
@@ -25,10 +14,10 @@ partial class Flight {
   if((pos-localCenter).Len<.8&&flightClock-broadTime<.45)return;broadTime=flightClock;
   nearby.Clear();localCenter=pos;
   foreach(Body b in yard){
-   if(b.kind=="grain"||b.kind=="relic"||b.kind=="detail"||b.kind=="plume")continue;
+   if(b.kind=="trim"||b.kind=="grain"||b.kind=="relic"||b.kind=="detail"||b.kind=="plume")continue;
    if(b.kind=="glider"||b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
    V d=pos-b.p;
-   if(Math.Abs(d.x)<b.h.x+4&&Math.Abs(d.y)<b.h.y+4&&Math.Abs(d.z)<b.h.z+4)nearby.Add(b);
+   if(Math.Abs(d.x)<b.bounds.x+4&&Math.Abs(d.y)<b.bounds.y+4&&Math.Abs(d.z)<b.bounds.z+4)nearby.Add(b);
   }
  }
  void Danger(){Danger(pos+Aim);}

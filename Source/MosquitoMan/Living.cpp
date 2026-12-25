@@ -17,7 +17,9 @@ FTransform FWindPose::At(double Time) const{
  FQuat Turn(FVector::UpVector,L.W+FMath::FindDeltaAngleRadians(L.W,R.W)*Alpha);
  if(Rolls.Num())Turn=Turn*FQuat(FVector::ForwardVector,FMath::Lerp(Rolls[A],Rolls[(A+1)%Rolls.Num()],Alpha));
  const FVector Offset=FMath::Lerp(FVector(L.X,L.Y,L.Z),FVector(R.X,R.Y,R.Z),Alpha);
- return FTransform(Turn,Pivot-Turn.RotateVector(Pivot)+Offset);
+ const FVector Center=Pivot-Turn.RotateVector(Pivot)+Offset;
+ if(Flutter!=0)Turn=Turn*FQuat(FVector::ForwardVector,Flutter);
+ return FTransform(Gesture.GetRotation()*Turn,Gesture.TransformPosition(Center));
 }
 void AMosquitoPawn::ReadMotion(){
  Motion.Reset();Motion.AddDefaulted();
@@ -35,8 +37,68 @@ void AMosquitoPawn::ReadMotion(){
    if(Width==5)Track.Rolls.Add(FCString::Atod(*T[I+4]));
   }
  }
+ TArray<FString> Actions;
+ FFileHelper::LoadFileToStringArray(Actions,*(FPaths::ProjectContentDir()/TEXT("Yard/encounters.csv")));
+ Wildlife.Reset();
+ for(const auto& Row:Actions){
+  TArray<FString> Cells;Row.ParseIntoArray(Cells,TEXT(","),false);
+  if(Cells.Num()!=405)continue;
+  auto& A=Wildlife.AddDefaulted_GetRef();
+  for(const auto& Cell:Cells)A.Data.Add(FCString::Atod(*Cell));
+  A.Id=int(A.Data[0]);A.Count=int(A.Data[1]);
+  A.Local=FVector(A.Data[2],A.Data[3],A.Data[4])*1000.;
+  A.Radius=A.Data[5]*1000.;A.Duration=A.Data[6];A.Rank=int(A.Data[7]);
+  A.Next=.25+FMath::Fmod(A.Id*1.618,5.);
+ }
+}
+void AMosquitoPawn::Encounters(){
+ const double T=FlightClock;
+ for(auto& A:Wildlife){
+  for(int J=0;J<A.Count;J++){
+   auto& M=Motion[A.Id+J];M.Gesture=FTransform::Identity;M.Flutter=0;
+  }
+  const auto& Base=Motion[A.Id];
+  A.Point=Base.At(Base.Startled>=0?FMath::Clamp(T-Base.Startled,0.,3.999):T).TransformPosition(A.Local);
+ }
+ for(auto& A:Wildlife)if(T>=A.Next){
+  FWildPerformer* B=nullptr;double Best=A.Radius;
+  for(auto& Candidate:Wildlife){
+   if(&Candidate==&A||Candidate.Start+Candidate.Duration+.85>T)continue;
+   double D=FVector::Dist(A.Point,Candidate.Point);
+   if(D<Best&&D<Candidate.Radius&&D>80){Best=D;B=&Candidate;}
+  }
+  if(B&&A.Turn%3!=2){
+   FVector V=(B->Point-A.Point).GetSafeNormal2D();
+   A.Begin(T,B->Rank>A.Rank?2:1,V);
+   B->Begin(T+.21+.09*(B->Id%4),A.Rank>B->Rank?2:1,-V);
+  }else A.Begin(T,0,FVector(FMath::Cos(A.Id+T),FMath::Sin(A.Id+T),0));
+ }
+ for(const auto& A:Wildlife){
+  double Frame=(T-A.Start)*32/A.Duration;
+  if(Frame<0||Frame>=32)continue;
+  int N=int(Frame),K=8+4*(33*A.Mode+N);
+  auto Sample=[&](int I){return FMath::Lerp(A.Data[K+I],A.Data[K+I+4],Frame-N);};
+  FVector Shift=(A.Dir*Sample(0)+FVector::CrossProduct(FVector::UpVector,A.Dir)*Sample(1)+FVector::UpVector*Sample(2))*1000.;
+  FQuat Twist(FVector::UpVector,Sample(3));
+  double U=Frame/32,GestureEnvelope=FMath::Square(FMath::Sin(UE_PI*U)),Flutter=GestureEnvelope*FMath::Sin(8*UE_PI*U);
+  for(int J=0;J<A.Count;J++){
+   auto& M=Motion[A.Id+J];FVector D=Shift;
+   if(J>0)switch(int(A.Data[404])){
+    case 1:if(J==3)D.Z+=46*Flutter;break;
+    case 2:D.Z+=65*Flutter;break;
+    case 3:D.Z-=105*GestureEnvelope;break;
+    case 4:if(J==1)D.Z-=84*GestureEnvelope;break;
+    case 5:D.Z-=13*J*GestureEnvelope;break;
+    case 6:M.Flutter=(J==1?-1:1)*Flutter*(A.Mode==0?.16:.32);break;
+   }
+   M.Gesture=FTransform(Twist,A.Point-Twist.RotateVector(A.Point)+D);
+  }
+ }
 }
 void AMosquitoPawn::AnimateForest(){
+ Encounters();
+ Flock.Reset();
+ for(int32 TrackId:FlockTracks)if(Motion.IsValidIndex(TrackId))Flock.Add(Motion[TrackId].At(FlightClock).GetLocation());
  GliderJaws.Reset();
  for(auto& C:Subjects)if(Motion.IsValidIndex(C.Track)){
   auto& M=Motion[C.Track];
@@ -46,6 +108,18 @@ void AMosquitoPawn::AnimateForest(){
    M.Rig=true;M.Animated=M.At(FMath::Min(3.999,FlightClock-M.Startled));
   }
   if(C.Kind=="glider")GliderJaws.Add(M.At(FlightClock).TransformPosition(C.Core+FVector(129,0,0)));
+ }
+ // Keep bounded simulation-time history for subjects outside the view too.
+ for(auto& C:Subjects){
+  double Dt=C.Trail.Num()?FlightClock-C.Trail[C.Head].Time:0.;
+  if(C.Trail.Num()&&Dt>=0&&Dt<.06249)continue;
+  if(Dt<0||Dt>.35)C.Trail.Reset();
+  const auto& M=Motion[C.Track];
+  FVector Point=C.Kind=="awake"?Motion[C.Track+1].Animated.GetLocation():(M.Rig?M.Animated:M.At(FlightClock)).TransformPosition(C.Core);
+  if(!C.Trail.Num()||FVector::Dist(Point,C.Anchor)>FMath::Max(55.,C.Radius*.65)){C.Anchor=Point;C.Since=FlightClock;}
+  if(C.Trail.Num()<104)C.Head=C.Trail.AddUninitialized();
+  else C.Head=(C.Head+1)%104;
+  C.Trail[C.Head]={Point,FlightClock,1.-FMath::Exp((C.Since-FlightClock)/16.)};
  }
  for(const auto& Track:Motion){
   auto* Part=Track.Node.Get();if(!Part)continue;

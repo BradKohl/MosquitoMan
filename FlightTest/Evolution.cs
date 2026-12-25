@@ -107,10 +107,10 @@ partial class Flight {
   if(saveSwarm)try{Directory.CreateDirectory(Path.GetDirectoryName(JournalFile));File.WriteAllText(JournalFile,record.ToString());}catch(IOException){}catch(UnauthorizedAccessException){}
  }
  int Known(){int n=0;for(int i=0;i<11;i++)if((record&(1<<i))!=0)n++;return n;}
- int CountSites(){int n=0;for(int i=0;i<6;i++)if((locations&(1<<i))!=0)n++;return n;}
+ int CountSites(){int n=0;for(int i=0;i<8;i++)if((locations&(1<<i))!=0)n++;return n;}
  void Nursery(V c){
-  int i=c.z< -1?5:c.x<-25?2:c.x<0?1:c.x>25?4:c.x>12?3:0;
-  if(firstHabitat<0)firstHabitat=new[]{6,1,5,3,4,7}[i];
+  int i=c.z>8?6:c.y>40&&c.x< -12&&c.x> -20?7:c.z< -1?5:c.x<-25?2:c.x<0?1:c.x>25?4:c.x>12?3:0;
+  if(firstHabitat<0)firstHabitat=new[]{6,1,5,3,4,7,2,6}[i];
   locations|=1<<i;
   if(nightRun&&CountSites()>=3){nightRun=false;record|=2048;SaveJournal();ShowNote("Migration complete   /   Bonus founder trait",7);}
  }

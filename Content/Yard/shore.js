@@ -62,6 +62,7 @@ for(let i=0;i<370;i++){
 for(let i=0;i<155;i++){
  let a=6.283*rand(),d=27+rand()*23,h=5+rand()*10
  let p=[-13+d*cos(a),-1+d*sin(a),0]
+ if(require('./river').clear(p[0],p[1]))continue
  if(p[0]>3&&p[0]<23&&p[1]>-9&&p[1]<14)continue
  line(0,'423d30',p,vec(p,0,0,h*.86),.23,.081,3)
  for(let j=0;j<10;j++){

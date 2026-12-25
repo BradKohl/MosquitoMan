@@ -57,12 +57,7 @@ module.exports=function(a,put,box,orb,r){
  put('lizard','589643',x,y-2,.065,.4,.14,.12)
  for(let k of [-1,1])for(let j of [-1,1])orb('477736',x+j*.11,y-2+k*.09,.04,.06,.18,.05)
  orb('487538',x+.26,y-2,.04,.31,.052,.055)
- for(let j=0;j<4;j++){
- let bx=x-3+j*2,bz=3+j*1.2
- put('bird','433743',bx,y+1+j*.8,bz,.51,.25,.27)
- for(let k of [-1,1])put('bird','695659',bx,y+1+j*.8+k*.32,bz+.06,.33,.58,.084)
- put('bird','e49d37',bx-.29,y+1+j*.8,bz,.18,.103,.116)
- }}
+ }
 }
 
 

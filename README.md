@@ -1,6 +1,12 @@
-# Mosquito Man 0.19 / High Alert - Low Tide
+# Mosquito Man 0.20 / High Alert - Glasswater
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Glasswater
+
+Follow the paved road from the garage, or take the dirt spur and rejoin it at Kingfisher Bridge. Press Y repeatedly to visit Glasswater Falls, the bridge, the tidal delta, the crocodile and the driveway. Watch for downwash at the falls and the crocodile's jaws. The spring pool and still backwater are separate nurseries.
+
+Settle on a branch near the campsites and watch for a squirrel answering a woodpecker. Dogs spring forward, cats crouch and pounce, and crabs wave their claws. Nearby animals can answer each other after a short delay or shy away from a threat. Each has a quieter solo routine. Follow a flock over the river to the beach. Only gulls stay on the shore. There is exactly one black swan.
 
 ## Low Tide
 
@@ -16,7 +22,7 @@ Auto Skeeter-Time now gives half the previous warning distance for existing haza
 
 ## Sensory Vision
 
-Press V to switch between the clear world and the sensory overlay. The overlay combines a grayscale landscape, body heat, exhaled CO2, winding mint and amber scent strands, sight and hearing cones, and pulsating blood vessels. T filters heat, breath and scent. G filters cones. Detection and bite rewards stay active in both views.
+Press V to switch between the clear world and the sensory overlay. Both views keep natural colors. The overlay combines body heat, exhaled CO2, winding mint and amber scent strands, sight and hearing cones, and pulsating blood vessels. Scent marks the last 6.5 seconds of actual movement, even when V was off. Breath rises from the current mouth. Both curl and thicken at rest and drift in passing gusts. T filters heat, breath and scent. G filters cones. Detection and bite rewards stay active in both views.
 
 | Target | Feeding rate | Overdrive |
 | --- | ---: | ---: |

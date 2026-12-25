@@ -7,15 +7,33 @@
 #include "FlightMode.generated.h"
 
 struct FPortraitPart { int32 Group; FString Hex; FVector Center,Radii; FQuat Axis; };
+struct FWildPerformer {
+ int32 Id=0,Count=0,Mode=0,Turn=0,Rank=0;
+ FVector Local=FVector::ZeroVector,Point=FVector::ZeroVector,Dir=FVector::ZeroVector;
+ double Radius=0,Duration=0,Next=0,Start=-100;
+ TArray<double> Data;
+ void Begin(double Time,int Action,FVector Toward){
+  Start=Time;Dir=Toward;Mode=Action;++Turn;
+  Next=Time+Duration+2.1+FMath::Fmod(Id*1.37+Turn*2.76,4.8);
+ }
+};
 struct FWindPose {
+ FTransform Gesture=FTransform::Identity;
+ double Flutter=0;
  double Startled=-10; bool Rig=false; FTransform Animated=FTransform::Identity;
  FVector Pivot=FVector::ZeroVector;
  TArray<FVector4> Samples; TArray<double> Rolls;
  TWeakObjectPtr<USceneComponent> Node;
  FTransform At(double Time) const;
 };
+struct FScentDeposit { FVector Point; double Time,Still; };
 struct FMeadowSubject {
- double WalkClock=0,Itch=-10,Chills=-20,NextBite=0,ChillLock=0,Wary=0,CheckUntil=0,NextSample=0; int32 Bites=0,Sample=0;bool Brushed=false;FVector HomeEye,HomeNose; TArray<FVector> Breaths;
+ TArray<FScentDeposit> Trail;
+ FVector Anchor=FVector::ZeroVector;
+ double Since=0;
+ int32 Head=0;
+ bool Human=false;
+ double WalkClock=0,Itch=-10,Chills=-20,NextBite=0,ChillLock=0,Wary=0,CheckUntil=0; int32 Bites=0;bool Brushed=false;FVector HomeEye,HomeNose;
  double SleepUntil=0,Immune=0,Memory=0; int32 Track=0; FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
 
 UCLASS()
@@ -86,6 +104,9 @@ public:
  float Pinch=0;
  FVector SwatSource=FVector::ZeroVector;
  void CoastTick(float Dt);
+ int32 RiverStop=0;
+ void RiverTick(float Dt);
+ void VisitRiver(APlayerController* PC);
  int32 CashRelics();
  float Threat=0; bool AutoSlow=true,Choosing=false;
  float Slow=0,Alert=0,Lockout=0;
@@ -104,13 +125,13 @@ public:
  void AnimateStride(const FQuat& Frame);
  float Kick=0;
  TArray<FVector> Enemies,Webs,Flock;
- TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> BirdMeshes;
+ TArray<int32> FlockTracks;
  TArray<FVector> GliderJaws;
  TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> ShoreLayers[2];
  int32 ShoreTier=-1;
  TWeakObjectPtr<class UPointLightComponent> EmberLight;
  float FlightClock=0;
- FVector BirdOffset=FVector::ZeroVector;
+
  void Danger(FVector Point);
  FVector DangerPoint=FVector::ZeroVector;
  TArray<FWindPose> Motion;
@@ -122,6 +143,8 @@ public:
  TArray<uint8> Panic;
  double Exposure=0,Tension=0,Pulse=1,Rise=0;
  int32 HitFrame=12000,DeathFrame=24000,Hits=0;
+ TArray<FWildPerformer> Wildlife;
+ void Encounters();
  void ReadMotion();
  void AnimateForest();
  void SnapNearby();

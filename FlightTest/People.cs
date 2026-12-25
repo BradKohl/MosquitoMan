@@ -11,9 +11,6 @@ partial class Flight {
   public V origin,baseEye,baseNose;
   public Pose face;
   public Pose[] joints=new Pose[12];
-  public V[] breaths=new V[36];
-  public int sample;
-  public double nextSample;
   public bool fever(double t){return chills>t;}
  }
  List<Person> campers=new List<Person>();
@@ -27,7 +24,6 @@ partial class Flight {
    Person h=new Person{c=c,baseId=c.track,prone=c.kind=="sleeper",chair=c.core.z<1.5,origin=new V(c.core.x,c.core.y,0),baseEye=c.eye,baseNose=c.nose};
    c.person=h;campers.Add(h);
    for(int i=0;i<(h.prone?1:12);i++)owner.Add(c.track+i,h);
-   for(int i=0;i<36;i++)h.breaths[i]=c.nose;
   }
   PeopleTick(0,true);Animate();
  }
@@ -92,7 +88,6 @@ partial class Flight {
     }
     h.face=h.joints[1];c.eye=h.face.Apply(new V(-.162,0,.025));c.nose=h.face.Apply(new V(-.176,0,-.054));
    }
-   if(init||t>=h.nextSample){h.nextSample=t+.05;h.sample=(h.sample+1)%36;h.breaths[h.sample]=c.nose;}
   }
  }
  void PeopleTest(){

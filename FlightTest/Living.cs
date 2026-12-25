@@ -19,12 +19,100 @@ partial class Flight {
    return new V(p.x*Math.Cos(yaw)-p.y*Math.Sin(yaw),p.y*Math.Cos(yaw)+p.x*Math.Sin(yaw),p.z);}
   public V Apply(V p){return Rotate(p)+delta;}
  }
+ class Performer {
+  public int id,count,mode,turn;
+  public V local,point,dir;
+  public double radius,duration,rank,next,start=-100;
+  public double[] data;
+  public Performer(string row){
+   data=Array.ConvertAll(row.Split(','),double.Parse);
+   id=(int)data[0];count=(int)data[1];local=new V(data[2],data[3],data[4]);
+   radius=data[5];duration=data[6];rank=data[7];next=.25+(id*1.618)%5;
+  }
+  public void Begin(double t,int action,V toward){
+   mode=action;dir=toward;start=t;turn++;
+   next=t+duration+2.1+(id*1.37+turn*2.76)%4.8;
+  }
+ }
+ List<Performer> wildlife=new List<Performer>();
+ double lastWild=-1;
+ void Encounters(){
+  double t=flightClock;
+  bool reset=t<lastWild||t-lastWild>1;
+  lastWild=t;
+  foreach(var a in wildlife){
+   if(reset){a.start=-100;a.next=t+.25+(a.id*1.618)%5;a.turn=0;}
+   var track=motions[a.id];
+   a.point=track.At(track.startled>=0?Math.Min(3.999,Math.Max(0,t-track.startled)):t).Apply(a.local);
+   for(int j=0;j<a.count;j++)motions[a.id+j].gesture=new Pose();
+  }
+  foreach(var a in wildlife){
+   if(t>=a.next){
+    Performer b=null;double best=a.radius;
+    foreach(var candidate in wildlife){
+     if(candidate==a||candidate.start+candidate.duration+.85>t)continue;
+     double d=(candidate.point-a.point).Len;
+     if(d<best&&d<candidate.radius&&d>.08){best=d;b=candidate;}
+    }
+    if(b!=null&&a.turn%3!=2){
+     V v=b.point-a.point;v.z=0;v=v.Unit;
+     a.Begin(t,b.rank>a.rank?2:1,v);
+     b.Begin(t+.21+.09*(b.id%4),a.rank>b.rank?2:1,v*(-1));
+    }else a.Begin(t,0,new V(Math.Cos(a.id+t),Math.Sin(a.id+t),0));
+   }
+  }
+  foreach(var a in wildlife){
+   double frame=(t-a.start)*32/a.duration;
+   if(frame<0||frame>=32)continue;
+   int n=(int)frame,k=8+4*(33*a.mode+n);
+   double f=frame-n;
+   double dx=a.data[k]+(a.data[k+4]-a.data[k])*f,dy=a.data[k+1]+(a.data[k+5]-a.data[k+1])*f;
+   double dz=a.data[k+2]+(a.data[k+6]-a.data[k+2])*f,yaw=a.data[k+3]+(a.data[k+7]-a.data[k+3])*f;
+   V offset=a.dir*dx+Z.Cross(a.dir)*dy+Z*dz;
+   Pose pose=new Pose{yaw=yaw};
+   pose.delta=a.point-pose.Rotate(a.point)+offset;
+   double u=frame/32,pulse=Math.Pow(Math.Sin(Pi*u),2),flutter=pulse*Math.Sin(8*Pi*u);
+   int accent=(int)a.data[404];
+   for(int j=0;j<a.count;j++){
+    Pose g=pose;
+    if(j>0)switch(accent){
+     case 1:if(j==3)g.delta+=Z*(.046*flutter);break;
+     case 2:g.delta+=Z*(.065*flutter);break;
+     case 3:g.delta-=Z*(.105*pulse);break;
+     case 4:if(j==1)g.delta-=Z*(.084*pulse);break;
+     case 5:g.delta-=Z*(.013*j*pulse);break;
+     case 6:g.bank=(j==1?-1:1)*flutter*(a.mode==0?.16:.32);break;
+    }
+    motions[a.id+j].gesture=g;
+   }
+  }
+ }
+ void EncounterTest(){
+  Check(wildlife.Count==167,"all wildlife rigs");
+  var acted=new HashSet<int>();var solo=new HashSet<int>();
+  var birds=life.FindAll(c=>c.flyingBird);var prev=new V[birds.Count];
+  for(int i=0;i<=660;i++){
+   flightClock=i*.1;Animate();
+   for(int j=0;j<birds.Count;j++){
+    Pose p=motions[birds[j].track].current;
+    if(i>0)Check(p.Rotate(new V(1,0,0)).Dot(p.delta-prev[j])>0,"forward during gestures "+birds[j].kind);
+    if(birds[j].kind=="gull")Check(p.delta.y>=91&&p.delta.y<=134,"coastal gestures");
+    prev[j]=p.delta;
+   }
+   foreach(var a in wildlife)if(a.start>=0&&flightClock>=a.start&&flightClock<a.start+a.duration){
+    if(a.mode==0)solo.Add(a.id);else acted.Add(a.id);
+   }
+  }
+  Console.WriteLine("66s wildlife: "+solo.Count+" solo, "+acted.Count+" social");
+  Check(acted.Count>65&&solo.Count>140,"wildlife exchange coverage");
+  flightClock=0;Animate();
+ }
  class Track {
   public double startled=-10;
   public V pivot;
   public double[] data;
   public List<Body> parts=new List<Body>();
-  public Pose current;
+  public Pose current,gesture;
   readonly int stride;
   public Track(string line){
    stride=line.StartsWith("R,")?5:4;if(stride==5)line=line.Substring(2);
@@ -48,17 +136,20 @@ partial class Flight {
  List<Track> motions=new List<Track>{null};
  Body riding;
  void LoadMotion(){
+  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","encounters.csv")))wildlife.Add(new Performer(row));
   foreach(string l in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","motion.csv")))motions.Add(new Track(l));
   foreach(var b in yard)if(b.track>0){motions[b.track].parts.Add(b);b.rest=b.p;}
+  foreach(var c in life)c.flyingBird=c.track>0&&motions[c.track].parts.Exists(part=>part.kind=="bird");
  }
  void CompileMotion(){
   for(int i=1;i<motions.Count;i++){
-   glNewList(palette+20+i,4864);glBegin(4);
+   glNewList(palette+2000+i,4864);glBegin(4);
    foreach(var b in motions[i].parts){V saved=b.p;b.p=b.rest;Mesh(b);b.p=saved;}
    glEnd();glEndList();
   }
  }
  void Animate(){
+  Encounters();
   for(int i=1;i<motions.Count;i++){
    var m=motions[i];Person h;Pose p=owner.TryGetValue(i,out h)?h.joints[i-h.baseId]:m.At(flightClock);
    if(m.parts.Count>0&&m.parts[0].kind=="skink"){
@@ -66,6 +157,7 @@ partial class Flight {
     if(flightClock-m.startled>=4&&(pos-m.parts[0].rest).Len<.95)m.startled=flightClock;
     p=m.At(Math.Min(3.999,Math.Max(0,flightClock-m.startled)));
    }
+   if(m.gesture.bank!=0||m.gesture.yaw!=0||m.gesture.delta.Len>0){p.delta=m.gesture.Apply(p.delta);p.yaw+=m.gesture.yaw;p.bank+=m.gesture.bank;}
    if(riding!=null&&riding.track==i&&!air&&!fall){
     pos=p.Apply(m.current.Inverse(pos-m.current.delta));
     heading=p.Rotate(m.current.Inverse(heading));up=normal=p.Rotate(m.current.Inverse(normal));
@@ -73,11 +165,12 @@ partial class Flight {
    m.current=p;
    foreach(var b in m.parts){b.p=p.Apply(b.rest);b.rotation=p;}
   }
+  RecordScents();
  }
  void DrawMotion(){
   for(int i=1;i<motions.Count;i++){
    Pose p=motions[i].current;
-   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+20+i);glPopMatrix();
+   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+2000+i);glPopMatrix();
   }
   glBegin(4);
   foreach(var b in roe)if((b.p-pos).Len<4)Mesh(b);

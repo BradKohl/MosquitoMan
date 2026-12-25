@@ -5,8 +5,10 @@ using System.Runtime.InteropServices;
 partial class Flight {
  [DllImport("opengl32")]static extern void glDepthMask(byte enabled);
  class Creature {
+  public Trail trail=new Trail();
   public Person person;public int track;public string kind;
   public V eye,nose,core,end;
+  public bool flyingBird;
   public double radius,phase,suspicion,sleep,immune,memory;
   public Creature(string row,int index){
    string[] t=row.Split(',');kind=t[0];track=(int)double.Parse(t[14]);phase=index*2.399;
@@ -24,7 +26,6 @@ partial class Flight {
  V swatSource;
  double kick;
  const double reach=3.6,half=.64;
- static V BirdAt(double t){return new V(-6*Math.Sin(t*.75),.5*Math.Sin(t*1.5),.52*Math.Sin(2*t));}
  void ReadLife(){
   foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","creatures.csv")))life.Add(new Creature(row,life.Count));
  }
@@ -33,7 +34,7 @@ partial class Flight {
   double m=(-h-v)/d,n=(h-v)/d;lo=Math.Max(lo,Math.Min(m,n));hi=Math.Min(hi,Math.Max(m,n));return lo<hi;
  }
  static double Entry(Body b,V origin,V ray){
-  V p=origin-b.p,h=b.h;if(b.track!=0){p=b.rotation.Inverse(p);ray=b.rotation.Inverse(ray);}
+  V p=origin-b.p,h=b.h;if(b.track!=0||b.strip){p=b.rotation.Inverse(p);ray=b.rotation.Inverse(ray);}
   if(b.kind=="wood"){
    double lo=0,hi=1,z=p.Dot(b.axis),dz=ray.Dot(b.axis);
    if(!Slab(z,dz,b.halfLength,ref lo,ref hi))return 1;
@@ -101,46 +102,89 @@ partial class Flight {
    ColorOf(tint,1,strength);P(center);ColorOf(tint,1,0);P(center+last);P(center+d);last=d;
   }
  }
+ // Record world positions even when vision is off. Time is simulation time.
+ struct Deposit { public V point; public double time,still; }
+ class Trail {
+  public Deposit[] dots=new Deposit[104];
+  public int head,count;
+  public V anchor;
+  public double since;
+  public void Add(V p,double t,double radius){
+   double dt=t-dots[head].time;
+   if(count>0&&dt>=0&&dt<.06249)return;
+   if(dt<0||dt>.35)count=0;
+   if(count==0||(p-anchor).Len>Math.Max(.055,radius*.65)){anchor=p;since=t;}
+   head=(head+1)%dots.Length;count=Math.Min(count+1,dots.Length);
+   dots[head]=new Deposit{point=p,time=t,still=1-Math.Exp((since-t)/16)};
+  }
+ }
+ void RecordScents(){
+  foreach(var c in life){
+   V point=c.person!=null&&!c.person.prone?c.person.face.delta:c.track>0?motions[c.track].current.Apply(c.core):c.core;
+   c.trail.Add(point,flightClock,c.radius);
+  }
+ }
+ // Integral of a travelling two-second gust. Displaced scent stays displaced.
+ static double Front(double t){
+  double cycle=Math.Floor(t/13),x=Math.Min(1,(t-cycle*13)/2);
+  return cycle+x*x*(3-2*x);
+ }
+ static V Drift(V p,double t,double age){
+  double u=t-.12*p.y-.045*p.x-4;
+  return new V(.22+.16*Math.Sin(.07*p.y),.84,.105)*(Front(u)-Front(u-age));
+ }
+ void DrawAir(Creature c,V core,V mouth,V side,V vertical,double dist,double fade){
+  Trail trail=c.trail;
+  double still=trail.count==0?0:trail.dots[trail.head].still;
+  double span=Math.Min(1,c.radius*3.8),clock=flightClock;
+  if(dist<17){
+   bool ill=c.person!=null&&c.person.fever(clock);
+   for(int i=0;i<42;i++){
+    double f=i/42.0,age=f*(2.2+.65*still),t=clock-age;
+    double a=c.phase+2.3*t+f*(5+5*still)+(i%3)*2*Pi/3;
+    double r=f*(.10+.095*still+.06*Math.Sin(5*t+c.phase));
+    V p=mouth+new V(r*Math.Cos(a),r*Math.Sin(a),age*(ill?.43:.34)+.04*f*Math.Sin(t*7))*span+Drift(mouth,clock,age);
+    double puff=.25+.75*Math.Pow(.5+.5*Math.Cos(3.7*t+c.phase),3);
+    Glow(p,side,vertical,span*(.048+.175*f)*(1+.14*still),ill?0xa8ff69:0x9cefff,fade*(1-f)*puff*(ill?.38:.22)*(1+.24*still));
+   }
+  }
+  V oldMint=core,oldGold=core;
+  for(int i=0;i<trail.count;i++){
+   Deposit d=trail.dots[(trail.head+trail.dots.Length-i)%trail.dots.Length];
+   double age=clock-d.time,f=age/6.5;if(f>=1||age<0)break;
+   if((d.point-pos).Len>13){oldMint=oldGold=d.point;continue;}
+   double a=d.time*3.4+c.phase+.68*age+f*d.still*7;
+   double r=span*(.019+.038*f+.031*d.still);
+   V curl=new V(Math.Cos(a),Math.Sin(a),.65*Math.Cos(a*1.37))*r;
+   V p=d.point+Drift(d.point,clock,age)+Z*(span*f*(.13+.34*d.still));
+   V mint=p+curl,gold=p-curl;
+   double range=(p-pos).Len;
+   if(range<11&&(mint-oldMint).Len<1.6){
+    double alpha=.57*(1-f)*Math.Min(1,(11-range)/3)*(1+.22*d.still);
+    double width=Math.Min(.0032,range*.0017)*(1+.26*d.still);
+    Artery(oldMint,mint,(mint-oldMint).Cross(pos-mint).Unit*width,alpha,0x39ffbc);
+    Artery(oldGold,gold,(gold-oldGold).Cross(pos-gold).Unit*(width*.8),alpha,0xffac25);
+   }
+   oldMint=mint;oldGold=gold;
+  }
+ }
  void DrawSenses(V side,V vertical){
   if(!senses&&!cones&&!Has(5))return;
   glDepthMask(0);glBlendFunc(770,1);glBegin(4);
   foreach(var c in life){
-   V at=c.kind=="bird"?BirdAt(flightClock):new V();
+
    Pose pose=c.track>0?motions[c.track].current:new Pose();
    V core=pose.Apply(c.core),end=pose.Apply(c.end);if(c.person!=null&&!c.person.prone){core=c.person.face.delta;end=c.person.joints[0].delta-Z*.17;}
-   double dist=(core+at-pos).Len;
+   double dist=(core-pos).Len;
+   if(senses)DrawAir(c,core,c.person!=null?c.nose:pose.Apply(c.nose),side,vertical,dist,Math.Min(1,(17-dist)/6));
    if(dist>(Has(5)?9:17))continue;
    double fade=Math.Min(1,(17-dist)/6)*Math.Min(1,dist/(c.radius*1.25));
    if(senses){
     double pulse=.72+.22*Math.Sin(6*flightClock+c.phase);
     int steps=1+(int)Math.Ceiling((c.end-c.core).Len/(c.radius*1.15));
     for(int i=0;i<steps;i++){
-     V p=core+at+(end-core)*(i/(double)Math.Max(1,steps-1));
+     V p=core+(end-core)*(i/(double)Math.Max(1,steps-1));
      Glow(p+(pos-p).Unit*c.radius*.72,side,vertical,c.radius*1.56,0xff122c,fade*pulse*.22);
-    }
-    double span=Math.Min(1,c.radius*3.8);
-    V oldMint=new V(),oldGold=new V();
-    int samples=c.kind=="bird"?96:36;
-    for(int i=0;i<samples;i++){
-     double f=i/(double)samples,age=f*1.65,t=flightClock-age;
-     V p=(c.track>0?(c.kind=="skink"?motions[c.track].current:motions[c.track].At(t)).Apply(c.nose):c.nose)+(c.kind=="bird"?BirdAt(t):new V());
-     if(c.person!=null)p=c.person.breaths[(c.person.sample+36-(int)(age*20))%36];
-     V ex=(c.kind=="sleeper"||c.kind=="infant")?Z:c.kind=="awake"?c.Look(t):new V(-1,0,.12);
-     p+=ex*((1-Math.Exp(-age*4))*.46*span)+new V(.07*age,.34*age+.054*Math.Sin(6*t+c.phase)*f,.2*age+.065*f*Math.Sin(8*t+c.phase));
-     bool ill=c.person!=null&&c.person.fever(flightClock);if(ill)p+=Z*(f*.18);
-     // Scent rides the same wind and sampled path as exhaled mist.
-     double twist=12*f+c.phase+flightClock*1.8;
-     V curl=(side*Math.Cos(twist)+vertical*Math.Sin(twist))*(span*(.022+.057*f));
-     V mint=p+curl,gold=p-curl;
-     if(i>0&&dist<11&&(mint-oldMint).Len<.85){
-      double lineWidth=Math.Min(.0032,(mint-pos).Len*.0017);
-      double strand=fade*(1-f)*.62*Math.Min(1,(11-dist)/3);
-      Artery(oldMint,mint,(mint-oldMint).Cross(pos-mint).Unit*lineWidth,strand,0x39ffbc);
-      Artery(oldGold,gold,(gold-oldGold).Cross(pos-gold).Unit*Math.Min(.0024,(gold-pos).Len*.0014),strand,0xffac25);
-     }
-     oldMint=mint;oldGold=gold;
-     double puff=.18+.82*Math.Pow(.5+.5*Math.Cos(3.7*t+c.phase),3);
-     Glow(p,side,vertical,(.060+.152*f)*span,ill?0xa8ff69:0x9cefff,fade*(1-f)*puff*(ill?.54:c.kind=="bird"?.17:.29));
     }
    }
   }
@@ -178,10 +222,17 @@ partial class Flight {
   glDepthMask(1);
  }
  void VisionTest(){
+  Trail tr=new Trail();V start=new V(1,2,3);
+  for(int i=0;i<=320;i++)tr.Add(start,i*.1,.2);
+  Check(tr.count==104&&tr.dots[tr.head].still>.85,"resting scent accumulates");
+  int resting=tr.head;tr.Add(start+Z,32.1,.2);
+  Check(tr.dots[tr.head].still==0&&(tr.dots[resting].point-start).Len==0,"old deposit stays behind");
+  Check(Drift(start,7,4).Len>.8&&Drift(start,10,2).Len==0&&Drift(start,5,0).Len==0,"gust catches older particles");
+
   var perch=yard.Find(b=>b.kind=="wood"&&(b.p-new V(-56,6.79,1.82)).Len<.001);
   V contact;Check(perch!=null&&Math.Abs(perch.Gap(new V(-56,6.79,1.94),out contact)-.02)<.001&&contact.z>.99,"branch perch");
   Check(Entry(perch,new V(-56,6.79,2.82),Z*(-2))<.5,"branch cover");
-  Check(life.Count==106&&life.FindAll(v=>v.kind=="skink").Count==5&&life.FindAll(v=>v.kind=="glider").Count==3&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==9&&life.FindAll(v=>v.kind=="bird").Count==21,"one sensor per subject");
+  Check(life.Count==179&&life.FindAll(v=>v.kind=="skink").Count==5&&life.FindAll(v=>v.kind=="glider").Count==4&&life.FindAll(v=>v.kind=="deer").Count==4&&life.FindAll(v=>v.kind=="rabbit").Count==4&&life.FindAll(v=>v.kind=="squirrel").Count==8&&life.FindAll(v=>v.kind=="woodpecker").Count==8&&life.FindAll(v=>v.kind=="bear").Count==6&&life.FindAll(v=>v.kind=="awake").Count==9&&life.FindAll(v=>v.flyingBird).Count==42&&life.FindAll(v=>v.kind=="blackswan").Count==1,"one sensor per subject");
   var guard=life.Find(v=>v.kind=="awake");
   Reset();pos=Ear(guard,1)+HearingAxis(1)*.75;UpdateNearby();vel=new V(3,0,0);
   double loud=Heard(guard);Check(loud>.6,"flight noise");

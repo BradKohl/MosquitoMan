@@ -59,7 +59,6 @@ partial class Flight{
    var c=life[i];
    V p=c.track>0?motions[c.track].current.Apply(c.core):c.core;
    if(c.person!=null&&!c.person.prone)p=c.person.face.delta;
-   if(c.kind=="bird")p+=BirdAt(flightClock);
    V diff=p-pos;
    if(lastMotionTime>=0&&step>0&&diff.Len<9&&diff.Unit.Dot(Aim)>.32){
     double speed=(diff-previousRelative[i]).Len/step;
