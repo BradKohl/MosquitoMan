@@ -8,7 +8,7 @@
 #include "Misc/Paths.h"
 
 void AMosquitoPawn::SetHeat(bool Enabled,bool Save){
- if(Enabled&&!BloodShapes.Num()){
+ if(!BloodShapes.Num()){
   auto Read=[](const TCHAR* File,int Width,TArray<TArray<double>>& Output){
    TArray<FString> Rows;
    FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard")/File));
@@ -73,7 +73,7 @@ void AFlightHUD::DrawHeat(AMosquitoPawn* Pilot){
    const float Size=float(FMath::Clamp(Focal*FMath::Min(2.6,Radius*.021)*B[6]*(1.+.58*Beat)/FMath::Max(3.,Dist),.68,4.));
    const float Alpha=float((.49+.5*Beat)*FMath::Min(1.,(17000.-Dist)/4000.)*FMath::Min(1.,B[6]*1.6));
    DrawLine(U.X,U.Y,W.X,W.Y,FLinearColor(1.f,0.f,.01f,.19f*Alpha),Size*4.5f);
-   DrawLine(U.X,U.Y,W.X,W.Y,FLinearColor(1.f,B[6]>.9?.067f:.009f,.018f,Alpha),Size*1.6f);
+   DrawLine(U.X,U.Y,W.X,W.Y,FLinearColor(1.f,B[6]>.9?.29f:.009f,.018f,Alpha),Size*1.6f);
   }
  }
 }

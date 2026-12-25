@@ -251,7 +251,7 @@ void AMosquitoPawn::BeginPlay(){
  FString Bank;
  if(FFileHelper::LoadFileToString(Bank,*(FPaths::ProjectSavedDir()/TEXT("Swarm.txt"))))Swarm=FMath::Max(0,FCString::Atoi(*Bank));
  FString SavedMode;
- if(FFileHelper::LoadFileToString(SavedMode,*(FPaths::ProjectSavedDir()/TEXT("HeatVision.txt"))))SetHeat(SavedMode.TrimStartAndEnd()==TEXT("1"),false);
+ SetHeat(FFileHelper::LoadFileToString(SavedMode,*(FPaths::ProjectSavedDir()/TEXT("HeatVision.txt")))&&SavedMode.TrimStartAndEnd()==TEXT("1"),false);
  if(FFileHelper::LoadFileToString(SavedMode,*(FPaths::ProjectSavedDir()/TEXT("Skeeter.txt"))))AutoSlow=SavedMode.TrimStartAndEnd()!=TEXT("0");
  TArray<FString> Rows;
  FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/yard.csv")));
@@ -295,7 +295,7 @@ void AMosquitoPawn::Respawn(){
  Ride.Reset();TapFlight=PlaceEgg=NearPond=OnPond=false;Feedback=0;Kick=0;SetActorLocation(Nest);Slow=Alert=Lockout=0;
  if(Controller)Controller->SetControlRotation(FRotator(6,0,0));
  Health=Energy=1;Flying=true;Falling=Full=Feeding=Consumed=false;
- NearFood=OnFood=CanPierce=BiteClick=false;
+ Flow=1;BittenTrack=-1;NearFood=OnFood=CanPierce=BiteClick=false;
  FootPart.Reset();FootItem=INDEX_NONE;
  VelocityMM=FVector::ZeroVector;Surface=FVector::UpVector;
  Hold=Meal=Threat=Grace=Dash=0;Jumps=0;
@@ -421,7 +421,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   if(TapFlight&&!Consumed&&Flying&&Energy>0){if(Gene(3)){Chain=ChainTime>0?Chain%3+1:1;ChainTime=.75f;if(Chain==3)NoiseBurst=.55f;}VelocityMM.Z=FMath::Min(Gene(3)?7000.:4600.,FMath::Max(0.,VelocityMM.Z)+2450.+(Gene(3)?720.*Chain:0.));Kick=.46f;}
   TapFlight=false;Hold=0;Consumed=false;
  }
- else if((Hold+=Dt)>.17f&&!Consumed){
+ else if((Hold+=Dt/(Slow>0?.16f:1.f))>=.34f-1.e-6f&&!Consumed){
   Consumed=true;
   if(Flying){Flying=false;Falling=true;Grace=0;SnapNearby();}
   else if(Energy>0){Flying=true;Falling=false;Grace=.15f;VelocityMM=Surface*1400.;}
@@ -489,16 +489,17 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  CanPierce=!Full&&OnFood&&HitFood&&Eye.Dot(Surface)<-.90&&Bite.Distance<=17.f*BodyScale&&
   Bite.GetComponent()==Support.GetComponent()&&Bite.Item==Support.Item&&Wish.IsNearlyZero()&&VelocityMM.Size()<50.;
  if(!CanPierce||!SamePart)Feeding=false;
- else if(BiteClick){Feeding=!Feeding;if(Feeding)Bitten(Support.GetComponent());}
+ if(!Feeding)Flow=CanPierce?PierceRate(Bite):1;
+ if(CanPierce&&SamePart&&BiteClick){Feeding=!Feeding;if(Feeding)Bitten(Support.GetComponent());}
  BiteClick=false;
  if(!Flying&&!Falling)StridePhase=FMath::Fmod(StridePhase+Dt*2.*UE_PI*FMath::Min(10.,VelocityMM.Size()*.012),2.*UE_PI);
  Ride.Reset();
  if(!Falling&&!Flying&&Support.GetComponent())Ride=Support.GetComponent()->GetAttachParent();
  FootPart=Support.bBlockingHit?Support.GetComponent():nullptr;FootItem=Support.Item;
- Health=FMath::Min(1.f,Health+Dt*(Feeding?(Swarm>=5?.26f:.2f):-1.f/(1800+450*Traits[1])));
- Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f:Flying?-1.f/(450.f*(1.f+.01f*FMath::Min(50,Swarm))):Falling?0.f:Wish.IsNearlyZero()?1.f/120:Run?1.f/600:1.f/300),0.f,1.f);
+ Health=FMath::Min(1.f,Health+Dt*(Feeding?Flow*(Swarm>=5?.26f:.2f):-1.f/(1800+450*Traits[1])));
+ Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f*Flow:Flying?-1.f/(450.f*(1.f+.01f*FMath::Min(50,Swarm))):Falling?0.f:Wish.IsNearlyZero()?1.f/120:Run?1.f/600:1.f/300),0.f,1.f);
  if(Feeding)GuardTime=0;
- if(Feeding&&!Full&&(Meal+=Dt)>=Capacity()){
+ if(Feeding&&!Full&&(Meal+=Dt*Flow)>=Capacity()){
   if(Gene(10))for(auto& C:Subjects)if(C.Kind==TEXT("awake")&&FVector::Dist(C.Eye,Feet)<1500&&C.Immune<=FlightClock){C.SleepUntil=FlightClock+7;C.Immune=FlightClock+32;C.Notice=0;}
   Meal=0;Full=true;Feeding=CanPierce=false;++MealsLearned;
  }
@@ -534,16 +535,11 @@ void AFlightHUD::DrawHUD(){
   DrawTexture(M->SwatPalm,CX-Size/3,CY-Size*.375f,Size*2/3,Size,1,1,-1,-1,FLinearColor::White,BLEND_Translucent);
  }
  if(!M->Options.Clean){
- DrawRect(M->GetActorLocation().X>8000?FLinearColor::Blue:FLinearColor(1.f,.32f,0.f),X-102,18,204,10);
- DrawRect(FLinearColor::Black,X-100,20,200,6);
- DrawRect(FLinearColor::Red,X-100,20,200*M->Health,6);
- DrawRect(FLinearColor::Yellow,X-100,31,200*M->Energy,4);
- DrawRect(FLinearColor(.02f,.04f,.08f),X-100,38,200,5);
- DrawRect(M->ReadyEgg()?FLinearColor(.06f,.73f,1):FLinearColor(.02f,.28f,.94f),X-100,38,200*(M->Draining?(25.-M->Cycle)/5.:M->Cycle/20.),5);
+ DrawMeters(M,X);
  }
  if(!M->Options.Clean&&M->Alert>.01f){
-  DrawRect(FLinearColor::Black,X-70,51,140,3);
-  DrawRect(FLinearColor(1.f,M->Alert>.72f?.12f:.62f,.04f),X-70,51,140*M->Alert,3);
+  DrawRect(FLinearColor::Black,X-70,64,140,3);
+  DrawRect(FLinearColor(1.f,M->Alert>.72f?.12f:.62f,.04f),X-70,64,140*M->Alert,3);
  }
  if(!M->ThirdPerson)for(int i=-8;i<=8;i++)DrawLine(X+i,H,X,H*((M->Feeding?.54f:.75f)-.058f*FMath::Sin(UE_PI*M->Kick/.46f)),FLinearColor::Black,1.6f);
  if(!M->Options.Clean&&!M->Choosing&&!M->SettingsOpen){
@@ -589,6 +585,11 @@ void AFlightHUD::DrawHUD(){
   if(M->Feeding){
    DrawRect(FLinearColor::Black,X-91,Y-8,182,6);
    DrawRect(Mint,X-90,Y-7,180*M->Meal/M->Capacity(),4);
+  }
+  if(M->CanPierce&&M->Flow>1&&(M->Feeding||M->HeatVision)){
+   const bool Arterial=M->Flow==4;
+   DrawRect(FLinearColor(.01f,.02f,.02f,.91f),X-135,Y-42,270,28);
+   DrawText(Arterial?TEXT("Artery  4x   /   High risk"):TEXT("Vein  2x"),Arterial?FLinearColor(1,.52f,.13f):Mint,X-114,Y-39,nullptr,1.16f);
   }
   if(Teach&&!M->NearPond&&(M->OnFood||M->NearFood)){
    const TCHAR* Hint=M->Feeding?TEXT("Feeding   /   Click to release"):M->CanPierce?TEXT("Left click to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold Space to land on skin or fur");

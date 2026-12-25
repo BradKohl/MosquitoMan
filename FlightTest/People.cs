@@ -33,12 +33,14 @@ partial class Flight {
  }
  void Bitten(Body part){
   Person h;
-  if(part==null||!owner.TryGetValue(part.track,out h)||flightClock<h.nextBite)return;
+  if(part==null||!owner.TryGetValue(part.track,out h))return;
+  if(flow==4){h.c.suspicion=Math.Max(.68,h.c.suspicion);h.checkUntil=flightClock+5;}
+  if(flightClock<h.nextBite)return;
   h.bites++;h.nextBite=flightClock+3.8;h.brushed=false;
-  h.suspicion=Math.Min(1,h.suspicion+.32);
-  h.itch=flightClock+(h.prone?5.4:2.05-.7*stress-.5*h.suspicion);
+  h.suspicion=Math.Min(1,h.suspicion+(flow==4?.65:.32));
+  h.itch=flightClock+(flow==4?(h.prone?.92:.76):h.prone?5.4:2.05-.7*stress-.5*h.suspicion);
   h.checkUntil=h.itch+4;
-  h.c.suspicion=Math.Min(.95,h.c.suspicion+.28);
+  h.c.suspicion=Math.Min(.95,h.c.suspicion+(flow==4?0:.28));
   foreach(var friend in campers)if(friend!=h&&!friend.prone&&(friend.c.eye-h.c.eye).Len<6)friend.suspicion=Math.Min(1,friend.suspicion+.13);
   if(h.bites%2==0&&flightClock>=h.immune){
    h.chills=flightClock+14;h.immune=flightClock+38;

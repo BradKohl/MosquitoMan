@@ -24,7 +24,7 @@ partial class Flight{
  void WorldPalette(){
   gray=heat;palette=heat?1000:0;
   if(heat&&!heatCompiled){
-   vessels=Circulation("vascular");branches=Circulation("pulse");
+   vessels=Circulation("vascular");
    Compile();CompileShore();CompileMotion();heatCompiled=true;
   }
  }
@@ -54,7 +54,7 @@ partial class Flight{
     V a=SurfacePoint(b,0,h,axis),q=SurfacePoint(b,3,h,axis),mid=(a+q)*.5;
     V n=new V(mid.x/(h.x*h.x),mid.y/(h.y*h.y),mid.z/(h.z*h.z));
     if(n.Dot(camera-mid)<0)continue;
-    V p=center+pose.Rotate(a*1.022),end=center+pose.Rotate(q*1.022);
+    V p=center+pose.Rotate(a*(1+Math.Min(.022,.00025/r))),end=center+pose.Rotate(q*(1+Math.Min(.022,.00025/r)));
     double wave=.5+.5*Math.Cos(2*Pi*(phase-b[7]));
     double beat=wave*wave*wave*wave;
     double size=Math.Max(.52*pixel*d,Math.Min(.0026,r*.021)*b[6]*(1+.58*beat));
@@ -62,7 +62,7 @@ partial class Flight{
     double glow=(.49+.5*beat)*Math.Min(1,(17-d)/4)*Math.Min(1,b[6]*1.6);
     Artery(p,end,across*4,.17*glow,0xff0205);
     Artery(p,end,across*2,.33*glow,0xff0104);
-    Artery(p,end,across,glow,b[6]>.9?0xff4535:0xff1429);
+    Artery(p,end,across,glow,b[6]>.9?0xff913e:0xff123a);
    }
   }
   glEnd();glDepthMask(1);glBlendFunc(770,771);

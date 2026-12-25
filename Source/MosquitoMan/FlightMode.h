@@ -33,6 +33,8 @@ public:
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
  float Energy=1, Health=1;
+ int32 Flow=1,BittenTrack=-1;
+ int32 PierceRate(const FHitResult& Bite)const;
  bool Feeding=false, Full=false;
  bool NearFood=false, OnFood=false, CanPierce=false;
  int32 MealsLearned=0;
@@ -169,6 +171,7 @@ class AFlightHUD : public AHUD {
 public:
  virtual void DrawHUD() override;
  UPROPERTY() TObjectPtr<class UTexture2D> MistSprite;
+ void DrawMeters(AMosquitoPawn* M,float X);
  void DrawHeat(AMosquitoPawn* Pilot);
  void DrawSenses(AMosquitoPawn* Pilot);
  bool DragAngle=false;

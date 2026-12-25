@@ -1,0 +1,80 @@
+using System;
+partial class Flight{
+ int flow=1;
+ void PierceTest(){
+  foreach(int speed in new[]{1,2,4}){
+   Reset();Body targetPart=new Body("pet,884422,0,0,10,.4,.4,.4");
+   double[] branch=Array.Find(branches,b=>Math.Abs(b[6]-(speed==4?1:.82))<.001&&Math.Abs(b[0])<.001);
+   V n=speed==1?new V(1,0,0):SurfacePoint(branch,0,targetPart.h,0).Unit;
+   pos=targetPart.p+n*(.2+R);air=false;normal=up=n;heading=n.Cross(Z).Unit;pitch=-Pi/2;health=energy=.01;
+   UpdateNearby();nearby.Add(targetPart);Step(.001);clicked=true;
+   int ticks=0;while(!full&&ticks<5010){Step(.001);ticks++;}
+   Check(flow==speed&&Math.Abs(ticks-5000/speed)<=1&&health>.999&&energy>.999,"feed "+speed+"x ticks="+ticks+" rate="+flow);
+   nearby.Remove(targetPart);
+  }
+  Reset();var h=campers.Find(p=>!p.prone&&!p.chair);
+  var body=motions[h.baseId+1].parts[0];
+  pos=h.c.eye-h.c.Look(0)*.55;flow=4;feet=body;feeding=true;air=false;Bitten(body);UpdateNearby();
+  Detect(.32);Check(threat>0,"felt artery behind head");
+  h.suspicion=h.nextBite=h.checkUntil=h.bites=0;h.itch=-10;h.c.memory=0;
+  foreach(var other in campers)other.suspicion=0;
+  Reset();
+ }
+ // Intersect the aim ray with the actual ellipsoid, in its moving local frame.
+ int PierceRate(Body part,V origin,V ray){
+  V p=part.rotation.Inverse(origin-part.p),u=part.rotation.Inverse(ray),h=part.h;
+  V o=new V(p.x/h.x,p.y/h.y,p.z/h.z),v=new V(u.x/h.x,u.y/h.y,u.z/h.z);
+  double a=v.Dot(v),b=o.Dot(v),disc=b*b-a*(o.Dot(o)-1);
+  if(disc<0||b>=0||a<1e-12)return 1;
+  double t=(-b-Math.Sqrt(disc))/a;
+  if(t>.0171*BodyScale)return 1;
+  V hit=p+u*Math.Max(0,t);
+  return VesselAt(hit,h);
+ }
+ int VesselAt(V hit,V h){
+  int axis=h.z>h.x&&h.z>h.y?2:h.y>h.x?1:0,rate=1;
+  double radius=Math.Max(h.x,Math.Max(h.y,h.z)),best=1.00001;
+  foreach(double[] b in branches){
+   V a=SurfacePoint(b,0,h,axis),d=SurfacePoint(b,3,h,axis)-a;
+   V q=a+d*Math.Max(0,Math.Min(1,(hit-a).Dot(d)/Math.Max(1e-12,d.Dot(d))));
+   double width=Math.Min(.0026,radius*.021)*b[6]+.00055*BodyScale;
+   // The visible chords sit just inside the curved surface. Compare on that surface.
+   double scale=new V(q.x/h.x,q.y/h.y,q.z/h.z).Len;
+   double distance=(hit-q*(1/scale)).Len/width;
+   if(distance<best){best=distance;rate=b[6]>.9?4:2;}
+  }
+  return rate;
+ }
+ string FlowHint(){
+  if(gallery||menu||choosing||!canPierce||flow==1||(!heat&&!feeding))return "";
+  return (flow==4?"Artery  4x   /   High risk":"Vein  2x")+(feeding?"   /   Click to release":"   /   Click to feed");
+ }
+ static readonly string[] symbols={"..###...###..",".#####.#####.","#############","#############","#############",".###########.","..#########..","...#######...","....#####....",".....###.....","......#......",".......####..","......####...",".....####....","....####.....","...####......","..#########..",".....#####...",".....####....","....####.....","....##.......","...#.........",".....###.....","....#####....","....#####....","....#####....",".....###.....","..##.....##..",".####...####.","######.######","######.######",".####...####.","..##.....##.."};
+ static readonly int[] shell={0x69e6a5,0x73914e,0xd1a25f,0x97613f,0xb778f0,0x7855bb,0x65d7a3};
+ void Meters(double x){
+  Rect(x-120,10,226,51,0x10191b,.82);
+  for(int j=0;j<33;j++){
+   int start=symbols[j].IndexOf('#'),end=symbols[j].LastIndexOf('#');
+   int y=14+(j/11)*16+j%11;
+   int tint=j<11?0xff505b:j<22?0xffdc52:j<27?0xb987f5:0x8ae4a1;
+   for(int i=start;i<=end;i++)if(symbols[j][i]=='#')Rect(x-116+i,y,1,1,tint);
+  }
+  Rect(x-102,14,204,11,pos.x>8?0x69cbff:0xff983d);
+  Rect(x-100,16,200,7,0x281e20);Rect(x-100,16,200*health,7,0xe03944);
+  Rect(x-100,32,200,7,0x352f21);Rect(x-100,32,200*energy,7,0xffd447);
+  Rect(x-100,48,200,7,0x302737);
+  double fill=200*Blue;
+  for(int i=0;i<fill;i+=2){
+   double t=6.0*i/200+.26*Math.Sin(time*1.6+i*.021)+6;
+   int k=(int)t%6;double f=t-Math.Floor(t);
+   int a=shell[k],b=shell[k+1],color=0;
+   for(int s=0;s<=16;s+=8)color|=(int)(((a>>s)&255)*(1-f)+((b>>s)&255)*f)<<s;
+   double w=Math.Min(2,fill-i),shine=.10+.38*Math.Pow(.5+.5*Math.Cos(i*.061-time*2.5),8);
+   Rect(x-100+i,48,w,7,color);Rect(x-100+i,48,w,2,0xfff4c7,shine);
+  }
+  if(Ready)Rect(x-100,55,200,1,0xb7f69d);
+ }
+ void Rect(double x,double y,double w,double h,int color,double alpha){
+  ColorOf(color,1,alpha);Tri(new V(x,y,0),new V(x+w,y,0),new V(x+w,y+h,0));Tri(new V(x,y,0),new V(x+w,y+h,0),new V(x,y+h,0));
+ }
+}

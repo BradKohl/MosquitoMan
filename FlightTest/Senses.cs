@@ -82,8 +82,10 @@ partial class Flight {
    bool seen=inside&&Sight(c.eye,to)>.999;
    double gain=(.58+.54*Math.Min(1,vel.Len/2)+(air?.19:0))*(1-.65*r/reach)/(1+.24*traits[3]);
    double heard=Heard(c),signal=(seen?gain*SightFactor():0)+heard;if(echo>0&&(c.eye-lure).Len<3)signal=0;signal*=(1+c.memory*.18+.48*stress+.52*c.person.suspicion)*(c.person.fever(flightClock)?.65:1);
+   bool felt=feeding&&flow==4&&feet!=null&&feet.track>=c.track&&feet.track<c.track+12;
+   if(felt)signal+=1.12/(1+.24*traits[3]);
    c.suspicion=Math.Max(0,Math.Min(1,c.suspicion+dt*(signal>.08?signal:-.77)));
-   if((seen||heard>.08)&&c.suspicion>=1&&r<1.18&&threat<=0){
+   if((seen||heard>.08||felt)&&c.suspicion>=1&&r<1.18&&threat<=0){
     c.person.checkUntil=flightClock+3;c.memory=Math.Min(3,c.memory+1);target=pos;threat=.36;Danger(c.eye);c.suspicion=.18;
    }
    alert=Math.Max(alert,c.suspicion);

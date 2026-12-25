@@ -23,15 +23,18 @@ void AMosquitoPawn::ReadPeople(){
  PeopleTick(0,true);
 }
 void AMosquitoPawn::Bitten(UPrimitiveComponent* Part){
- if(!Part)return;
- for(auto& C:Subjects)if(C.Breaths.Num()&&FlightClock>=C.NextBite){
+ BittenTrack=-1;if(!Part)return;
+ for(auto& C:Subjects)if(C.Breaths.Num()){
   const bool Nap=C.Kind=="sleeper";
   for(int I=C.Track;I<C.Track+(Nap?1:12);++I){
    if(!Motion.IsValidIndex(I)||Motion[I].Node.Get()!=Part->GetAttachParent())continue;
+   BittenTrack=C.Track;
+   if(Flow==4){C.Notice=FMath::Max(.68,C.Notice);C.CheckUntil=FlightClock+5;}
+   if(FlightClock<C.NextBite)return;
    C.NextBite=FlightClock+3.8;C.Brushed=false;
-   C.Wary=FMath::Min(1.,C.Wary+.32);
-   C.Itch=FlightClock+(Nap?5.4:2.05-.7*Paranoia()-.5*C.Wary);
-   C.CheckUntil=C.Itch+4;C.Notice=FMath::Min(.95,C.Notice+.28);
+   C.Wary=FMath::Min(1.,C.Wary+(Flow==4?.65:.32));
+   C.Itch=FlightClock+(Flow==4?(Nap?.92:.76):Nap?5.4:2.05-.7*Paranoia()-.5*C.Wary);
+   C.CheckUntil=C.Itch+4;C.Notice=FMath::Min(.95,C.Notice+(Flow==4?0.:.28));
    for(auto& Other:Subjects)if(&Other!=&C&&Other.Kind=="awake"&&FVector::Dist(C.Eye,Other.Eye)<6000)Other.Wary=FMath::Min(1.,Other.Wary+.13);
    if(++C.Bites%2==0&&FlightClock>=C.ChillLock){
     C.Chills=FlightClock+14;C.ChillLock=FlightClock+38;Note=TEXT("Meadow chills");NoteTime=2;

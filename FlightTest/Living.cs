@@ -96,7 +96,7 @@ partial class Flight {
  List<V> sacs=new List<V>();
  List<Body> roe=new List<Body>();
  void ReleaseJump(){
-  if(space&&tap&&air&&!armed&&hold<.17&&energy>0&&!menu&&!choosing){
+  if(space&&tap&&air&&!armed&&hold<FlightHold&&energy>0&&!menu&&!choosing){
    if(Has(3)){chain=chainTime>0?chain%3+1:1;chainTime=.75;if(chain==3)noiseBurst=.55;}
    vel.z=Math.Min(Has(3)?7:4.6,Math.Max(0,vel.z)+2.45+(Has(3)?chain*.72:0));kick=.46;
   }
@@ -164,13 +164,19 @@ partial class Flight {
 
  void LivingTest(){
   eggs=0;cycle=0;draining=false;sacs.Clear();sacSize.Clear();roe.Clear();Reset();Jump();Step(.05);ReleaseJump();Check(air&&vel.z>2&&kick>0,"flight tap");
-  Reset();pos=new V(-4,0,1);Jump();for(int j=0;j<172;j++)Step(.001);Check(fall&&!air,"drop outside range");
+  Reset();pos=new V(-4,0,1);Jump();Step(.339);ReleaseJump();Check(air&&vel.z>2,"long flight tap");
+  Reset();pos=new V(-4,0,1);Jump();Step(.339);Check(air,"hold before threshold");Step(.001);Check(!air&&fall,"hold threshold");ReleaseJump();
+  Reset();pos=new V(-4,0,.012);air=false;Jump();Step(.03);ReleaseJump();Check(!air&&jumps==1,"surface tap");
+  Jump();for(int i=0;i<339;i++)Step(.001);Check(jumps==2&&!air,"second jump before threshold");Step(.001);Check(air,"double jump takeoff");ReleaseJump();
+  Reset();pos=new V(-4,0,.012);air=false;Jump();for(int i=0;i<340;i++)Step(.001);Check(air,"single jump takeoff");ReleaseJump();
+  Reset();pos=new V(-4,0,1);slow=1;Jump();Step(.339*.16);Check(air,"slow tap");Step(.001*.16);Check(!air,"slow transition");
+  Reset();pos=new V(-4,0,1);Jump();for(int j=0;j<342;j++)Step(.001);Check(fall&&!air,"drop outside range");
   Body wall=new Body("box,ffffff,-3.91,0,1,.02,1,2");
-  Reset();pos=new V(-4,0,.115);UpdateNearby();nearby.Add(wall);Jump();for(int j=0;j<172;j++)Step(.001);
+  Reset();pos=new V(-4,0,.115);UpdateNearby();nearby.Add(wall);Jump();for(int j=0;j<342;j++)Step(.001);
   Check(!fall&&!air&&normal.x<-.99,"wall closer");
-  Reset();pos=new V(-4,0,.058);Jump();for(int j=0;j<172;j++)Step(.001);Check(normal.z>.99&&!fall,"floor closer");nearby.Remove(wall);
+  Reset();pos=new V(-4,0,.058);Jump();for(int j=0;j<342;j++)Step(.001);Check(normal.z>.99&&!fall,"floor closer");nearby.Remove(wall);
   Reset();pos=new V(2,2,.22);Step(.001);Check(EggHint().Contains("land"),"water hint");
-  Check(!Ready,"first charge");EggClock(20);Jump();for(int j=0;j<172;j++)Step(.001);ReleaseJump();Check(onPond&&EggHint().Contains("to lay 10 eggs"),"pond landing "+EggHint());
+  Check(!Ready,"first charge");EggClock(20);Jump();for(int j=0;j<342;j++)Step(.001);ReleaseJump();Check(onPond&&EggHint().Contains("to lay 10 eggs"),"pond landing "+EggHint());
   keys.Add(Keys.E);Step(.01);keys.Clear();Step(.01);Check(Ready&&roe.Count==0,"tap cancels");
   keys.Add(Keys.E);for(int i=0;i<250;i++)Step(.01);
   Check(laid==5&&roe.Count==5&&Math.Abs(Blue-.5)<.001,"five visible eggs");
