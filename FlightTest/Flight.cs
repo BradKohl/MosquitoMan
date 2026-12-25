@@ -197,7 +197,7 @@ void Compile(){
  ColorOf(0x415e38,1);Tri(p-d,p+d,p+v+d);Tri(p-d,p+v-d,p+v+d);
  }
  }
- var rng=new Random(58);
+ PaintMeadow();var rng=new Random(58);
  for(int i=0;i<31000;i++){
  double x=rng.NextDouble()*23-15,y=rng.NextDouble()*22-11;
  if((x-2)*(x-2)+(y-2)*(y-2)<1.8||Math.Abs(x+9)<2&&Math.Abs(y+4)<1.39||Math.Abs(x+5)<1.65&&Math.Abs(y+5)<1.55||Math.Pow((x+13)/2.08,2)+Math.Pow((y+1)/1.56,2)<1)continue;
@@ -222,8 +222,8 @@ void Compile(){
 void Rect(double x,double y,double w,double h,int c){ColorOf(c,1);Tri(new V(x,y,0),new V(x+w,y,0),new V(x,y+h,0));Tri(new V(x+w,y,0),new V(x,y+h,0),new V(x+w,y+h,0));}
 void Sky(V p){
  V dir=(p-pos).Unit;
- double light=Math.Exp(-Math.Max(0,dir.z)*4),sun=Math.Exp(-Math.Pow((dir-new V(20,-14,9.4).Unit).Len,2)*10);
- glColor4d(.27+.79*light+.88*sun,.62+.28*light+.27*sun,.81-.13*light-.18*sun,1);P(p);
+ double light=Math.Exp(-Math.Max(0,dir.z)*4),sun=Math.Exp(-Math.Pow((dir-new V(22,-10,7.1).Unit).Len,2)*10);
+ glColor4d(.22+.94*light+1.3*sun,.49+.31*light+.38*sun,.74-.16*light-.27*sun,1);P(p);
 }
 int lastWidth,lastHeight;
 void Draw(){
@@ -231,10 +231,10 @@ void Draw(){
  lastWidth=w;lastHeight=h;glViewport(0,0,w,h);glClearColor(.55f,.79f,.86f,1);glClear(16640);
  glMatrixMode(5889);glLoadIdentity();
  double f=HalfWidth(fov.Value);
- glFrustum(-f,f,-f*h/w,f*h/w,.003,210);
+ glFrustum(-f,f,-f*h/w,f*h/w,.003,260);
  glMatrixMode(5888);
  V a=Aim,s=up.Cross(heading),u=a.Cross(s);
- V offset=CameraOffset(),eye=pos+offset; bool third=offset.Len>.033; glLoadMatrixd(new double[]{s.x,u.x,-a.x,0,s.y,u.y,-a.y,0,s.z,u.z,-a.z,0,-s.Dot(eye),-u.Dot(eye),a.Dot(eye),1});
+ V horizontal=s;s=horizontal*Math.Cos(roll)+u*Math.Sin(roll);u=a.Cross(s);V offset=CameraOffset(),eye=pos+offset; bool third=offset.Len>.033; glLoadMatrixd(new double[]{s.x,u.x,-a.x,0,s.y,u.y,-a.y,0,s.z,u.z,-a.z,0,-s.Dot(eye),-u.Dot(eye),a.Dot(eye),1});
  glBegin(4);
  for(int i=0;i<72;i++){
  double t=i*Pi/36,b=t+Pi/36;
@@ -244,16 +244,16 @@ void Draw(){
  V p=pos+(l+Z*y)*29,q=pos+(r+Z*y)*29,d=Z*3.082;
  Sky(p);Sky(q);Sky(p+d);Sky(q);Sky(q+d);Sky(p+d);
  }}
- V solar=pos+new V(20,-14,9.4);
+ V solar=pos+new V(22,-10,7.1);
  for(int i=0;i<48;i++){
  ColorOf(0xfffada,1);Tri(solar,solar+s*Math.Cos(i*Pi/24)+u*Math.Sin(i*Pi/24),solar+s*Math.Cos((i+1)*Pi/24)+u*Math.Sin((i+1)*Pi/24));
  }
- glEnd();
- glEnable(2929);glEnable(2912);glFogfv(2918,new float[]{1,.86f,.62f,1});glFogf(2914,.013f);glCallList(1);
+ Atmosphere(s,u);glEnd();
+ glEnable(2929);glEnable(2912);glFogfv(2918,new float[]{1,.748f,.58f,1});glFogf(2914,.018f);glCallList(1);
  glBegin(4);foreach(var bird in flock)Mesh(bird);glEnd();
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
- for(int i=0;i<140;i++){
+ Flecks(s,u);for(int i=0;i<140;i++){
  double k=(time*.24+i/140.0)%1;
  V p=new V(10.86-11*k,-.66+.74*k+.2*Math.Sin(k*17+time),1.04+.55*Math.Sin(k*Pi)+.045*Math.Cos(k*60+time));
  ColorOf(i%2==0?0xf7db90:0xc9ffff,1,.6*(1-k));
@@ -270,9 +270,9 @@ void Draw(){
  glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
  glMatrixMode(5888);glLoadIdentity();glBegin(4);
  double mid=w*.5;
- Rect(mid-102,18,204,10,pos.x>8?0x69cbff:0xff983d);
+ if(!gallery){Rect(mid-102,18,204,10,pos.x>8?0x69cbff:0xff983d);
  Rect(mid-100,20,200,6,0x281e20);Rect(mid-100,20,200*health,6,0xdb3336);
- Rect(mid-100,31,200,4,0x281e20);Rect(mid-100,31,200*energy,4,0xffd447);
+ Rect(mid-100,31,200,4,0x281e20);Rect(mid-100,31,200*energy,4,0xffd447);}
  if(canPierce){Rect(mid-2,h*.5-2,4,4,0x55ffc0);Rect(mid-7,h*.5+7,14,2,0x55ffc0);}
  if(feeding){Rect(mid-91,h*.66-8,182,6,0x172325);Rect(mid-90,h*.66-7,180*meal/5,4,0x55ffc0);}
  if(!third){double tip=h*(feeding?.54:.75);
@@ -364,7 +364,7 @@ void Test(){TestZoom();CampTest();
   try{
    g.Test();
    if(args[0]=="render"){
-    g.Reset();if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=new Size(960,540);g.Init();
+    g.Reset();if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
     foreach(int degrees in new int[]{75,130,105}){
      g.fov.Value=degrees;
      for(int i=0;i<5;i++){g.zoom=i;g.Ease(1);g.Draw();}
@@ -405,6 +405,9 @@ void RunGame(){
  e.SuppressKeyPress=true;
  if(e.KeyCode==Keys.Space)Jump();
  if(e.KeyCode==Keys.R)Reset();
+ if(e.KeyCode==Keys.V)ValleyStart();
+ if(e.KeyCode==Keys.H)gallery=!gallery;
+ if(e.KeyCode==Keys.J)steady=!steady;
  if(e.KeyCode==Keys.C){Reset();pos=new V(-15,-4,3);pitch=-.26;}
  if(e.KeyCode==Keys.B)mute=!mute;
  if(e.KeyCode==Keys.X&&cd<=0&&energy>.03){vel=(K(Keys.A)?up.Cross(heading)*-1:K(Keys.D)?up.Cross(heading):air?Aim:heading)*7;energy-=.03;dodge=.09;cd=.55;}
@@ -420,6 +423,7 @@ void RunGame(){
  SoundTick();if(WindowState==FormWindowState.Minimized)return;if(menu){if(ClientSize.Width!=lastWidth||ClientSize.Height!=lastHeight)Draw();return;}
  Point c=CenterScreenPoint,m=Cursor.Position;Cursor.Position=c;
  double angle=(m.X-c.X)*sens.Value*.00018;
+ roll+=((steady||!air?0:Math.Max(-.075,Math.Min(.075,angle/Math.Max(.001,dt)*.03))*Math.Min(1,vel.Len/2))-roll)*(1-Math.Exp(-dt*5));
  heading=(heading*Math.Cos(angle)+up.Cross(heading)*Math.Sin(angle)).Unit;
  pitch=Math.Max(-1.55,Math.Min(1.55,pitch-(m.Y-c.Y)*sens.Value*.00018));
  choice.Visible=choosing;if(choosing)lesson.Visible=false;
@@ -434,6 +438,8 @@ void RunGame(){
  StartAudio();timer.Start();Application.Run(this);
 }
 }
+
+
 
 
 

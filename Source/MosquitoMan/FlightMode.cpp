@@ -1,11 +1,13 @@
 #include "FlightMode.h"
 #include "Camera/CameraComponent.h"
+#include "FlightTuning.h"
 #include "Components/SphereComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Engine/Canvas.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "DrawDebugHelpers.h"
@@ -22,6 +24,75 @@ AFlightMode::AFlightMode(){
  HUDClass=AFlightHUD::StaticClass();
 }
 
+// All distances in this layer are in visual metres. The gameplay collision
+// world is separate, so a quality change never moves hazards or landing spots.
+static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,UStaticMesh* Cube){
+ UStaticMesh* Cone=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cone.Cone"));
+ if(!Cone)return;
+ FRandomStream R(13051);
+ auto* PC=Yard->GetWorld()->GetFirstPlayerController();
+ auto* Pilot=PC?Cast<AMosquitoPawn>(PC->GetPawn()):nullptr;
+ auto Batch=[&](UStaticMesh* Mesh,const TCHAR* Hex,const TArray<FTransform>& Instances,bool Short){
+  auto* Part=NewObject<UInstancedStaticMeshComponent>(Yard);
+  Part->SetupAttachment(Root);
+  Part->SetStaticMesh(Mesh);
+  Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+  Part->SetCanEverAffectNavigation(false);
+  Part->SetCastShadow(false);
+  Part->RegisterComponent();
+  if(auto* Mat=Part->CreateDynamicMaterialInstance(0))Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(Hex)));
+  Part->AddInstances(Instances,false,false,false);
+  if(Short&&Pilot)Pilot->Grass.Add(Part);
+ };
+ auto Place=[](FVector P,FVector Size,FRotator Rotation=FRotator::ZeroRotator){return FTransform(Rotation,P*1000.,Size*10.);};
+ const TCHAR* RidgeColors[]={TEXT("596282"),TEXT("485e72"),TEXT("314f55")};
+ for(int Layer=0;Layer<3;Layer++){
+  TArray<FTransform> Ridge;
+  for(int J=0;J<95;J++){
+   double Angle=J*2.*UE_PI/95.+Layer*.27;
+   double Radius=360.-Layer*68.+R.FRandRange(-12,12);
+   double Height=(145.-Layer*41.)*(.66+.23*FMath::Cos(Angle*6)+R.FRandRange(-.12,.19));
+   double Width=R.FRandRange(60,140);
+   Ridge.Add(Place(FVector(Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),Height*.34-8),FVector(Width,Width*.84,Height+8),FRotator(R.FRandRange(-14,14),J*31,0)));
+  }
+  Batch(Cone,RidgeColors[Layer],Ridge,false);
+ }
+ TArray<FTransform> Cloud;
+ for(int J=0;J<26;++J){
+  const double A=J*2.4;
+  const FVector Center(185*FMath::Cos(A),185*FMath::Sin(A),R.FRandRange(36,81));
+  for(int I=0;I<5;++I){
+   double H=R.FRandRange(1.5f,5.5f);
+   Cloud.Add(Place(Center+FVector(R.FRandRange(-9,9),R.FRandRange(-8,8),H*.35),FVector(H*5,H*2,H),FRotator(0,22,0)));
+  }
+ }
+ Batch(Ball,TEXT("ffd7ae"),Cloud,false);
+ const TCHAR* Tones[]={TEXT("678843"),TEXT("a8b447"),TEXT("f0bf50"),TEXT("76a85d"),TEXT("d37f95"),TEXT("a190da")};
+ TArray<FTransform> Blades[6];
+ for(int I=0;I<34000;I++){
+  double X=R.FRandRange(-95,95),Y=R.FRandRange(-69,69);
+  if(I<11000){X=R.FRandRange(-18,8);Y=R.FRandRange(-11,11);}
+  else if(I<23000){X=R.FRandRange(-95,-17);Y=R.FRandRange(-11,11);}
+  double Trail=X< -17?1.12*FMath::Sin((X+71)*.22)+.48*FMath::Sin((X+71)*.42):0.;
+  if(FMath::Abs(Y-Trail)<R.FRandRange(.35f,1.15f)||FMath::Square(X-2.)+FMath::Square(Y-2.)<2.)continue;
+  bool Skip=false;
+  for(FVector2D C:{FVector2D(-9,-4),FVector2D(23,22),FVector2D(-34,25),FVector2D(33,-26)}){
+   if(X>C.X-6.5&&X<C.X+6&&Y>C.Y-2.8&&Y<C.Y+5){Skip=true;break;}
+  }
+  if(Skip)continue;
+  double Band=FMath::Sin(.45*Y+1.6*FMath::Sin(.18*X))+.55*FMath::Sin(.92*Y-.43*X);
+  int Tone=Band>.96?2:Band>.03?1:Band<-.88?3:0;
+  double Height=R.FRandRange(.08f,.32f)*(I<11000?1:1.7);
+  double Width=I<11000?.035:.088;
+  Blades[Tone].Add(Place(FVector(X,Y,Height*.45),FVector(Width,Width*.3,Height),FRotator(14+Band*9,24+R.FRandRange(-32,32),R.FRandRange(-16,16))));
+  if(FMath::Abs(Band)<.34&&I%2==0)Blades[Band>0?4:5].Add(Place(FVector(X+Height*.2,Y,Height*.89),FVector(.104,.09,.052),FRotator(0,I*53,22)));
+ }
+ for(int I=0;I<6;I++)Batch(Cube,Tones[I],Blades[I],true);
+}
+void AMosquitoPawn::UpdateMeadow(int32 Detail){
+ for(auto& Part:Grass)if(Part.IsValid())Part->SetCullDistances(8500+Detail*7500,17000+Detail*15500);
+}
+
 void AFlightMode::StartPlay(){
  Super::StartPlay();
  UWorld* World=GetWorld();
@@ -31,9 +102,9 @@ void AFlightMode::StartPlay(){
  Root->RegisterComponent();
  auto* Sun=NewObject<UDirectionalLightComponent>(Yard);
  Sun->SetupAttachment(Root);
- Sun->SetRelativeRotation(FRotator(-32,145,0));
+ Sun->SetRelativeRotation(FRotator(-17,151,0));
  Sun->SetIntensity(6.f);
- Sun->SetLightColor(FLinearColor(1,.81f,.59f));
+ Sun->SetLightColor(FLinearColor(1,.74f,.49f));
  Sun->SetAtmosphereSunLight(true);
  Sun->RegisterComponent();
  auto* Sky=NewObject<USkyAtmosphereComponent>(Yard);
@@ -73,6 +144,17 @@ void AFlightMode::StartPlay(){
   FVector Size(FCString::Atod(*T[5]),FCString::Atod(*T[6]),FCString::Atod(*T[7]));
   Group->AddInstance(FTransform(FQuat::Identity,P*1000.,Size*10.));
  }
+ auto* Mist=NewObject<UExponentialHeightFogComponent>(Yard);
+ Mist->SetupAttachment(Root);
+ Mist->SetFogDensity(.005f);
+ Mist->SetFogHeightFalloff(.027f);
+ Mist->SetFogInscatteringColor(FLinearColor(.54f,.61f,.78f));
+ Mist->SetDirectionalInscatteringColor(FLinearColor(1.f,.52f,.24f));
+ Mist->SetDirectionalInscatteringExponent(7.f);
+ Mist->SetStartDistance(6200.f);
+ Mist->SetFogMaxOpacity(.76f);
+ Mist->RegisterComponent();
+ BuildValley(Yard,Root,Ball,Cube);
  Fill->RecaptureSky();
 }
 
@@ -83,7 +165,11 @@ AMosquitoPawn::AMosquitoPawn(){
  Body->SetCollisionProfileName(TEXT("Pawn"));
  SetRootComponent(Body);
  EyeCamera=CreateDefaultSubobject<UCameraComponent>(TEXT("Eye"));
- EyeCamera->SetupAttachment(Body);EyeCamera->bUsePawnControlRotation=true;EyeCamera->FieldOfView=105;
+ EyeCamera->PostProcessSettings.bOverride_MotionBlurAmount=true;
+ EyeCamera->PostProcessSettings.MotionBlurAmount=0;
+ EyeCamera->PostProcessSettings.bOverride_BloomIntensity=true;
+ EyeCamera->PostProcessSettings.BloomIntensity=.42f;
+ EyeCamera->SetupAttachment(Body);EyeCamera->bUsePawnControlRotation=false;EyeCamera->FieldOfView=105;
  Insect=CreateDefaultSubobject<USceneComponent>(TEXT("Insect"));
  Insect->SetupAttachment(Body);
  LeftWing=CreateDefaultSubobject<USceneComponent>(TEXT("LeftWing"));
@@ -92,7 +178,7 @@ AMosquitoPawn::AMosquitoPawn(){
  LeftWing->SetRelativeLocation(FVector(0,0,2)); RightWing->SetRelativeLocation(FVector(0,0,2));
 }
 void AMosquitoPawn::BeginPlay(){
- Super::BeginPlay();BuildInsect();Respawn();
+ Super::BeginPlay();Options.Load();BuildInsect();Respawn();
  FString SavedMode;
  if(FFileHelper::LoadFileToString(SavedMode,*(FPaths::ProjectSavedDir()/TEXT("Skeeter.txt"))))AutoSlow=SavedMode.TrimStartAndEnd()!=TEXT("0");
  TArray<FString> Rows;
@@ -127,6 +213,7 @@ void AMosquitoPawn::ToggleMenu(APlayerController* PC){
   Mode.SetHideCursorDuringCapture(false);
   PC->SetInputMode(Mode);
  }else{
+  Options.Save();Options.Calibrating=false;
   ApplyAngle(FieldAngle,true);
   PC->SetInputMode(FInputModeGameOnly());
  }
@@ -144,7 +231,7 @@ void AMosquitoPawn::Danger(){
  if(AutoSlow&&Energy>.01f&&Lockout<=0){Slow=2.5f*Energy;Lockout=Slow+1.5f;}
 }
 void AMosquitoPawn::Tick(float Dt){
- Super::Tick(Dt);WingAudioTick();
+ Super::Tick(Dt);Options.Apply(*this,Dt);WingAudioTick();
  auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
  for(const FVector& Center:Webs){
   if(FVector::DistSquared(Center,GetActorLocation())>18000.*18000.)continue;
@@ -164,13 +251,16 @@ void AMosquitoPawn::Tick(float Dt){
    DrawDebugLine(GetWorld(),Finger-FVector(0,200,0),Finger+FVector(0,180,0),Skin,false,-1.f,0,55.f);
   }
  }
- if(PC->WasInputKeyJustPressed(EKeys::Escape)||PC->WasInputKeyJustPressed(EKeys::Tab)){
+ if(PC->WasInputKeyJustPressed(EKeys::Escape)||PC->WasInputKeyJustPressed(EKeys::Tab)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)){
   ToggleMenu(PC);return;
  }
- if(SettingsOpen){UpdateShoulder(0.f,PC);return;}
+ if(SettingsOpen){float A=0,B=0;Options.Sample(PC,Dt,A,B);UpdateShoulder(0.f,PC);return;}
  if(Choosing){
-  const FKey Options[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
-  for(int32 I=0;I<4;I++)if(PC->WasInputKeyJustPressed(Options[I])){Traits[I]++;Choosing=false;break;}
+  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))MutationIndex=(MutationIndex+1)%4;
+  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left))MutationIndex=(MutationIndex+3)%4;
+  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)){++Traits[MutationIndex];Choosing=false;return;}
+  const FKey Picks[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+  for(int32 I=0;I<4;I++)if(PC->WasInputKeyJustPressed(Picks[I])){Traits[I]++;Choosing=false;break;}
   return;
  }
  Slow=FMath::Max(0.f,Slow-Dt); Lockout-=Dt;
@@ -191,18 +281,32 @@ void AMosquitoPawn::Tick(float Dt){
  for(const FVector& Web:Webs)if(FVector::DistSquared(Here,Web)<950.*950.)Danger();
  float X,Y;PC->GetInputMouseDelta(X,Y);
  FRotator Look=PC->GetControlRotation().GetNormalized();
- Look.Yaw+=X*.14;Look.Pitch=FMath::Clamp(Look.Pitch+Y*.14,-89.,89.);
+ const float RX=FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX));
+ const float RY=FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+ float Turn=X*Options.Mouse*.01f+RX*Options.StickSpeed*Dt;
+ float Tilt=(Y*Options.Mouse*.01f+RY*Options.StickSpeed*Dt)*(Options.Invert?-1.f:1.f);
+ Options.Sample(PC,Dt,Turn,Tilt);
+ Look.Yaw+=Turn;Look.Pitch=FMath::Clamp(Look.Pitch+Tilt,-89.,89.);
+ const double Lean=Flying&&!Feeding?FMath::Clamp(Turn/FMath::Max(.001f,Dt)/160.f,-1.f,1.f)*Options.Bank*FMath::Min(1.,VelocityMM.Size()/1800.):0.;
+ Options.Roll=FMath::FInterpTo(Options.Roll,float(Lean),Dt,5.f);
+ EyeCamera->SetWorldRotation(FRotator(Look.Pitch,Look.Yaw,Options.Roll));
+ if(X!=0||Y!=0||PC->IsInputKeyDown(EKeys::W))PadActive=false;
+ if(RX!=0||RY!=0||FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))>.12f||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom))PadActive=true;
  PC->SetControlRotation(Look);
  if(PC->WasInputKeyJustPressed(EKeys::B))MuteBuzz=!MuteBuzz;
  if(PC->WasInputKeyJustPressed(EKeys::R))Respawn();
+ if(PC->WasInputKeyJustPressed(EKeys::H)){Options.Clean=!Options.Clean;Options.Save();}
+ if(PC->WasInputKeyJustPressed(EKeys::V)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)){Respawn();SetActorLocation(FVector(-71000,0,2300));PC->SetControlRotation(FRotator(-3,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::C)){Respawn();SetActorLocation(FVector(-15000,-4000,3000));PC->SetControlRotation(FRotator(-15,0,0));}
- if(PC->WasInputKeyJustPressed(EKeys::SpaceBar)&&!Flying&&Jumps<2){
+ if((PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&!Flying&&Jumps<2){
   Falling=true;VelocityMM=Surface*2150.;++Jumps;Grace=.1f;
  }
- if(PC->WasInputKeyJustPressed(EKeys::X)&&Energy>.03f&&Dash<=0){
+ if((PC->WasInputKeyJustPressed(EKeys::X)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right))&&Energy>.03f&&Dash<=0){
   VelocityMM=Look.Vector()*7000.;Dash=.55f;Energy-=.03f;
  }
- BiteClick=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
+ const bool Trigger=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)>.45f;
+ BiteClick=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)||(Trigger&&!TriggerHeld);
+ TriggerHeld=Trigger;
  for(float Left=FMath::Min(Dt,.1f)*(Slow>0?.16f:1.f);Left>0&&!Choosing;Left-=.005f)Simulate(FMath::Min(.005f,Left),PC);
  UpdateShoulder(Dt,PC);
 }
@@ -210,7 +314,7 @@ void AMosquitoPawn::Tick(float Dt){
 void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  auto Key=[PC](FKey K){return PC->IsInputKeyDown(K);};
  Dash-=Dt;Grace-=Dt;
- if(!Key(EKeys::SpaceBar)){Hold=0;Consumed=false;}
+ if(!Key(EKeys::SpaceBar)&&!Key(EKeys::Gamepad_FaceButton_Bottom)){Hold=0;Consumed=false;}
  else if((Hold+=Dt)>.17f&&!Consumed){
   Consumed=true;
   if(Flying){Flying=false;Falling=true;}
@@ -219,12 +323,13 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  if(Energy<=0&&Flying){Flying=false;Falling=true;}
  const FVector Eye=PC->GetControlRotation().Vector();
  const FVector Side=FRotationMatrix(PC->GetControlRotation()).GetUnitAxis(EAxis::Y);
- bool Run=Key(EKeys::LeftShift);
+ bool Run=Key(EKeys::LeftShift)||Key(EKeys::Gamepad_LeftThumbstick);
  FVector Wish=Eye*(Key(EKeys::W)-Key(EKeys::S))+Side*(Key(EKeys::D)-Key(EKeys::A));
- if(Flying)Wish+=FVector::UpVector*(Key(EKeys::Q)-Key(EKeys::Z));
+ Wish+=Eye*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))+Side*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
+ if(Flying)Wish+=FVector::UpVector*((Key(EKeys::Q)||Key(EKeys::Gamepad_RightShoulder))-(Key(EKeys::Z)||Key(EKeys::Gamepad_LeftShoulder)));
  else Wish=FVector::VectorPlaneProject(Wish,Surface);
- Wish.Normalize();
- double Speed=Flying?(Key(EKeys::LeftControl)?320.:Run?16000.:2000.):Run?1200.:440.;
+ Wish=Wish.GetClampedToMaxSize(1.);
+ double Speed=Flying?((Key(EKeys::LeftControl)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.35f)?320.:Run?16000.:2000.):Run?1200.:440.;
  Speed*=1.+.12*Traits[0];
  if(Dash<.46f){
   if(Falling)VelocityMM+=(Wish*3000.-FVector::UpVector*8000.)*Dt;
@@ -281,7 +386,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   Meal=0;Full=true;Feeding=CanPierce=false;++MealsLearned;if(Threat<=0&&Alert>0){EscapeFrom=P;Threat=.36f;Danger();}
  }
  if(Threat>0&&(Threat-=Dt)<=0&&FVector::Dist(P,EscapeFrom)<260.)Health=0;
- if(Full&&Key(EKeys::E)&&Support.GetComponent()&&Support.GetComponent()->ComponentHasTag(TEXT("water"))){++Eggs;Full=false;Nest=P+FVector::UpVector*180.;}
+ if(Full&&(Key(EKeys::E)||Key(EKeys::Gamepad_FaceButton_Left))&&Support.GetComponent()&&Support.GetComponent()->ComponentHasTag(TEXT("water"))){++Eggs;Full=false;Nest=P+FVector::UpVector*180.;}
  for(const FVector& Web:Webs)if(FMath::Abs(Web.X-P.X)<32&&FVector::DistSquared(Web,P)<540.*540.)Health=0;
  for(const FVector& Bird:Flock)if(FVector::DistSquared(Bird+BirdOffset,P)<165.*165.)Health=0;
  for(const FVector& Enemy:Enemies)if(FVector::DistSquared(Enemy,P)<156.*156.)Health=0;
@@ -291,15 +396,17 @@ void AFlightHUD::DrawHUD(){
  Super::DrawHUD();
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
+ if(!M->Options.Clean){
  DrawRect(M->GetActorLocation().X>8000?FLinearColor::Blue:FLinearColor(1.f,.32f,0.f),X-102,18,204,10);
  DrawRect(FLinearColor::Black,X-100,20,200,6);
  DrawRect(FLinearColor::Red,X-100,20,200*M->Health,6);
  DrawRect(FLinearColor::Yellow,X-100,31,200*M->Energy,4);
+ }
  if(!M->ThirdPerson)for(int i=-8;i<=8;i++)DrawLine(X+i,H,X,H*(M->Feeding?.54f:.75f),FLinearColor::Black,1.6f);
- if(M->Full)DrawText(TEXT("Land on water + E"),FLinearColor::White,X-76,46);
- if(!M->Full&&!M->Choosing&&!M->SettingsOpen){
+ if(M->Full&&!M->Options.Clean)DrawText(M->PadActive?TEXT("Land on water + X"):TEXT("Land on water + E"),FLinearColor::White,X-76,46);
+ if(!M->Full&&!M->Choosing&&!M->SettingsOpen&&!M->Options.Clean){
   const FLinearColor Mint(.26f,1.f,.72f);
-  const bool Teach=M->MealsLearned<3;
+  const bool Teach=M->MealsLearned<3&&!M->Options.Clean;
   const float Y=H*.66f;
   if(M->CanPierce){
    DrawRect(Mint,X-2,H*.5f-2,4,4);
@@ -312,55 +419,89 @@ void AFlightHUD::DrawHUD(){
   if(Teach&&(M->OnFood||M->NearFood)){
    const TCHAR* Hint=M->Feeding?TEXT("Feeding   /   Click to release"):M->CanPierce?TEXT("Left click to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold Space to land on skin or fur");
    DrawRect(FLinearColor(.012f,.024f,.027f,.92f),X-150,Y,300,34);
+   if(M->PadActive)Hint=M->Feeding?TEXT("Feeding   /   RT to release"):M->CanPierce?TEXT("Press RT to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold A to land on skin or fur");
    DrawText(Hint,M->CanPierce?Mint:FLinearColor::White,X-136,Y+8,nullptr,1.14f);
   }
  }
- if(M->Slow>0||M->Alert>1||M->Threat>0)DrawText(M->Slow>0?TEXT("SKEETER-TIME"):TEXT("DODGE"),FLinearColor::Yellow,X-50,70);
+ if(!M->Options.Clean&&(M->Slow>0||M->Alert>1||M->Threat>0))DrawText(M->Slow>0?TEXT("SKEETER-TIME"):TEXT("DODGE"),FLinearColor::Yellow,X-50,70);
  if(M->Choosing){
-  DrawRect(FLinearColor(.02f,.05f,.06f,.95f),X-230,H*.45,460,92);
+  DrawRect(FLinearColor(.02f,.05f,.06f,.95f),X-230,H*.45,460,112);
+  DrawRect(FLinearColor::Yellow,X-202+103*M->MutationIndex,H*.45+75,88,2);
+  DrawText(TEXT("D-pad to select     A to confirm"),FLinearColor::White,X-204,H*.45+84);
   DrawText(TEXT("New generation   /   Choose one mutation"),FLinearColor::Yellow,X-204,H*.45+14,nullptr,1.3f);
   DrawText(TEXT("1  Speed      2  Health      3  Agility      4  Stealth"),FLinearColor::White,X-204,H*.45+50,nullptr,1.25f);
  }
  DrawOptions(M);
 }
 
-void AFlightHUD::DrawOptions(AMosquitoPawn* M){
+void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  auto* PC=GetOwningPlayerController();if(!PC)return;
- const float L=Canvas->SizeX-308.f;
- const FLinearColor Panel(.012f,.024f,.027f,.95f),Ink(.93f,.97f,.91f),Gold(1.f,.7f,.14f);
- DrawRect(Panel,L+242,16,48,34);
- DrawText(M->SettingsOpen?TEXT("Close"):TEXT("Tab"),Ink,L+250,24);
- if(!M->SettingsOpen){DragAngle=false;return;}
+ auto& O=Pilot->Options;
+ const float W=Canvas->SizeX,H=Canvas->SizeY;
+ const FLinearColor Ink(.94f,.95f,.86f),Gold(1.f,.68f,.20f),Mint(.45f,.94f,.79f),Dark(.009f,.023f,.029f,.96f);
+ if(!Pilot->SettingsOpen){
+  DragAngle=false;
+  if(!O.Clean){DrawRect(Dark,W-62,14,48,29);DrawText(TEXT("Tab"),Ink,W-49,20);}
+  return;
+ }
+ const float S=FMath::Min(1.25f,FMath::Min(W/450.f,H/472.f));
+ if(S<=0)return;
+ const float L=W-426*S,T=(H-438*S)*.5f;
+ auto Box=[&](float X,float Y,float B,float D,FLinearColor C){DrawRect(C,L+X*S,T+Y*S,B*S,D*S);};
+ auto Label=[&](const FString& Str,float X,float Y,FLinearColor C,float Size=1.12f){DrawText(Str,C,L+X*S,T+Y*S,nullptr,S*Size);};
  float MX=0,MY=0;
- const bool Pointer=PC->GetMousePosition(MX,MY);
- if(Pointer && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)){
-  if(MX>=L+242&&MX<=L+290&&MY>=16&&MY<=50){M->ToggleMenu(PC);DragAngle=false;return;}
-  if(MX>=L+220&&MX<=L+280&&MY>=68&&MY<=100)M->ApplyAngle(105,true);
-  if(MX>=L+12&&MX<=L+280&&MY>=172&&MY<=207){
-   M->AutoSlow=!M->AutoSlow;M->Slow=0;
-   FFileHelper::SaveStringToFile(M->AutoSlow?TEXT("1"):TEXT("0"),*(FPaths::ProjectSavedDir()/TEXT("Skeeter.txt")));
-  }
-  DragAngle=MX>=L+10&&MX<=L+280&&MY>=106&&MY<=138;
+ bool HasMouse=PC->GetMousePosition(MX,MY);
+ MX=(MX-L)/S;MY=(MY-T)/S;
+ bool Click=HasMouse&&PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
+ auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
+ if((Click&&MX>=342&&MX<=410&&MY>=0&&MY<=46)||Press(EKeys::Gamepad_FaceButton_Right)){Pilot->ToggleMenu(PC);DragAngle=false;return;}
+ int32 Next=O.Tab;
+ if(Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::PageDown))Next=(Next+1)%3;
+ if(Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::PageUp))Next=(Next+2)%3;
+ if(Click&&MY>=48&&MY<85&&MX>=10&&MX<400)Next=int32((MX-10)/130);
+ if(Next!=O.Tab){O.Tab=Next;O.Row=0;DragAngle=false;}
+ if(Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up))O.Row=(O.Row+5)%6;
+ if(Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down))O.Row=(O.Row+1)%6;
+ int32 Delta=0;
+ if(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Left))Delta=-1;
+ if(Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Right)||Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))Delta=1;
+ if(Click&&MX>=10&&MX<=400&&MY>=92&&MY<332){
+  O.Row=int32((MY-92)/40);Delta=MX<245?-1:1;
  }
- if(DragAngle){
-  const bool EndDrag=!PC->IsInputKeyDown(EKeys::LeftMouseButton);
-  if(Pointer)M->ApplyAngle(75+FMath::RoundToInt((MX-L-20.f)*55.f/250.f),EndDrag);
-  if(EndDrag)DragAngle=false;
+ if(Delta)O.Adjust(*Pilot,Delta);
+ if(O.Tab==0){
+  if(Click&&MY>=333&&MY<=365&&MX>=18&&MX<=326)DragAngle=true;
+  if(Click&&MY>=333&&MY<=365&&MX>326&&MX<=398)Pilot->ApplyAngle(105,false);
+  if(DragAngle&&HasMouse)Pilot->ApplyAngle(75+FMath::RoundToInt((MX-24)*55/296),false);
+  if(!PC->IsInputKeyDown(EKeys::LeftMouseButton))DragAngle=false;
  }
- DrawRect(Panel,L,60,290,154);
- DrawText(M->AutoSlow?TEXT("Auto Skeeter-Time      ON"):TEXT("Auto Skeeter-Time      OFF"),Gold,L+20,180,nullptr,1.15f);
- DrawText(FString::Printf(TEXT("Field of view    %d\u00B0"),M->FieldAngle),Ink,L+20,76,nullptr,1.15f);
- DrawText(TEXT("Reset"),Gold,L+229,77);
- const float Fill=(M->FieldAngle-75)*250.f/55.f;
- DrawRect(Ink,L+20,120,250,3);
- DrawRect(Gold,L+20,120,Fill,3);
- DrawRect(Gold,L+15+Fill,111,10,21);
- DrawText(TEXT("75"),Ink,L+16,142);
- DrawText(TEXT("130"),Ink,L+253,142);
+ static const TCHAR* Tabs[]={TEXT("Picture"),TEXT("Controls"),TEXT("Gyroscope")};
+ static const TCHAR* Names[]={TEXT("Device"),TEXT("Graphics"),TEXT("Battery saver"),TEXT("Camera bank"),TEXT("Hide flight HUD"),TEXT("Field of view"),
+ TEXT("Mouse speed"),TEXT("Stick speed"),TEXT("Invert look Y"),TEXT("Auto Skeeter-Time"),TEXT("Wing buzz"),TEXT("Feeding tips"),
+ TEXT("Gyro input"),TEXT("Sensitivity"),TEXT("Horizontal axis"),TEXT("Invert gyro Y"),TEXT("Calibrate"),TEXT("Clear drift bias")};
+ Box(0,0,410,438,Dark);Box(0,0,410,3,Gold);
+ Label(TEXT("Flight settings"),18,13,Ink,1.38f);Label(TEXT("Close"),347,16,Mint);
+ for(int I=0;I<3;++I){
+  Label(Tabs[I],27+130*I,55,I==O.Tab?Gold:Ink);
+  if(I==O.Tab)Box(12+130*I,80,124,2,Gold);
+ }
+ for(int I=0;I<6;++I){
+  float Y=92.f+40*I;
+  if(I==O.Row)Box(10,Y,390,38,FLinearColor(.035f,.095f,.098f));
+  Label(Names[6*O.Tab+I],20,Y+9,Ink);
+  Label(TEXT("<"),202,Y+9,Mint);Label(O.Value(*Pilot,I),222,Y+9,Gold,1.04f);Label(TEXT(">"),376,Y+9,Mint);
+ }
+ if(O.Tab==0){
+  Box(24,347,296,3,Ink);Box(21+296*(Pilot->FieldAngle-75)/55.f,340,7,17,Gold);Label(TEXT("Reset"),339,337,Mint);
+  Label(GetWorld()->IsPlayInEditor()?FString(TEXT("Graphics apply in standalone mode")):FString::Printf(TEXT("Render  %.0f%%     /     %d FPS cap%s"),O.Scale,O.Cap,O.OnBattery?TEXT("   Battery"):TEXT("")),18,373,Ink);
+ }else if(O.Tab==1){
+  Label(TEXT("A  Fly / land      RT  Feed      X  Lay eggs"),18,339,Mint);
+  Label(TEXT("LB / RB  Down / up      Y  Camera"),18,370,Ink);
+ }else{
+  Label(O.Motion==3?TEXT("Set Steam Input to Gyro to Mouse"):O.Motion==0?TEXT("Select Native or Hold LT to test motion"):O.Calibrating?TEXT("Keep the device still for 1.5 seconds"):O.Signal>0?TEXT("Receiving motion"):TEXT("No motion detected. Tilt to test."),18,339,Mint,1.f);
+  Label(O.Motion==3?FString(TEXT("Uses mouse speed. Set gyro gain in Steam.")):O.Status,18,370,Ink,1.f);
+ }
+ Label(TEXT("LB / RB   Tabs     D-pad   Adjust     B   Close"),18,407,Mint,.98f);
 }
-
-
-
-
 
 

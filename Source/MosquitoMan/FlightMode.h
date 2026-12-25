@@ -3,6 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/HUD.h"
+#include "FlightOptions.h"
 #include "FlightMode.generated.h"
 
 UCLASS()
@@ -38,9 +39,18 @@ public:
  void Danger();
  bool MusicChecked=false,MuteBuzz=false;
  FString CurrentBuzz;
+ UPROPERTY() TObjectPtr<class UAudioComponent> WingVoice;
+ UPROPERTY() TObjectPtr<class USoundWaveProcedural> WingWave;
+ TMap<FString,TArray<uint8>> WingSamples;
  void WingAudioTick();
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+ FFlightOptions Options;
+ void UpdateMeadow(int32 Detail);
  bool SettingsOpen=false;
+ bool PadActive=false;
+ int32 MutationIndex=0;
+ bool TriggerHeld=false;
+ TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> Grass;
  int32 FieldAngle=105;
  void ApplyAngle(int32 Degrees,bool Save);
  void ToggleMenu(APlayerController* PC);

@@ -45,7 +45,10 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
 {
  static constexpr float Distances[]={0.f,44.f,61.f,82.f,110.f};
  const int32 Steps=int32(PC->WasInputKeyJustPressed(EKeys::MouseScrollDown))-int32(PC->WasInputKeyJustPressed(EKeys::MouseScrollUp));
- if(!SettingsOpen)ZoomLevel=FMath::Clamp(ZoomLevel+Steps,0,4);
+ if(!SettingsOpen){
+  const int32 Pad=int32(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down))-int32(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Up));
+  ZoomLevel=PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top)?(ZoomLevel+1)%5:FMath::Clamp(ZoomLevel+Steps+Pad,0,4);
+ }
  CameraDistance+=(Distances[ZoomLevel]-CameraDistance)*(1.f-FMath::Exp(-19.f*Dt));
  if(FMath::Abs(CameraDistance-Distances[ZoomLevel])<.1f)CameraDistance=Distances[ZoomLevel];
  const FRotator AimRotation=PC->GetControlRotation();

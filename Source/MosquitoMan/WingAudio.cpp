@@ -1,10 +1,13 @@
 #include "FlightMode.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWaveProcedural.h"
 
 namespace WingAudio {
 #if PLATFORM_WINDOWS
-using FPlay = int (__stdcall *)(const wchar_t*,void*,unsigned long);
 using FCommand = unsigned long (__stdcall *)(const wchar_t*,wchar_t*,unsigned int,void*);
 static void* Library(){
  static void* Handle=FPlatformProcess::GetDllHandle(TEXT("winmm.dll"));
@@ -15,22 +18,20 @@ static void Command(const FString& Line){
  static auto Fn=reinterpret_cast<FCommand>(FPlatformProcess::GetDllExport(Library(),TEXT("mciSendStringW")));
  if(Fn)Fn(*Line,nullptr,0,nullptr);
 }
-static void Play(const FString& Name){
- if(!Library())return;
- static auto Fn=reinterpret_cast<FPlay>(FPlatformProcess::GetDllExport(Library(),TEXT("PlaySoundW")));
- if(!Fn)return;
- if(Name.IsEmpty()){Fn(nullptr,nullptr,0);return;}
- FString Path=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Yard")/(Name+TEXT(".wav")));
- Fn(*Path,nullptr,0x2000b);
-}
 #else
-static void Play(const FString&){}
 static void Command(const FString&){}
 #endif
 }
 void AMosquitoPawn::WingAudioTick(){
  if(!MusicChecked){
   MusicChecked=true;
+  // All five built-in loops are mono PCM16, 24 kHz, two seconds.
+  for(const TCHAR* Name:{TEXT("hover"),TEXT("cruise"),TEXT("feeding"),TEXT("dash"),TEXT("slow")}){
+   TArray<uint8> Bytes;
+   if(FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Yard")/(FString(Name)+TEXT(".wav")))) && Bytes.Num()==96044){
+    WingSamples.Add(Name,MoveTemp(Bytes));
+   }
+  }
   FString Path=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Yard/Meadow.wav"));
   if(FPaths::FileExists(Path)){
    WingAudio::Command(FString::Printf(TEXT("open \"%s\" type mpegvideo alias mmfield"),*Path));
@@ -39,8 +40,22 @@ void AMosquitoPawn::WingAudioTick(){
   }
  }
  const FString Next=(SettingsOpen||Choosing||MuteBuzz)?TEXT(""):Slow>0?TEXT("slow"):Feeding?TEXT("feeding"):!Flying?TEXT(""):VelocityMM.Size()>5600?TEXT("dash"):VelocityMM.Size()>400?TEXT("cruise"):TEXT("hover");
- if(Next!=CurrentBuzz){WingAudio::Play(Next);CurrentBuzz=Next;}
+ if(Next!=CurrentBuzz){
+  if(IsValid(WingVoice))WingVoice->FadeOut(.045f,0.f);
+  WingVoice=nullptr;WingWave=nullptr;CurrentBuzz=Next;
+  if(auto* Bytes=WingSamples.Find(Next)){
+   WingWave=NewObject<USoundWaveProcedural>(this);
+   WingWave->SetSampleRate(24000);WingWave->NumChannels=1;
+   WingWave->Duration=INDEFINITELY_LOOPING_DURATION;
+   WingWave->QueueAudio(Bytes->GetData()+44,96000);
+   WingVoice=UGameplayStatics::SpawnSound2D(this,WingWave,.65f);
+  }
+ }
+ if(IsValid(WingWave)&&IsValid(WingVoice)&&WingWave->GetAvailableAudioByteCount()<24000){
+  if(auto* Bytes=WingSamples.Find(CurrentBuzz))WingWave->QueueAudio(Bytes->GetData()+44,96000);
+ }
 }
 void AMosquitoPawn::EndPlay(const EEndPlayReason::Type Reason){
- WingAudio::Play(TEXT(""));WingAudio::Command(TEXT("close mmfield"));Super::EndPlay(Reason);
+ if(IsValid(WingVoice))WingVoice->Stop();
+ WingAudio::Command(TEXT("close mmfield"));Super::EndPlay(Reason);
 }
