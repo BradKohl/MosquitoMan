@@ -1,4 +1,4 @@
-# Mosquito Man 0.24 / High Alert - Recess
+# Mosquito Man 0.24.1 / High Alert - Recess
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
 
@@ -8,7 +8,7 @@ Press Home to approach Meadow School or follow the paved road around the cabin g
 
 Press O to face the open ocean from above the surf. L still goes to the beach. Look around the pier for octopuses and squid, then follow the dorsal fins and dolphin pod toward the two surfacing whales. Salt water is still hazardous. The ocean surface is opaque.
 
-Press V for sensory vision and G to hide or restore the cones. Gold shows sight, blue shows hearing. The outlines show maximum reach. Obstacles can block sight and muffle sound inside those limits. Left Ctrl quiets your approach. Deer have overlapping side views, hawks look forward, and owls become active around dusk. A sleeping animal can wake to noise or a bite. Night hunters patrol as daytime animals settle. Weather shortens detection ranges.
+Tap LT or press V for sensory vision and G to hide or restore the cones. Gold shows sight, blue shows hearing. The outlines show maximum reach. Obstacles can block sight and muffle sound inside those limits. Left Ctrl quiets your approach. Deer have overlapping side views, hawks look forward, and owls become active around dusk. A sleeping animal can wake to noise or a bite. Night hunters patrol as daytime animals settle. Weather shortens detection ranges.
 
 Wildlife uses local storm conditions and looks for nearby tree cover, rock shelves or water. Where cover is unavailable creatures hunker down locally. Routes and shelter motion are procedural and can clip through scenery. The school, coast and atmosphere share one simulation clock. K mutes all sounds including the storm and nighttime ambience.
 
@@ -199,7 +199,7 @@ Battery saver caps at 30 FPS and limits render width to 1280 or 960 on Deck. On 
 
 ## Controller and gyro
 
-Connect an Xbox controller and focus the game window. The preview detects XInput devices automatically. Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, Y cycles the five cameras. LB/RB descend and ascend. Click the left stick for boost, LT for precision and RT to pierce. Use the D-pad left/right and A for mutation choices. During play, D-pad up/down adjusts zoom, left toggles the night arrangement and right mutes or restores music. Right stick click toggles vision cones. Menu opens settings. In the preview, use D-pad up/down to select any setting and left/right to adjust. Menu or B resumes. View resets the run position to the valley flyover.
+Connect an Xbox controller and focus the game window. The preview detects XInput devices automatically. Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, Y cycles the five cameras. LB/RB descend and ascend. Click the left stick for boost. Tap LT to toggle sensory vision (V). Hold LT longer than a quarter second for precision without changing vision. RT pierces. Use the D-pad left/right and A for mutation choices. During play, D-pad up/down adjusts zoom, left toggles the night arrangement and right mutes or restores music. Right stick click toggles vision cones. Menu opens settings. In the preview, use D-pad up/down to select any setting and left/right to adjust. Menu or B resumes. View resets the run position to the valley flyover.
 
 In Unreal settings, select Picture, Controls or Gyroscope with LB/RB or Page Up/Down. D-pad or arrow keys select and adjust rows. B or Menu closes and saves. For precise FOV changes use the slider. Picture, look and motion preferences use Saved/FlightPreferences.txt. FOV and Skeeter-Time use separate files. The master mute lasts until the session ends.
 

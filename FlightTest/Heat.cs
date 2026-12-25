@@ -13,7 +13,7 @@ partial class Flight{
  void SetupHeat(){
   string path=Path.Combine(Path.GetDirectoryName(fovFile),"HeatVision.txt");
   try{heat=File.Exists(path)&&File.ReadAllText(path).Trim()=="1";}catch(IOException){}catch(UnauthorizedAccessException){}
-  heatBox=new CheckBox{Checked=heat,Text="Sensory Vision   [V]",Width=210};
+  heatBox=new CheckBox{Checked=heat,Text="Sensory Vision [V / tap LT]",Width=210};
   heatBox.CheckedChanged+=(o,e)=>{
    heat=heatBox.Checked;
    try{Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllText(path,heat?"1":"0");}catch(IOException){}catch(UnauthorizedAccessException){}

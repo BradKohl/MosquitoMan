@@ -133,6 +133,8 @@ public:
  void Detect(float Dt);
  void LoadSubjects();
  bool HeatVision=false;
+ bool LeftTriggerDown=false;
+ double LeftTriggerAt=-1;
  TArray<TArray<double>> BloodShapes,BloodPaths;
  void SetHeat(bool Enabled,bool Save=true);
  bool ShowSenses=true,ShowCones=true;

@@ -26,12 +26,27 @@ partial class Flight {
   return key==Keys.ShiftKey?Held(64):key==Keys.Q?Held(512):key==Keys.Z?Held(256):key==Keys.E?Held(XButton):key==Keys.ControlKey&&precision;
  }
  bool precision;
+ bool leftDown;
+ double leftPressed=-1;
+ // Release below a separate threshold so trigger jitter cannot repeat a tap.
+ bool VisionTap(byte pressure,double now,bool active){
+  if(!active)leftPressed=-1;
+  if(!leftDown&&pressure>90){
+   leftDown=true;leftPressed=active?now:-1;
+  }else if(leftDown&&pressure<=51){
+   leftDown=false;
+   bool tap=leftPressed>=0&&now-leftPressed<=.25;
+   leftPressed=-1;
+   return tap;
+  }
+  return false;
+ }
  void PollPad(double dt){
   Pad p=new Pad();
-  if(Form.ActiveForm!=this){ApplyPad(p);return;}
+  if(Form.ActiveForm!=this){leftPressed=-1;ApplyPad(p);return;}
   try{
    if(slotPad>=0&&XInputGetState((uint)slotPad,out p)==0){ApplyPad(p);return;}
-   if(slotPad>=0){ApplyPad(new Pad());slotPad=-1;padUsed=false;}
+   if(slotPad>=0){leftPressed=-1;ApplyPad(new Pad());slotPad=-1;padUsed=false;}
    reconnect-=dt;if(reconnect>0)return;reconnect=.65;
    for(uint i=0;i<4;i++)if(XInputGetState(i,out p)==0){slotPad=(int)i;ApplyPad(p);return;}
   }catch(DllNotFoundException){reconnect=double.PositiveInfinity;}
@@ -41,8 +56,10 @@ partial class Flight {
   for(int i=0;i<controls.Length;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
   controls[row].Focus();
  }
- void ApplyPad(Pad p){
+ void ApplyPad(Pad p,double now=-1){
   int press=p.buttons&~oldButtons;oldButtons=p.buttons;
+  if(now<0)now=System.Diagnostics.Stopwatch.GetTimestamp()/(double)System.Diagnostics.Stopwatch.Frequency;
+  if(VisionTap(p.lt,now,!menu&&!choosing&&(press&16)==0))heatBox.Checked=!heatBox.Checked;
   bool rt=p.rt>115;
   bool pierce=rt&&!triggerDown;triggerDown=rt;
   if(heldA&&!Held(AButton)){heldA=false;if(!keys.Contains(Keys.Space))ReleaseJump();}
@@ -85,10 +102,24 @@ partial class Flight {
   if(pierce)clicked=true;
  }
  void ControllerTest(){
+  using(var testBox=new CheckBox()){
+   heatBox=testBox;
+   ApplyPad(new Pad{lt=255},1);ApplyPad(new Pad{lt=80},1.08);
+   Check(!testBox.Checked,"LT waits for release");
+   ApplyPad(new Pad(),1.13);ApplyPad(new Pad(),1.14);
+   Check(testBox.Checked,"LT on once");
+   ApplyPad(new Pad{lt=255},2);ApplyPad(new Pad(),2.1);
+   Check(!testBox.Checked,"LT off");
+   ApplyPad(new Pad{lt=230},3);Check(precision,"LT precision");
+   ApplyPad(new Pad(),3.5);Check(!testBox.Checked,"LT hold preserves vision");
+   choosing=true;ApplyPad(new Pad{lt=255},4);choosing=false;ApplyPad(new Pad(),4.1);
+   Check(!testBox.Checked,"LT ignores draft");
+   heatBox=null;
+  }
   Reset();ApplyPad(new Pad{ly=3000});Check(forward==0,"stick drift");
-  ApplyPad(new Pad{ly=19000,rx=24000,lt=110,buttons=512});
+  ApplyPad(new Pad{ly=19000,rx=24000,lt=110,buttons=512},5);
   Check(forward>.4&&forward<.6&&lookX>0&&K(Keys.Q)&&K(Keys.ControlKey),"analog");
-  ApplyPad(new Pad{buttons=AButton,rt=200});Check(space&&clicked,"A and RT");
+  ApplyPad(new Pad{buttons=AButton,rt=200},5.5);Check(space&&clicked,"A and RT");
   clicked=false;ApplyPad(new Pad{rt=200});Check(!space&&!clicked,"release and trigger edge");
   ApplyPad(new Pad{buttons=BButton});Check(dodge>0,"dash");
   ApplyPad(new Pad());choosing=true;chosenMask=0;picks=1;mutation=0;ApplyPad(new Pad{buttons=8});ApplyPad(new Pad{buttons=AButton});

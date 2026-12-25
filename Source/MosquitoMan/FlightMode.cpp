@@ -343,6 +343,19 @@ void AMosquitoPawn::Tick(float Dt){
     }
   }
  }
+ const float LTPressure=PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+ const double LTNow=FPlatformTime::Seconds();
+ const bool LTActive=!SettingsOpen&&!Choosing&&!PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)
+  &&!PC->WasInputKeyJustPressed(EKeys::Escape)&&!PC->WasInputKeyJustPressed(EKeys::Tab);
+ if(!LTActive)LeftTriggerAt=-1;
+ bool VisionTap=false;
+ if(!LeftTriggerDown&&LTPressure>.35f){
+  LeftTriggerDown=true;LeftTriggerAt=LTActive?LTNow:-1.;
+ }else if(LeftTriggerDown&&LTPressure<=.2f){
+  LeftTriggerDown=false;
+  VisionTap=LeftTriggerAt>=0&&LTNow-LeftTriggerAt<=.25;
+  LeftTriggerAt=-1;
+ }
  if(PC->WasInputKeyJustPressed(EKeys::K))ToggleEffect(3);
  if(PC->WasInputKeyJustPressed(EKeys::M))ToggleEffect(1);
  if(PC->WasInputKeyJustPressed(EKeys::N))NightScore=!NightScore;
@@ -404,7 +417,7 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::B))ToggleEffect(0);
  if(PC->WasInputKeyJustPressed(EKeys::R))Respawn();
  if(PC->WasInputKeyJustPressed(EKeys::H)){Options.Clean=!Options.Clean;Options.Save();}
- if(PC->WasInputKeyJustPressed(EKeys::V))SetHeat(!HeatVision);
+ if(VisionTap||PC->WasInputKeyJustPressed(EKeys::V))SetHeat(!HeatVision);
  if(PC->WasInputKeyJustPressed(EKeys::F1)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)){Respawn();SetActorLocation(FVector(-71000,0,2300));PC->SetControlRotation(FRotator(-3,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::F2)){
   Flying=true;Falling=Feeding=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
@@ -762,7 +775,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  for(int I=0;I<OptionRows;++I){
   float Y=92.f+RowHeight*I;
   if(I==O.Row)Box(10,Y,390,RowHeight-2,FLinearColor(.035f,.095f,.098f));
-  static const TCHAR* Extras[]={TEXT("Sensory Vision [V]"),TEXT("Music [M]"),TEXT("Time ripples"),TEXT("Mute all [K]")};
+  static const TCHAR* Extras[]={TEXT("Sensory [V / tap LT]"),TEXT("Music [M]"),TEXT("Time ripples"),TEXT("Mute all [K]")};
   if(O.Tab==0&&I==7){Label(TEXT("Sensory deprivation"),20,Y+8,Ink,1.0f);Box(183,Y+14,150,3,Ink);Box(180+1.50f*O.Deprivation,Y+7,6,17,Gold);Label(O.Value(*Pilot,I),345,Y+7,Gold,1.f);continue;}
   Label(I==6&&O.Tab==0?TEXT("Difficulty"):I>=6?Extras[I-6]:Names[6*O.Tab+I],20,Y+9,Ink);
   Label(TEXT("<"),202,Y+9,Mint);Label(O.Value(*Pilot,I),222,Y+9,Gold,1.04f);Label(TEXT(">"),376,Y+9,Mint);
