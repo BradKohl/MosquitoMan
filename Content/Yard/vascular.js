@@ -1,4 +1,4 @@
-// Build a visual-only circulation layer on the moving ellipsoids in yard.csv.
+// Build a shared circulation and feeding map on the moving ellipsoids in yard.csv.
 const fs=require('fs'),read=name=>fs.readFileSync(__dirname+'/'+name+'.csv','utf8').trim().split(/\r?\n/).map(s=>s.split(','))
 const creatures=read('creatures'),parts=[],paths=[],covered=new Set()
 for(const row of read('yard')){
@@ -31,22 +31,41 @@ function point(t,a){
  let r=sqrt(1-t*t)
  return [t,r*cos(a),r*sin(a)]
 }
-function segment(a,b,width,lag){paths.push([...a,...b,width,lag].map(x=>x.toFixed(5)).join(','))}
-for(let j=0;j<5;j++){
- let angle=t=>j*2*PI/5+.13*sin(5*t+j)+.075*sin(11*t-j*2)
- for(let i=0;i<16;i++){
-  let t=-.96+.12*i
-  segment(point(t,angle(t)),point(t+.12,angle(t+.12)),j%2?.82:1,Math.abs(t)*.21)
-  if(i%3===2&&i<15){
-   let a=angle(t),p=point(t,a),sign=i%2?1:-1
-   for(let k=1;k<=4;k++){
-    let u=k/4,s=t+.21*u,az=a+sign*(.58*u+.06*sin(5*u+j))
-    let q=point(s,az)
-    segment(p,q,.73-.36*u,.21*Math.abs(t)+u*.1)
-    if(k===2)segment(q,point(s-.11,az+.18*sign),.33,.28)
-    p=q
-   }
+// The final column identifies artery (4), vein (2) or capillary (1).
+// Keep trunks first so distant subjects can skip every finer segment.
+function segment(a,b,width,lag,type){paths.push([...a,...b,width,lag,type].map(x=>x.toFixed(5)).join(','))}
+const az=(t,j)=>j*PI/3+.115*sin(5*t+j)+.054*sin(11*t-j*2)
+for(let j=0;j<6;j++){
+ const venous=j%2
+ for(let i=0;i<24;i++){
+  const t=(i-12)*.08,u=t+.08
+  segment(point(t,az(t,j)),point(u,az(u,j)),venous?.82:1,venous?.78-.21*Math.abs(t):.21*Math.abs(t),venous?2:4)
+ }
+}
+const beds=[]
+for(let j=0;j<6;j++)for(let i=0;i<5;i++){
+ const t=(i-2)*.32+(j%2?.08:0),dir=(j+i)%2?1:-1
+ const left=az(t,j),right=az(t,(j+1)%6)+(j===5?2*PI:0)
+ function tip(side){
+  const vein=(j+side)%2
+  let x=t,a=side?right:left
+  for(let k=1;k<=4;k++){
+   const u=k/4,y=t+dir*(.094*u+.026*sin(5*u+side)),b=(side?right:left)+(side?-1:1)*(right-left)*(.36*u+.04*sin(6*u))
+   segment(point(x,a),point(y,b),.69-.35*u,vein?.78-.21*Math.abs(t)-u*.12:.21*Math.abs(t)+u*.12,vein?2:4)
+   x=y;a=b
   }
+  return [x,a]
+ }
+ beds.push([tip(0),tip(1),j%2])
+}
+// Two fine winding channels branch and rejoin at each exchange bed.
+for(const [a,b,reverse] of beds)for(const sign of [-1,1]){
+ let p=point(...a)
+ for(let k=1;k<=6;k++){
+  const u=k/6,y=a[0]+(b[0]-a[0])*u+sign*.048*sin(PI*u)+.009*sin(4*PI*u)
+  const q=point(y,a[1]+(b[1]-a[1])*u)
+  segment(p,q,.19,.29+.18*(reverse?1-u:u),1)
+  p=q
  }
 }
 fs.writeFileSync(__dirname+'/vascular.csv',parts.join('\n'))

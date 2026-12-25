@@ -20,7 +20,7 @@ void AMosquitoPawn::SetHeat(bool Enabled,bool Save){
    }
   };
   Read(TEXT("vascular.csv"),10,BloodShapes);
-  Read(TEXT("pulse.csv"),8,BloodPaths);
+  Read(TEXT("pulse.csv"),9,BloodPaths);
  }
  HeatVision=Enabled&&BloodShapes.Num()&&BloodPaths.Num();
  auto& PP=EyeCamera->PostProcessSettings;
@@ -62,7 +62,8 @@ void AFlightHUD::DrawHeat(AMosquitoPawn* Pilot){
   };
   const double Phase=Clock*V[8]+V[9]*.317;
   for(const auto& B:Pilot->BloodPaths){
-   if(Dist>Radius*33&&B[6]<.8)continue;
+   const int Type=int(B[8]);
+   if((Dist>Radius*33&&B[6]<.8)||(Type==1&&Dist>Radius*12))break;
    const FVector A=Point(B,0),End=Point(B,3),Mid=(A+End)*.5;
    if((Mid/(H*H)).Dot(Local-Mid)<0)continue;
    const FVector P=Center+Pose.TransformVectorNoScale(A),D=Center+Pose.TransformVectorNoScale(End);
@@ -70,10 +71,13 @@ void AFlightHUD::DrawHeat(AMosquitoPawn* Pilot){
    const FVector U=Project(P),W=Project(D);
    const double Wave=.5+.5*FMath::Cos(2.*UE_PI*(Phase-B[7]));
    const double Beat=Wave*Wave*Wave*Wave;
-   const float Size=float(FMath::Clamp(Focal*FMath::Min(2.6,Radius*.021)*B[6]*(1.+.58*Beat)/FMath::Max(3.,Dist),.68,4.));
+   const float Size=float(FMath::Clamp(Focal*FMath::Min(2.6,Radius*.021)*B[6]*(1.+.58*Beat)/FMath::Max(3.,Dist),Type==1?.38:.68,4.));
    const float Alpha=float((.49+.5*Beat)*FMath::Min(1.,(17000.-Dist)/4000.)*FMath::Min(1.,B[6]*1.6));
-   DrawLine(U.X,U.Y,W.X,W.Y,FLinearColor(1.f,0.f,.01f,.19f*Alpha),Size*4.5f);
-   DrawLine(U.X,U.Y,W.X,W.Y,FLinearColor(1.f,B[6]>.9?.29f:.009f,.018f,Alpha),Size*1.6f);
+   auto Tint=Type==4?FLinearColor(1,.005f,.012f):Type==2?FLinearColor(.39f,.025f,1):FLinearColor(1,.15f,.46f);
+   Tint.A=.19f*Alpha;
+   if(Type!=1)DrawLine(U.X,U.Y,W.X,W.Y,Tint,Size*4.5f);
+   Tint.A=Alpha;
+   DrawLine(U.X,U.Y,W.X,W.Y,Tint,Size*1.6f);
   }
  }
 }

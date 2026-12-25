@@ -103,8 +103,8 @@ void AMosquitoPawn::Evolve(float Dt,APlayerController* PC){
   Note=Route==0?TEXT("Screen   /   75%   Hold Ctrl + W"):Route==1?TEXT("Zipper   /   55%   Hold Ctrl + W"):TEXT("Door   /   55%   Hold Ctrl + W");NoteTime=5;
  }
  if((TrailTick-=Dt)<=0){TrailTick=.15f;Trail.Add(GetActorLocation());if(Trail.Num()>120)Trail.RemoveAt(0);}
- if(TrailTime>0)for(int I=1;I<LastTrail.Num();I++)DrawDebugLine(GetWorld(),LastTrail[I-1],LastTrail[I],FColor(70,220,185),false,-1.f,0,2.f);
- if(EchoTime>0)DrawDebugSphere(GetWorld(),Lure,120.f,12,FColor::Cyan,false,-1.f,0,1.8f);
+ if(HeatVision&&TrailTime>0)for(int I=1;I<LastTrail.Num();I++)DrawDebugLine(GetWorld(),LastTrail[I-1],LastTrail[I],FColor(70,220,185),false,-1.f,0,2.f);
+ if(HeatVision&&EchoTime>0)DrawDebugSphere(GetWorld(),Lure,120.f,12,FColor::Cyan,false,-1.f,0,1.8f);
  Still=!Flying&&!Falling&&VelocityMM.Size()<50?Still+Dt:0;
  if(Hybrid(1)&&!Flying&&!Falling&&FootPart.IsValid()&&FootPart->ComponentHasTag(TEXT("wood"))){
   if(Charge<1&&Charge+Dt>=1){Note=TEXT("Slingshot ready   /   Jump");NoteTime=3;}

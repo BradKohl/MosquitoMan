@@ -15,7 +15,8 @@ const TCHAR* AMosquitoPawn::DifficultyName()const{
 
 void AFlightHUD::DrawSurge(AMosquitoPawn* M){
  if(M->Surge<=0||M->Choosing)return;
- const float U=M->Surge/8,Beat=8*(1-U)*(.65f+1.7f*(1+U));
+ const bool Red=M->SurgeDuration==16;
+ const float U=M->Surge/M->SurgeDuration,Beat=M->SurgeDuration*(1-U)*(.65f+1.7f*(1+U));
  const float Power=FMath::Min(1.f,M->Surge)*(.29f+.71f*FMath::Pow(.5f+.5f*FMath::Cos(Beat*2*PI),5.f));
  const float W=Canvas->SizeX,H=Canvas->SizeY,S=FMath::Max(.72f,H/800);
  FRandomStream Rand(958+int(Beat*3));
@@ -23,7 +24,7 @@ void AFlightHUD::DrawSurge(AMosquitoPawn* M){
   const bool V=Side%2!=0;
   const float Length=V?H:W,Sign=(Side==1||Side==2)?-1:1;
   auto Pt=[&](float T,float D){return V?FVector2D((Side==1?W:0)+Sign*D,T):FVector2D(T,(Side==2?H:0)+Sign*D);};
-  auto Stroke=[&](FVector2D A,FVector2D B,float Size,FLinearColor C){DrawLine(A.X,A.Y,B.X,B.Y,C,S*Size);};
+  auto Stroke=[&](FVector2D A,FVector2D B,float Size,FLinearColor C){if(!Red)C=Size<2?FLinearColor(.85f,.55f,1,C.A):FLinearColor(.39f,.01f,1,C.A);DrawLine(A.X,A.Y,B.X,B.Y,C,S*Size);};
   for(int J=0;J<12;J++)Stroke(Pt(0,J*3*S),Pt(Length,J*3*S),3.1f,FLinearColor(1,0,.01f,.49f*Power*FMath::Square(1-J/12.f)));
   auto A=Pt(0,0);
   const int N=int(Length/(16*S));

@@ -1,12 +1,24 @@
-# Mosquito Man 0.17 / High Alert - Overdrive
+# Mosquito Man 0.18 / High Alert - Pulse
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Sensory Vision
+
+Press V to switch between the clear world and the sensory overlay. The overlay combines a grayscale landscape, body heat, exhaled CO2, winding mint and amber scent strands, sight and hearing cones, and pulsating blood vessels. T filters heat, breath and scent. G filters cones. Detection and bite rewards stay active in both views.
+
+| Target | Feeding rate | Overdrive |
+| --- | ---: | ---: |
+| Red artery, oxygen-rich | 4x | 16 seconds |
+| Purple vein, oxygen-depleted | 2x | 8 seconds |
+| Pink capillary or ordinary tissue | 1x | None |
+
+The first artery or vein pierced per meal sets the boost and lightning color. The circulatory map is stylized. Close range reveals the fine capillary loops connecting paired supply and return branches. Run node Content/Yard/vascular.js after regenerating the yard to rebuild both the drawing and hit-test data.
 
 ## Overdrive
 
 Use Left and Right or the D-pad to preview a trait, then press Enter or A to accept. In the standalone game you can also hover and click. Number keys still commit immediately. When the genome is full, highlight the slot to replace to see the resulting coat, size and wings.
 
-Find a vein with V, land, aim down and pierce it. The first vein puncture per meal gives eight seconds of Overdrive. Speed reaches 2.5x and returns to normal over the last two seconds. Hold Ctrl or LT for precision flight. A red electrical border pulses more slowly as the boost expires. The original 160 BPM synth part follows the flight score at double time, reducing its level by up to 52% while leaving alerts audible. M controls both music layers. Test.cmd also writes a 12-second SurgeMix.wav example.
+Find a vessel with V, land, aim down and pierce it. Speed reaches 2.5x and returns to normal over the last two seconds. Hold Ctrl or LT for precision flight. A color-matched electrical border pulses more slowly as the boost expires. The original 160 BPM synth part follows the flight score at double time, reducing its level by up to 52% while leaving alerts audible. M controls both music layers. Test.cmd also writes a 12-second SurgeMix.wav example.
 
 Click Difficulty in Settings (Picture in Unreal) or use the D-pad. Saved/Difficulty.txt remembers your setting. Boost cost multiplies normal flight drain when moving at boost speed. Recovery applies to surface stamina and feeding. Each step also increases dash cost by 25% of baseline and impact damage by 15% of baseline.
 
@@ -30,13 +42,13 @@ Trait colors repeat on the mosquito in third person. Jade chevrons indicate mobi
 
 Hold Space or Xbox A for 0.34 seconds to switch between flying and landing. Shorter taps still jump or flap. Skeeter-Time does not lengthen the hold. You can hold through the first or second jump to take off.
 
-With Heat Vision active, aim at an exposed vessel after landing. Orange-red arterial trunks give 4x feeding, crimson veins give 2x, and ordinary skin or fur gives 1x. The hit is determined at the moment of piercing. Turning off Heat Vision does not disable these bonuses. The multiplier also speeds up healing and stamina recovery during the meal. At full size, an uninterrupted meal takes 5 seconds, 2.5 seconds or 1.25 seconds respectively for ordinary tissue, vein or artery. An awake human can feel an arterial bite outside the detection cones. Expect a faster scratch and a possible swat.
+With Sensory Vision active, aim at an exposed vessel after landing. Red arterial branches give 4x feeding, purple veins give 2x, and ordinary skin or fur gives 1x. The hit is determined at the moment of piercing. Turning off Sensory Vision does not disable these bonuses. The multiplier also speeds up healing and stamina recovery during the meal. At full size, an uninterrupted meal takes 5 seconds, 2.5 seconds or 1.25 seconds respectively for ordinary tissue, vein or artery. An awake human can feel an arterial bite outside the detection cones. Expect a faster scratch and a possible swat.
 
 The heart shows health and retains the warm or cool outline. The bolt shows stamina. The egg cluster marks the iridescent egg charge meter.
 
-## Heat Vision
+## Sensory settings
 
-Press V during play to toggle the grayscale world and pulsing red vessel overlay. The Windows gear menu has a Heat Vision checkbox. In Unreal use Tab or Menu, then Controls > Heat Vision. Both builds remember the setting in Saved/HeatVision.txt. Turn off the other sensory effects with T and the cones with G for a clear view. The vessel pattern follows moving bodies and uses stylized species-specific pulse rates. It has no effect on stealth, temperature, stamina or feeding.
+Use the Sensory Vision checkbox in Windows or Controls > Sensory Vision in Unreal. Both builds remember the setting in Saved/HeatVision.txt.
 
 F1 starts the valley flyover. Controller View still activates it. The scene generator rebuilds the circulation data from the same body parts used for gameplay. With MM_CAPTURE=1, FlightCheck.exe render thermal captures before, after and pulse frames.
 
@@ -159,7 +171,7 @@ Base health lasts 30 minutes without feeding. A full stamina bar lasts 7 minutes
 
 ## Meadow senses
 
-Press G to show or hide the scanning vision cones (right stick click in Unreal). T toggles windblown CO2 and red pulses on nearby creatures. These display switches leave detection active. All 83 subjects emit both cues. A glow can also mark danger. You can feed on humans, dogs, cats, squirrels, woodpeckers, bears, deer and rabbits.
+In V mode, press G to show or hide the scanning vision cones (right stick click in Unreal). T toggles windblown CO2 and red pulses on nearby creatures. These display switches leave detection active. All tracked subjects emit both cues. A glow can also mark danger. You can feed on humans, dogs, cats, squirrels, woodpeckers, bears, deer and rabbits.
 
 Each of the eight awake humans scans independently. Stay behind them or break sight behind solid cover to lose attention. The amber bar shows the highest awareness. Moving fast and flying close inside the cone attract attention. Stealth slows detection. Vision reaches 3.6 metres. At full awareness a human can start a swat within 1.18 metres if you are still visible. Sleeping humans have no vision cone.
 

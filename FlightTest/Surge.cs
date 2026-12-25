@@ -5,7 +5,7 @@ partial class Flight{
  static readonly string[] levels={"Explore","Scout","Hunter","Survivor","Nightmare"};
  static readonly double[] burn={1,1.5,2.25,3.5,5},boostCost={1,1.3,1.7,2.2,3},recovery={1,.88,.75,.6,.45};
  int difficulty;
- double surge;
+ double surge,surgeDuration=8;
  bool veinUsed;
  double DashCost{get{return .03*(1+difficulty*.25);}}
  double RushSpeed{get{return 1+1.5*Math.Min(1,surge/2);}}
@@ -36,20 +36,20 @@ partial class Flight{
   energy=Math.Max(0,Math.Min(1,energy+dt*rate));
  }
  void StartRush(){
-  if(flow!=2||veinUsed)return;
-  surge=8;veinUsed=true;
+  if((flow!=2&&flow!=4)||veinUsed)return;
+  surge=surgeDuration=flow==4?16:8;veinUsed=true;
  }
  void RedArc(V a,V b,double scale,double strength){
   V d=(b-a).Unit;V n=new V(-d.y,d.x,0);
   for(int k=0;k<3;k++){
    V w=n*(scale*(k==0?7:k==1?3:.95));
-   ColorOf(k==2?0xffb8a5:0xff0711,1,strength*(k==0?.14:k==1?.45:.97));
+   ColorOf(surgeDuration==16?(k==2?0xffb8a5:0xff0711):(k==2?0xf0c2ff:0x9d14ff),1,strength*(k==0?.14:k==1?.45:.97));
    Tri(a-w,a+w,b+w);Tri(a-w,b+w,b-w);
   }
  }
  void Lightning(int w,int h){
   if(surge<=0||choosing)return;
-  double u=surge/8,beat=8*(1-u)*(.65+1.7*(1+u));
+  double u=surge/surgeDuration,beat=surgeDuration*(1-u)*(.65+1.7*(1+u));
   double power=Math.Min(1,surge)*(.29+.71*Math.Pow(.5+.5*Math.Cos(beat*Pi*2),5));
   double scale=Math.Max(.72,h/800.0);
   var rng=new Random(958+(int)(beat*3));
@@ -61,7 +61,7 @@ partial class Flight{
    double size=vertical?h:w;
    for(int i=0;i<12;i++){
     V a=basePoint+inward*(i*scale*3),b=a+along*size,c=inward*(scale*3);
-    ColorOf(0xff0017,1,power*.49*(1-i/12.0)*(1-i/12.0));Tri(a,b,a+c);Tri(b,a+c,b+c);
+    ColorOf(surgeDuration==16?0xff0017:0x8310ff,1,power*.49*(1-i/12.0)*(1-i/12.0));Tri(a,b,a+c);Tri(b,a+c,b+c);
    }
    V p=basePoint;
    int count=(int)(size/(16*scale));
@@ -89,7 +89,7 @@ partial class Flight{
    Check(rest<lastRest&&energy<lastMeal&&Math.Abs(health-energy)<.0001,"recovery curve");
    lastDrain=drain;lastBoost=dash;lastRest=rest;lastMeal=energy;
   }
-  difficulty=0;Reset();flow=4;StartRush();Check(surge==0,"artery no rush");
+  difficulty=0;Reset();flow=4;StartRush();Check(surge==16,"arterial surge");Reset();
   flow=2;StartRush();Check(RushSpeed==2.5,"vein rush");surge=1;StartRush();Check(RushSpeed==1.75,"no refresh");
   Reset();Check(surge==0&&!veinUsed,"reset rush");
  }

@@ -52,7 +52,7 @@ void AMosquitoPawn::Detect(float Dt){
     const bool Muffled=GetWorld()->LineTraceTestByChannel(Ear,Here,ECC_Visibility,Query);
     Heard=FMath::Max(Heard,Noise*Loudness()*(Swarm>=15?.8:1.)*(1.-Delta.Size()/2400.)*(Muffled?.12:1.)/(1.+.3*Traits[3]));
    }
-   if(ShowCones&&Distance<11000){
+   if(HeatVision&&ShowCones&&Distance<11000){
     FVector A,B;Out.FindBestAxisVectors(A,B);
     FVector Prev=Ear;
     for(int I=0;I<=32;I++){
@@ -73,7 +73,7 @@ void AMosquitoPawn::Detect(float Dt){
    C.CheckUntil=FlightClock+3;C.Memory=FMath::Min(3.,C.Memory+1);Threat=.36f;EscapeFrom=Here;C.Notice=.18;Danger(C.Eye);
   }
   Alert=FMath::Max(Alert,float(C.Notice));
-  if(!ShowCones||Distance>11000)continue;
+  if(!HeatVision||!ShowCones||Distance>11000)continue;
   const FVector Side=FVector::UpVector.Cross(Axis).GetSafeNormal(),Vertical=Axis.Cross(Side);
   const FColor Tint=C.Notice>.72?FColor(255,62,27):C.Notice>.1?FColor(255,165,40):FColor(255,222,135);
   FVector Previous=C.Eye;
@@ -92,7 +92,7 @@ void AMosquitoPawn::Detect(float Dt){
  }
 }
 void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
- if(!Pilot->ShowSenses||Pilot->Choosing)return;
+ if(!Pilot->HeatVision||!Pilot->ShowSenses||Pilot->Choosing)return;
  auto* PC=GetOwningPlayerController();
  if(!PC||!PC->PlayerCameraManager)return;
  if(!MistSprite){
@@ -128,14 +128,16 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   if(Distance>(Pilot->Gene(5)?9000:17000)||(Center-Camera).Dot(Forward)<-2000)continue;
   const double Fade=FMath::Clamp((17000.-Distance)/6000.,0.,1.)*FMath::Min(1.,Distance/(C.Radius*1.25));
   const int Steps=1+FMath::CeilToInt(FVector::Dist(C.Core,C.End)/(C.Radius*1.15));
-  for(int I=0;I<Steps&&!Pilot->HeatVision;++I){
+  for(int I=0;I<Steps;++I){
    FVector Pos=Center+(Standing?Pose.GetLocation()-FVector(0,0,170)-Center:Pose.TransformVectorNoScale(C.End-C.Core))*(double(I)/FMath::Max(1,Steps-1));
    FHitResult H;
    if(GetWorld()->LineTraceSingleByChannel(H,Camera,Pos,ECC_Visibility,Q)&&FVector::Dist(H.ImpactPoint,Pos)>C.Radius*1.1)continue;
-   Halo(Pos,C.Radius*1.78,FLinearColor(1.f,.012f,.042f,float(Fade*(.44+.12*FMath::Sin(6*Clock+C.Phase)))));
+   Halo(Pos,C.Radius*1.78,FLinearColor(1.f,.012f,.042f,float(Fade*(.28+.08*FMath::Sin(6*Clock+C.Phase)))));
   }
   const double Scale=FMath::Min(1.,C.Radius*.0038);
   bool Occluded=false;
+  FVector Last[2]={FVector::ZeroVector,FVector::ZeroVector};
+  bool Connected=false;
   int Count=Bird?76:24;
   for(int I=0;I<Count;++I){
    double F=double(I)/Count,Age=F*1.65,T=Clock-Age;
@@ -143,7 +145,21 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
    FVector Exhale=(C.Kind==TEXT("sleeper")||C.Kind==TEXT("infant"))?FVector::UpVector:Standing?Pilot->Motion[C.Track+1].Animated.TransformVectorNoScale(FVector(-1,0,-.2)):FVector(-1,0,.12);
    FVector Mist=Origin+Exhale*((1-FMath::Exp(-Age*4))*460.*Scale)+FVector(70*Age,340*Age+54*FMath::Sin(6*T+C.Phase)*F,200*Age+65*F*FMath::Sin(8*T+C.Phase));
    if(I%4==0)Occluded=GetWorld()->LineTraceTestByChannel(Camera,Mist,ECC_Visibility,Q);
-   if(Occluded)continue;
+   if(Occluded||(Mist-Camera).Dot(Forward)<30){Connected=false;continue;}
+   if(Distance<11000){
+    const double Twist=12*F+C.Phase+Clock*1.8;
+    const FVector Curl=PC->PlayerCameraManager->GetCameraRotation().RotateVector(FVector(0,FMath::Cos(Twist),FMath::Sin(Twist)))*(Scale*(22+57*F));
+    const float Alpha=float(Fade*(1-F)*.64*FMath::Min(1.,(11000.-Distance)/3000.));
+    for(int J=0;J<2;J++){
+     const FVector P=Mist+(J?-Curl:Curl);
+     if(Connected&&FVector::DistSquared(P,Last[J])<850.*850.){
+      const FVector A=Project(Last[J]),B=Project(P);
+      DrawLine(A.X,A.Y,B.X,B.Y,J?FLinearColor(1,.52f,.025f,Alpha):FLinearColor(.035f,1,.48f,Alpha),J?1.2f:1.6f);
+     }
+     Last[J]=P;
+    }
+    Connected=true;
+   }
    double Puff=.18+.82*FMath::Pow(.5+.5*FMath::Cos(3.7*T+C.Phase),3.);
    Halo(Mist,(59+173*F)*Scale,FLinearColor(C.Chills>Clock?.68f:.38f,.84f,C.Chills>Clock?.34f:1.f,float(Fade*(1-F)*Puff*(Bird?.225:.49))));
   }

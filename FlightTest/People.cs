@@ -123,7 +123,7 @@ partial class Flight {
   Check(!Array.Exists(pcm,x=>Math.Abs((int)x)>5),"mute during sting");
  }
  string HumanHint(){
-  if(gallery||!senses)return "";
+  if(gallery||!heat||!senses)return "";
   foreach(var h in campers){
    if((h.c.eye-pos).Len>2.6)continue;
    if(h.itch>flightClock&&h.itch-flightClock<1)return "Scratch incoming   /   Take off";

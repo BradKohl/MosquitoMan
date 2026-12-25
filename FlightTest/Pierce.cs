@@ -1,6 +1,7 @@
 using System;
 partial class Flight{
  int flow=1;
+ bool capillary;
  void PierceTest(){
   foreach(int speed in new[]{1,2,4}){
    Reset();Body targetPart=new Body("pet,884422,0,0,10,.4,.4,.4");
@@ -10,7 +11,15 @@ partial class Flight{
    UpdateNearby();nearby.Add(targetPart);Step(.001);clicked=true;
    int ticks=0;while(!full&&ticks<5010){Step(.001);ticks++;}
    Check(flow==speed&&Math.Abs(ticks-5000/speed)<=1&&health>.999&&energy>.999,"feed "+speed+"x ticks="+ticks+" rate="+flow);
+   double duration=speed==4?16:speed==2?8:0;
+   Check(Math.Abs(surge-Math.Max(0,duration-ticks*.001))<.003,"vessel boost duration");
    nearby.Remove(targetPart);
+  }
+  foreach(int kind in new[]{1,2,4}){
+   var segment=Array.Find(branches,b=>b[8]==kind&&b[6]<.7);
+   V radii=new V(.2,.2,.2);
+   V middle=(SurfacePoint(segment,0,radii,0)+SurfacePoint(segment,3,radii,0)).Unit*.2;
+   Check(VesselAt(middle,radii)==kind&&capillary==(kind==1),"fine branch class");
   }
   Reset();var h=campers.Find(p=>!p.prone&&!p.chair);
   var body=motions[h.baseId+1].parts[0];
@@ -22,6 +31,7 @@ partial class Flight{
  }
  // Intersect the aim ray with the actual ellipsoid, in its moving local frame.
  int PierceRate(Body part,V origin,V ray){
+  capillary=false;
   V p=part.rotation.Inverse(origin-part.p),u=part.rotation.Inverse(ray),h=part.h;
   V o=new V(p.x/h.x,p.y/h.y,p.z/h.z),v=new V(u.x/h.x,u.y/h.y,u.z/h.z);
   double a=v.Dot(v),b=o.Dot(v),disc=b*b-a*(o.Dot(o)-1);
@@ -41,13 +51,13 @@ partial class Flight{
    // The visible chords sit just inside the curved surface. Compare on that surface.
    double scale=new V(q.x/h.x,q.y/h.y,q.z/h.z).Len;
    double distance=(hit-q*(1/scale)).Len/width;
-   if(distance<best){best=distance;rate=b[6]>.9?4:2;}
+   if(distance<best){best=distance;rate=(int)b[8];capillary=rate==1;}
   }
   return rate;
  }
  string FlowHint(){
-  if(gallery||menu||choosing||!canPierce||flow==1||(!heat&&!feeding))return "";
-  return (flow==4?"Artery  4x   /   High risk":"Vein  2x")+(feeding?"   /   Click to release":"   /   Click to feed");
+  if(gallery||menu||choosing||!canPierce||(flow==1&&!capillary)||!heat)return "";
+  return (flow==4?"Artery  4x  /  16s  /  High risk":flow==2?"Vein  2x  /  8s":"Capillary  1x")+(feeding?"   /   Click to release":"   /   Click to feed");
  }
  static readonly string[] symbols={"..###...###..",".#####.#####.","#############","#############","#############",".###########.","..#########..","...#######...","....#####....",".....###.....","......#......",".......####..","......####...",".....####....","....####.....","...####......","..#########..",".....#####...",".....####....","....####.....","....##.......","...#.........",".....###.....","....#####....","....#####....","....#####....",".....###.....","..##.....##..",".####...####.","######.######","######.######",".####...####.","..##.....##.."};
  static readonly int[] shell={0x69e6a5,0x73914e,0xd1a25f,0x97613f,0xb778f0,0x7855bb,0x65d7a3};

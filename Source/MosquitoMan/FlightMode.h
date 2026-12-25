@@ -35,11 +35,12 @@ public:
  virtual void Tick(float DeltaSeconds) override;
  float Energy=1, Health=1;
  int32 Flow=1,BittenTrack=-1;
- int32 PierceRate(const FHitResult& Bite)const;
+ int32 PierceRate(const FHitResult& Bite);
  TArray<FPortraitPart> PortraitParts;
  int32 CoatKey(const TArray<int32>& List,int32 Boost=-1)const;
  int32 Difficulty=0;
- float Surge=0;
+ float Surge=0,SurgeDuration=8;
+ bool Capillary=false;
  bool VeinUsed=false;
  float DashCost()const{return .03f*(1+.25f*Difficulty);}
  void SetDifficulty(int32 Level);

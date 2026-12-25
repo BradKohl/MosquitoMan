@@ -309,16 +309,16 @@ void AMosquitoPawn::Tick(float Dt){
  auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
  for(const FVector& Center:Webs){
   if(FVector::DistSquared(Center,GetActorLocation())>18000.*18000.)continue;
-  const FColor Silk=Gene(5)?FColor(110,255,255):FColor(202,225,230);
+  const FColor Silk=HeatVision&&Gene(5)?FColor(110,255,255):FColor(202,225,230);
   for(int32 Strand=0;Strand<12;++Strand){
    const double T=Strand*UE_PI/6.;
    const FVector A(0,FMath::Cos(T),FMath::Sin(T)),B(0,FMath::Cos(T+UE_PI/6.),FMath::Sin(T+UE_PI/6.));
-   DrawDebugLine(GetWorld(),Center,Center+A*540.,Silk,false,-1.f,0,Gene(5)?4.f:1.2f);
+   DrawDebugLine(GetWorld(),Center,Center+A*540.,Silk,false,-1.f,0,HeatVision&&Gene(5)?4.f:1.2f);
    for(int32 Ring=1;Ring<=12;++Ring){
      const FVector From=Center+A*(45.*Ring),To=Center+B*(45.*Ring);
      const FVector Mid=(From+To)*.5-FVector(0,0,Ring*.96);
-     DrawDebugLine(GetWorld(),From,Mid,Silk,false,-1.f,0,Gene(5)?4.f:.68f);
-     DrawDebugLine(GetWorld(),Mid,To,Silk,false,-1.f,0,Gene(5)?4.f:.68f);
+     DrawDebugLine(GetWorld(),From,Mid,Silk,false,-1.f,0,HeatVision&&Gene(5)?4.f:.68f);
+     DrawDebugLine(GetWorld(),Mid,To,Silk,false,-1.f,0,HeatVision&&Gene(5)?4.f:.68f);
     }
   }
  }
@@ -493,7 +493,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   Bite.GetComponent()==Support.GetComponent()&&Bite.Item==Support.Item&&Wish.IsNearlyZero()&&VelocityMM.Size()<50.;
  if(!CanPierce||!SamePart)Feeding=false;
  if(!Feeding)Flow=CanPierce?PierceRate(Bite):1;
- if(CanPierce&&SamePart&&BiteClick){Feeding=!Feeding;if(Feeding){if(Flow==2&&!VeinUsed){Surge=8;VeinUsed=true;}Bitten(Support.GetComponent());}}
+ if(CanPierce&&SamePart&&BiteClick){Feeding=!Feeding;if(Feeding){if((Flow==2||Flow==4)&&!VeinUsed){Surge=SurgeDuration=Flow==4?16.f:8.f;VeinUsed=true;}Bitten(Support.GetComponent());}}
  BiteClick=false;
  if(!Flying&&!Falling)StridePhase=FMath::Fmod(StridePhase+Dt*2.*UE_PI*FMath::Min(10.,VelocityMM.Size()*.012),2.*UE_PI);
  Ride.Reset();
@@ -530,7 +530,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
 void AFlightHUD::DrawHUD(){
  Super::DrawHUD();
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
- DrawHeat(M);DrawSenses(M);
+ DrawSenses(M);DrawHeat(M);
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
  if(M->Threat>0 && M->SwatPalm){
   const float Progress=1-FMath::Clamp(M->Threat/.36f,0.f,1.f);
@@ -593,10 +593,10 @@ void AFlightHUD::DrawHUD(){
    DrawRect(FLinearColor::Black,X-91,Y-8,182,6);
    DrawRect(Mint,X-90,Y-7,180*M->Meal/M->Capacity(),4);
   }
-  if(M->CanPierce&&M->Flow>1&&(M->Feeding||M->HeatVision)){
+  if(M->CanPierce&&(M->Flow>1||M->Capillary)&&M->HeatVision){
    const bool Arterial=M->Flow==4;
    DrawRect(FLinearColor(.01f,.02f,.02f,.91f),X-135,Y-42,270,28);
-   DrawText(Arterial?TEXT("Artery  4x   /   High risk"):TEXT("Vein  2x"),Arterial?FLinearColor(1,.52f,.13f):Mint,X-114,Y-39,nullptr,1.16f);
+   DrawText(Arterial?TEXT("Artery 4x / 16s / High risk"):M->Capillary?TEXT("Capillary  1x"):TEXT("Vein  2x / 8s"),Arterial?FLinearColor(1,.16f,.18f):M->Capillary?FLinearColor(1,.4f,.66f):FLinearColor(.66f,.26f,1),X-114,Y-39,nullptr,1.16f);
   }
   if(Teach&&!M->NearPond&&(M->OnFood||M->NearFood)){
    const TCHAR* Hint=M->Feeding?TEXT("Feeding   /   Click to release"):M->CanPierce?TEXT("Left click to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold Space to land on skin or fur");
@@ -687,7 +687,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  for(int I=0;I<OptionRows;++I){
   float Y=92.f+RowHeight*I;
   if(I==O.Row)Box(10,Y,390,RowHeight-2,FLinearColor(.035f,.095f,.098f));
-  static const TCHAR* Extras[]={TEXT("Heat Vision [V]"),TEXT("Music [M]"),TEXT("Time ripples"),TEXT("Mute all [K]")};
+  static const TCHAR* Extras[]={TEXT("Sensory Vision [V]"),TEXT("Music [M]"),TEXT("Time ripples"),TEXT("Mute all [K]")};
   Label(I==6&&O.Tab==0?TEXT("Difficulty"):I>=6?Extras[I-6]:Names[6*O.Tab+I],20,Y+9,Ink);
   Label(TEXT("<"),202,Y+9,Mint);Label(O.Value(*Pilot,I),222,Y+9,Gold,1.04f);Label(TEXT(">"),376,Y+9,Mint);
  }

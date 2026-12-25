@@ -13,7 +13,7 @@ partial class Flight{
  void SetupHeat(){
   string path=Path.Combine(Path.GetDirectoryName(fovFile),"HeatVision.txt");
   try{heat=File.Exists(path)&&File.ReadAllText(path).Trim()=="1";}catch(IOException){}catch(UnauthorizedAccessException){}
-  heatBox=new CheckBox{Checked=heat,Text="Heat Vision   [V]",Width=210};
+  heatBox=new CheckBox{Checked=heat,Text="Sensory Vision   [V]",Width=210};
   heatBox.CheckedChanged+=(o,e)=>{
    heat=heatBox.Checked;
    try{Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllText(path,heat?"1":"0");}catch(IOException){}catch(UnauthorizedAccessException){}
@@ -50,19 +50,22 @@ partial class Flight{
    double phase=flightClock*v[8]+v[9]*.317;
    V camera=pose.Inverse(eye-center);
    foreach(double[] b in branches){
-    if(d>r*33&&b[6]<.8)continue;
+    int type=(int)b[8];
+    if((d>r*33&&b[6]<.8)||(type==1&&d>r*12))break;
     V a=SurfacePoint(b,0,h,axis),q=SurfacePoint(b,3,h,axis),mid=(a+q)*.5;
     V n=new V(mid.x/(h.x*h.x),mid.y/(h.y*h.y),mid.z/(h.z*h.z));
     if(n.Dot(camera-mid)<0)continue;
     V p=center+pose.Rotate(a*(1+Math.Min(.022,.00025/r))),end=center+pose.Rotate(q*(1+Math.Min(.022,.00025/r)));
     double wave=.5+.5*Math.Cos(2*Pi*(phase-b[7]));
     double beat=wave*wave*wave*wave;
-    double size=Math.Max(.52*pixel*d,Math.Min(.0026,r*.021)*b[6]*(1+.58*beat));
+    double size=Math.Max((type==1?.34:.52)*pixel*d,Math.Min(.0026,r*.021)*b[6]*(1+.58*beat));
     V across=(end-p).Cross(eye-p).Unit*size;
     double glow=(.49+.5*beat)*Math.Min(1,(17-d)/4)*Math.Min(1,b[6]*1.6);
-    Artery(p,end,across*4,.17*glow,0xff0205);
-    Artery(p,end,across*2,.33*glow,0xff0104);
-    Artery(p,end,across,glow,b[6]>.9?0xff913e:0xff123a);
+    int tint=type==4?0xff0012:type==2?0x7400ff:0xed459f;
+    int core=type==4?0xff1822:type==2?0xa32aff:0xff65ad;
+    if(type!=1)Artery(p,end,across*3,.19*glow,tint);
+    Artery(p,end,across*1.65,.3*glow,tint);
+    Artery(p,end,across,glow,core);
    }
   }
   glEnd();glDepthMask(1);glBlendFunc(770,771);

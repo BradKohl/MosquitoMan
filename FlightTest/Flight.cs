@@ -363,7 +363,7 @@ void Draw(){
  glBegin(4);foreach(var bird in flock)Mesh(bird);glEnd();
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
- FireGlow(s,u);Flecks(s,u);glEnd();gray=false;if(heat)Bloodflow(eye,a,w);DrawTrail();DrawSenses(s,u);if(third)DrawInsect(a,s,u);glDisable(2929);
+ FireGlow(s,u);Flecks(s,u);glEnd();gray=false;if(heat){DrawSenses(s,u);Bloodflow(eye,a,w);DrawTrail();}if(third)DrawInsect(a,s,u);glDisable(2929);
  glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
  glMatrixMode(5888);glLoadIdentity();if(threat>0)Palm(w,h,s,u);Ripple(w,h,s,u);glBegin(4);
  Lightning(w,h);DrawWarning(w,h,s,u);double mid=w*.5;
@@ -479,7 +479,8 @@ void Test(){TestZoom();CampTest();VisionTest();
     g.Reset();g.Animate();if(args.Length>1&&(args[1]=="surge"||args[1]=="coat"||args[1]=="ripple"||args[1]=="meters"||args[1]=="thermal"||args[1]=="eggs"||args[1]=="cabin"||args[1]=="shore"||args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
     if(args.Length>1&&args[1]=="surge"){
      g.PondTour();g.gallery=false;g.cones=false;g.fov.Value=86;g.zoom=0;
-     g.surge=8;g.Draw();File.Copy("capture0-86.png","Surge.png",true);
+     g.flow=4;g.StartRush();g.Draw();File.Copy("capture0-86.png","Surge.png",true);
+     g.veinUsed=false;g.flow=2;g.StartRush();g.Draw();File.Copy("capture0-86.png","Purple.png",true);
      g.surge=0;g.Draw();File.Copy("capture0-86.png","Clear.png",true);
     }else if(args.Length>1&&args[1]=="coat"){
      g.fov.Value=75;g.zoom=2;g.boom=.061;g.pos=new V(-15.99,-1,.5);g.heading=new V(1,0,0);g.pitch=-.12;g.cones=false;
@@ -494,9 +495,10 @@ void Test(){TestZoom();CampTest();VisionTest();
      g.Draw();File.Copy("capture0-86.png","Meters.png",true);
     }else if(args.Length>1&&args[1]=="thermal"){
      g.fov.Value=79;g.zoom=0;g.pos=new V(-12.01,-4.86,.66);g.heading=new V(.88,.62,0).Unit;g.pitch=-.13;
-     g.cones=false;g.flightClock=0;g.PeopleTick(0,true);g.Animate();
+     g.cones=true;g.senses=true;g.flightClock=0;g.PeopleTick(0,true);g.Animate();
      Action<string> photo=n=>{g.Draw();File.Copy("capture0-79.png",n+".png",true);};
-     photo("BeforeV");g.heat=true;photo("Heat");g.heat=false;photo("AfterV");g.heat=true;
+     photo("BeforeV");g.cones=g.senses=false;photo("NormalFiltered");g.cones=g.senses=true;
+     g.heat=true;photo("Heat");g.cones=g.senses=false;photo("VesselsOnly");g.cones=g.senses=true;g.heat=false;photo("AfterV");g.heat=true;
      g.flightClock=.26;photo("Pulse");
      g.pos=new V(-12.17,-2.93,1.52);g.heading=new V(.92,.37,0).Unit;photo("CamperHeat");
     }else if(args.Length>1&&args[1]=="eggs"){
@@ -653,7 +655,7 @@ void RunGame(bool previewPanel=false){
   choice.Location=new Point((ClientSize.Width-choice.Width)/2,(ClientSize.Height-choice.Height)/2);
   string state=mutation+"|"+(draft>0?DraftText():ChoiceText());
   if(panelState!=state||now-lastPreview>=1.0/30){panelState=state;lastPreview=now;showcase=now;RenderPortrait();choice.Invalidate();}
-  Text="MOSQUITO MAN   /   HIGH ALERT / OVERDRIVE";return;
+  Text="MOSQUITO MAN   /   HIGH ALERT / PULSE";return;
  }
  if(choice.Visible){panelState="";choice.Hide();Cursor.Hide();Cursor.Position=c;}
  double realDt=dt;Predict(dt);if(slow>0)dt*=.16;MoveFlock(dt);PeopleTick(dt);Animate();
@@ -661,7 +663,7 @@ void RunGame(bool previewPanel=false){
  TrackRipple(realDt);
  string hint=FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
  if(lesson.Visible){lesson.Text=hint;lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));lesson.ForeColor=canPierce&&flow==4?Color.Orange:canPierce?Color.Aquamarine:Color.White;}
- Text="MOSQUITO MAN   /   OVERDRIVE     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Follow the scent")+"     [Esc] Settings";
+ Text="MOSQUITO MAN   /   PULSE     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"V   /   Sensory vision")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);

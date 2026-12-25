@@ -2,7 +2,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 
 // Body space is the same oriented ellipsoid used by the heat overlay.
-int32 AMosquitoPawn::PierceRate(const FHitResult& Bite)const{
+int32 AMosquitoPawn::PierceRate(const FHitResult& Bite){
+ Capillary=false;
  auto* Mesh=Cast<UInstancedStaticMeshComponent>(Bite.GetComponent());
  FTransform Instance;
  if(!Mesh||Bite.Item==INDEX_NONE||!Mesh->GetInstanceTransform(Bite.Item,Instance,true))return 1;
@@ -23,7 +24,7 @@ int32 AMosquitoPawn::PierceRate(const FHitResult& Bite)const{
   const FVector Q=A+D*FMath::Clamp((Hit-A).Dot(D)/FMath::Max(.000001,D.SizeSquared()),0.,1.);
   const double Width=FMath::Min(2.6,R*.021)*B[6]+.55*BodyScale;
   const double Distance=FVector::Dist(Hit,(Q/H).GetSafeNormal()*H)/Width;
-  if(Distance<Best){Best=Distance;Result=B[6]>.9?4:2;}
+  if(Distance<Best){Best=Distance;Result=int32(B[8]);Capillary=Result==1;}
  }
  return Result;
 }

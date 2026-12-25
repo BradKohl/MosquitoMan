@@ -113,11 +113,12 @@ partial class Flight {
    if(senses){
     double pulse=.72+.22*Math.Sin(6*flightClock+c.phase);
     int steps=1+(int)Math.Ceiling((c.end-c.core).Len/(c.radius*1.15));
-    for(int i=0;i<steps&&!heat;i++){
+    for(int i=0;i<steps;i++){
      V p=core+at+(end-core)*(i/(double)Math.Max(1,steps-1));
-     Glow(p+(pos-p).Unit*c.radius*.72,side,vertical,c.radius*1.56,0xff122c,fade*pulse*.37);
+     Glow(p+(pos-p).Unit*c.radius*.72,side,vertical,c.radius*1.56,0xff122c,fade*pulse*.22);
     }
     double span=Math.Min(1,c.radius*3.8);
+    V oldMint=new V(),oldGold=new V();
     int samples=c.kind=="bird"?96:36;
     for(int i=0;i<samples;i++){
      double f=i/(double)samples,age=f*1.65,t=flightClock-age;
@@ -126,6 +127,17 @@ partial class Flight {
      V ex=(c.kind=="sleeper"||c.kind=="infant")?Z:c.kind=="awake"?c.Look(t):new V(-1,0,.12);
      p+=ex*((1-Math.Exp(-age*4))*.46*span)+new V(.07*age,.34*age+.054*Math.Sin(6*t+c.phase)*f,.2*age+.065*f*Math.Sin(8*t+c.phase));
      bool ill=c.person!=null&&c.person.fever(flightClock);if(ill)p+=Z*(f*.18);
+     // Scent rides the same wind and sampled path as exhaled mist.
+     double twist=12*f+c.phase+flightClock*1.8;
+     V curl=(side*Math.Cos(twist)+vertical*Math.Sin(twist))*(span*(.022+.057*f));
+     V mint=p+curl,gold=p-curl;
+     if(i>0&&dist<11&&(mint-oldMint).Len<.85){
+      double lineWidth=Math.Min(.0032,(mint-pos).Len*.0017);
+      double strand=fade*(1-f)*.62*Math.Min(1,(11-dist)/3);
+      Artery(oldMint,mint,(mint-oldMint).Cross(pos-mint).Unit*lineWidth,strand,0x39ffbc);
+      Artery(oldGold,gold,(gold-oldGold).Cross(pos-gold).Unit*Math.Min(.0024,(gold-pos).Len*.0014),strand,0xffac25);
+     }
+     oldMint=mint;oldGold=gold;
      double puff=.18+.82*Math.Pow(.5+.5*Math.Cos(3.7*t+c.phase),3);
      Glow(p,side,vertical,(.060+.152*f)*span,ill?0xa8ff69:0x9cefff,fade*(1-f)*puff*(ill?.54:c.kind=="bird"?.17:.29));
     }
