@@ -62,7 +62,7 @@ partial class Flight {
  void SetupSlow(){
   var path=Path.Combine(Path.GetDirectoryName(fovFile),"Skeeter.txt");
   try{autoSlow=!File.Exists(path)||File.ReadAllText(path).Trim()!="0";}catch(IOException){}catch(UnauthorizedAccessException){}
-  var cb=new CheckBox{Checked=autoSlow,Text="Auto Skeeter-Time",Width=210};
+  var cb=slowBox=new CheckBox{Checked=autoSlow,Text="Auto Skeeter-Time",Width=210};
   cb.CheckedChanged+=(o,e)=>{
    autoSlow=cb.Checked;slow=0;
    try{Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllText(path,autoSlow?"1":"0");}catch(IOException){}catch(UnauthorizedAccessException){}

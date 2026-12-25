@@ -1,3 +1,5 @@
+#include "ImageUtils.h"
+#include "Engine/Texture2D.h"
 #include "FlightMode.h"
 #include "DetailMesh.h"
 #include "Camera/CameraComponent.h"
@@ -193,7 +195,8 @@ AMosquitoPawn::AMosquitoPawn(){
  LeftWing->SetRelativeLocation(FVector(0,0,2)); RightWing->SetRelativeLocation(FVector(0,0,2));
 }
 void AMosquitoPawn::BeginPlay(){
- Super::BeginPlay();Options.Load();LoadSubjects();BuildInsect();Respawn();
+ Super::BeginPlay();
+ SwatPalm=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Yard/Palm.png"));Options.Load();LoadSubjects();BuildInsect();Respawn();
  FString SavedMode;
  if(FFileHelper::LoadFileToString(SavedMode,*(FPaths::ProjectSavedDir()/TEXT("Skeeter.txt"))))AutoSlow=SavedMode.TrimStartAndEnd()!=TEXT("0");
  TArray<FString> Rows;
@@ -259,14 +262,8 @@ void AMosquitoPawn::Tick(float Dt){
    for(int32 Ring=1;Ring<=6;++Ring)DrawDebugLine(GetWorld(),Center+A*(90.*Ring),Center+B*(90.*Ring),Silk,false,-1.f,0,1.2f);
   }
  }
- if(Threat>0){
-  const FVector Palm=EscapeFrom+FVector(0,0,1100.*Threat);
-  const FColor Skin(233,157,100);
-  for(int32 Digit=-2;Digit<=2;++Digit){
-   const FVector Finger=Palm+FVector(70.*Digit,0,0);
-   DrawDebugLine(GetWorld(),Finger-FVector(0,200,0),Finger+FVector(0,180,0),Skin,false,-1.f,0,55.f);
-  }
- }
+ if(PC->WasInputKeyJustPressed(EKeys::M))QuietScore=!QuietScore;
+ if(PC->WasInputKeyJustPressed(EKeys::N))NightScore=!NightScore;
  if(PC->WasInputKeyJustPressed(EKeys::Escape)||PC->WasInputKeyJustPressed(EKeys::Tab)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)){
   ToggleMenu(PC);return;
  }
@@ -279,6 +276,8 @@ void AMosquitoPawn::Tick(float Dt){
   for(int32 I=0;I<4;I++)if(PC->WasInputKeyJustPressed(Picks[I])){Traits[I]++;Choosing=false;break;}
   return;
  }
+ if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left))NightScore=!NightScore;
+ if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))QuietScore=!QuietScore;
  Slow=FMath::Max(0.f,Slow-Dt); Lockout-=Dt;
  const FVector Here=GetActorLocation();
  FlightClock+=Dt*(Slow>0?.16f:1.f);
@@ -410,6 +409,14 @@ void AFlightHUD::DrawHUD(){
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
  DrawSenses(M);
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
+ if(M->Threat>0 && M->SwatPalm){
+  const float Progress=1-FMath::Clamp(M->Threat/.36f,0.f,1.f);
+  const FVector Offset=(M->EscapeFrom-M->GetActorLocation())/260.;
+  const float Size=H*(.57f+1.94f*Progress*Progress);
+  const float CX=X+H*(.31f*(1-Progress)+FVector::DotProduct(Offset,M->EyeCamera->GetRightVector()));
+  const float CY=H*(-.07f+.57f*Progress-FVector::DotProduct(Offset,M->EyeCamera->GetUpVector()));
+  DrawTexture(M->SwatPalm,CX-Size/3,CY-Size*.375f,Size*2/3,Size,1,1,-1,-1,FLinearColor::White,BLEND_Translucent);
+ }
  if(!M->Options.Clean){
  DrawRect(M->GetActorLocation().X>8000?FLinearColor::Blue:FLinearColor(1.f,.32f,0.f),X-102,18,204,10);
  DrawRect(FLinearColor::Black,X-100,20,200,6);

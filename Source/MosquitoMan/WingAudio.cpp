@@ -6,21 +6,27 @@
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWaveProcedural.h"
 
-namespace WingAudio {
-#if PLATFORM_WINDOWS
-using FCommand = unsigned long (__stdcall *)(const wchar_t*,wchar_t*,unsigned int,void*);
-static void* Library(){
- static void* Handle=FPlatformProcess::GetDllHandle(TEXT("winmm.dll"));
- return Handle;
-}
-static void Command(const FString& Line){
- if(!Library())return;
- static auto Fn=reinterpret_cast<FCommand>(FPlatformProcess::GetDllExport(Library(),TEXT("mciSendStringW")));
- if(Fn)Fn(*Line,nullptr,0,nullptr);
-}
-#else
-static void Command(const FString&){}
-#endif
+// The five stereo streams share one audio clock, including muted layers.
+void AMosquitoPawn::MixScore(){
+ if(!IsValid(ScoreWave)||!IsValid(ScoreVoice))return;
+ const int32 Mode=Slow>0?3:Threat>0||Alert>.12f?2:!Flying?1:NightScore?4:0;
+ const float Response=QuietScore?.001f:Mode==3?.00095f:Mode==2?.00022f:.000059f;
+ for(int32 Count=0;Count<4 && ScoreWave->GetAvailableAudioByteCount()<7680;++Count){
+  int16 Block[960];
+  for(int32 Frame=0;Frame<480;++Frame){
+   float L=0,R=0;
+   for(int32 K=0;K<5;++K){
+    const float Goal=QuietScore?0.f:K==Mode?.62f:K==0?.11f:K==1&&Mode==0?.08f:0.f;
+    Gains[K]+=(Goal-Gains[K])*Response;
+    const int16* Pair=reinterpret_cast<const int16*>(Layers[K].GetData()+44+CursorPCM[K]);
+    L+=Pair[0]*Gains[K];R+=Pair[1]*Gains[K];
+    CursorPCM[K]+=4;if(CursorPCM[K]>=Layers[K].Num()-44)CursorPCM[K]=0;
+   }
+   Block[Frame*2]=int16(FMath::Clamp(L,-32767.f,32767.f));
+   Block[Frame*2+1]=int16(FMath::Clamp(R,-32767.f,32767.f));
+  }
+  ScoreWave->QueueAudio(reinterpret_cast<uint8*>(Block),sizeof(Block));
+ }
 }
 void AMosquitoPawn::WingAudioTick(){
  if(!MusicChecked){
@@ -32,13 +38,20 @@ void AMosquitoPawn::WingAudioTick(){
     WingSamples.Add(Name,MoveTemp(Bytes));
    }
   }
-  FString Path=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Yard/Meadow.wav"));
-  if(FPaths::FileExists(Path)){
-   WingAudio::Command(FString::Printf(TEXT("open \"%s\" type mpegvideo alias mmfield"),*Path));
-   WingAudio::Command(TEXT("setaudio mmfield volume to 350"));
-   WingAudio::Command(TEXT("play mmfield repeat"));
+  int32 K=0;
+  bool Ready=true;
+  for(const TCHAR* File:{TEXT("Glide"),TEXT("Dew"),TEXT("Watch"),TEXT("Dilate"),TEXT("Stars")}){
+   auto& Data=Layers[K++];
+   Ready &= FFileHelper::LoadFileToArray(Data,*(FPaths::ProjectContentDir()/TEXT("Yard")/(FString(File)+TEXT(".wav")))) && Data.Num()>44 && Data.Num()%4==0;
+  }
+  if(Ready){
+   ScoreWave=NewObject<USoundWaveProcedural>(this);
+   ScoreWave->SetSampleRate(24000);ScoreWave->NumChannels=2;
+   ScoreWave->Duration=INDEFINITELY_LOOPING_DURATION;
+   ScoreVoice=UGameplayStatics::SpawnSound2D(this,ScoreWave,1.f,1.f,0.f,nullptr,false,false);
   }
  }
+ MixScore();
  const FString Next=(SettingsOpen||Choosing||MuteBuzz)?TEXT(""):Slow>0?TEXT("slow"):Feeding?TEXT("feeding"):!Flying?TEXT(""):VelocityMM.Size()>5600?TEXT("dash"):VelocityMM.Size()>400?TEXT("cruise"):TEXT("hover");
  if(Next!=CurrentBuzz){
   if(IsValid(WingVoice))WingVoice->FadeOut(.045f,0.f);
@@ -57,5 +70,8 @@ void AMosquitoPawn::WingAudioTick(){
 }
 void AMosquitoPawn::EndPlay(const EEndPlayReason::Type Reason){
  if(IsValid(WingVoice))WingVoice->Stop();
- WingAudio::Command(TEXT("close mmfield"));Super::EndPlay(Reason);
+ if(IsValid(ScoreVoice))ScoreVoice->Stop();
+ Super::EndPlay(Reason);
 }
+
+

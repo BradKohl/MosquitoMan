@@ -1,4 +1,4 @@
-# Mosquito Man 0.7 / Meadow Senses
+# Mosquito Man 0.8 / Wingbeats
 
 Press V or controller View to start a low pass from the west edge of the meadow. Use H to hide flight instruments, then roll the wheel back for the shoulder view. The V shortcut resets the current meal and vitals. Tab or Menu opens settings even with the HUD hidden.
 
@@ -7,7 +7,7 @@ Press V or controller View to start a low pass from the west edge of the meadow.
 - Windows UE 5.8. Double-click LaunchValley.cmd. It builds the editor module if absent, then launches game mode. Use BuildUnreal.cmd to rebuild after editing sources or to install missing dependencies. Close the previous Unreal window first.
 - Apple silicon. This is source code. On a Mac with Unreal Engine 5.8 and Xcode including Metal tools installed, open Terminal in the extracted folder and run `bash BuildMac.sh`. Set UE58 to the engine installation directory if it isn't in /Users/Shared/Epic Games/UE_5.8. The script builds the Mac editor target and starts game mode.
 - Steam Deck. The profile and controller controls are in Unreal. A cooked Windows build with Proton testing or a native Linux build is still needed for handheld deployment.
-- Windows standalone preview. Play.cmd compiles and opens the independent lightweight OpenGL version. Press V, H and mouse wheel back to reproduce the valley viewpoint. J toggles horizon stabilization. Its landscape is a separate artistic interpretation. The new device, gamepad and gyro menus apply to Unreal only.
+- Windows standalone preview. Play.cmd compiles and opens the independent lightweight OpenGL version. Press V, H and mouse wheel back to reproduce the valley viewpoint. J toggles horizon stabilization. Its landscape is a separate artistic interpretation. Xbox input works in the Windows preview. The device and gyro menus apply to Unreal only.
 
 ## Picture
 
@@ -26,9 +26,9 @@ Battery saver caps at 30 FPS and limits render width to 1280 or 960 on Deck. On 
 
 ## Controller and gyro
 
-Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, Y cycles the five cameras. LB/RB descend and ascend. Click the left stick for boost, LT for precision and RT to pierce. Use the D-pad left/right and A for mutation choices.
+Connect an Xbox controller and focus the game window. The preview detects XInput devices automatically. Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, Y cycles the five cameras. LB/RB descend and ascend. Click the left stick for boost, LT for precision and RT to pierce. Use the D-pad left/right and A for mutation choices. During play, D-pad up/down adjusts zoom, left toggles the night arrangement and right mutes or restores music. Right stick click toggles vision cones. Menu opens settings. In the preview, use D-pad up/down to select sensitivity, FOV or Skeeter-Time and left/right to adjust. Menu or B resumes. View resets the run position to the valley flyover.
 
-In settings, select Picture, Controls or Gyroscope with LB/RB or Page Up/Down. D-pad or arrow keys select and adjust rows. B or Menu closes and saves. For precise FOV changes use the slider. Picture, look and motion preferences use Saved/FlightPreferences.txt. FOV and Skeeter-Time use separate files. Buzz mute lasts until the session ends.
+In Unreal settings, select Picture, Controls or Gyroscope with LB/RB or Page Up/Down. D-pad or arrow keys select and adjust rows. B or Menu closes and saves. For precise FOV changes use the slider. Picture, look and motion preferences use Saved/FlightPreferences.txt. FOV and Skeeter-Time use separate files. Buzz mute lasts until the session ends.
 
 Gyro starts off. Choose Native when the platform supplies rotation-rate events to Unreal. Tilt to check the motion indicator. Hold still and select Calibrate for 1.5 seconds. Hold LT gates gyro to the precision trigger. Adjust gain, switch Y/Z horizontal axis or invert vertical input as needed. Clear the bias when changing controllers.
 
@@ -48,7 +48,7 @@ Press C for a practice view over the nearest picnic. Fly toward the red blanket,
 * Auto Skeeter-Time starts enabled. Switch it off in settings. An imminent swat, predicted hard collision or nearby predator or web can slow simulation to 16% speed for up to 2.5 seconds depending on stamina, followed by a cooldown. Look input stays live. Proximity checks can trigger early and cannot guarantee a save.
 * Hold Space to land on exposed skin or fur. Stop moving and aim down within about 26 degrees of the surface beneath your feet. The mint indicator means you can click once to pierce. You can release the mouse button. Click again, move, look away or jump to detach. The progress bar tracks five cumulative seconds of feeding. The coaching text retires after three complete meals in a session. Watch the amber awareness bar for a possible swat. Escape at least 26 cm from the attack point. Return to finish the meal.
 * After a meal land on a pond and press E. The next generation starts above that pond. After death press 1 for speed, 2 for health, 3 for agility, or 4 for stealth. Traits and nests persist during the current session only.
-* B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. An optional user-supplied PCM WAV in Content/Yard/Meadow.wav plays on loop on Windows if the system multimedia driver supports it. Music is not bundled.
+* B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Five synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js.
 
 Base health lasts 30 minutes without feeding. A full stamina bar lasts 7 minutes 30 seconds in flight. Recovery rates and collision damage are unchanged. Timings use simulation time.
 
@@ -61,9 +61,10 @@ Each of the eight awake humans scans independently. Stay behind them or break si
 Roll back and tap Space on a surface to see the body pitch, legs tuck and wings flare. Tap again in midair to repeat the animation. In first person the proboscis bobs.
 
 ## Scope
-The 240 by 180 metre field contains four picnic camps, a bedroom, five water locations and patrolling birds. People and ground animals stay in place. Rounded models have denser visible geometry with separate simple collision shapes. Predator and web hazards use proximity. Ground animal movement, articulated swats, chemical scent simulation, temperature, inherited saves and human patrols remain future work. Grass detail, the hand representation and trail effects vary between renderers. Unreal uses the Entry map and constructs scenery at runtime. One metre is 1,000 Unreal units.
+The 240 by 180 metre field contains four picnic camps, a bedroom, five water locations and patrolling birds. People and ground animals stay in place. Rounded models have denser visible geometry with separate simple collision shapes. Predator and web hazards use proximity. Ground animal movement, articulated swats, chemical scent simulation, temperature, inherited saves and human patrols remain future work. A photographic palm cutout follows the strike in screen space. It is a visual effect with no separate collision. Grass detail and trail effects vary between renderers. Unreal uses the Entry map and constructs scenery at runtime. One metre is 1,000 Unreal units.
 
 Test.cmd runs Windows-only checks. Set MM_CAPTURE=1 to write 15 camera test frames. FlightCheck.exe render camp uses the picnic viewpoint. The deterministic node scripts generate.js, insect.js and buzz.js in Content/Yard reproduce the included CSV and wing effects. No Node installation is needed to play.
+
 
 
 

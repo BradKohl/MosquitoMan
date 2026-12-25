@@ -44,6 +44,14 @@ public:
  float FlightClock=0;
  FVector BirdOffset=FVector::ZeroVector;
  void Danger();
+ bool QuietScore=false,NightScore=false;
+ UPROPERTY() TObjectPtr<class UTexture2D> SwatPalm;
+ UPROPERTY() TObjectPtr<class USoundWaveProcedural> ScoreWave;
+ UPROPERTY() TObjectPtr<class UAudioComponent> ScoreVoice;
+ TArray<uint8> Layers[5];
+ int32 CursorPCM[5]={};
+ float Gains[5]={};
+ void MixScore();
  bool MusicChecked=false,MuteBuzz=false;
  FString CurrentBuzz;
  UPROPERTY() TObjectPtr<class UAudioComponent> WingVoice;
@@ -62,6 +70,7 @@ public:
  void ApplyAngle(int32 Degrees,bool Save);
  void ToggleMenu(APlayerController* PC);
 private:
+ friend class AFlightHUD;
  FVector VelocityMM=FVector::ZeroVector, Surface=FVector::UpVector, EscapeFrom=FVector::ZeroVector;
  float Hold=0,Grace=0,Dash=0;
  bool BiteClick=false;
@@ -92,6 +101,7 @@ public:
  bool DragAngle=false;
  void DrawOptions(AMosquitoPawn* M);
 };
+
 
 
 

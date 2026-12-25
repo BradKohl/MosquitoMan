@@ -1,0 +1,92 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using System.Drawing;
+partial class Flight {
+ [StructLayout(LayoutKind.Sequential)]
+ struct Pad {
+  public uint packet;
+  public ushort buttons;
+  public byte lt,rt;
+  public short lx,ly,rx,ry;
+ }
+ [DllImport("xinput1_4.dll")] static extern uint XInputGetState(uint index,out Pad state);
+ int slotPad=-1,oldButtons,mutation,row;
+ double forward,strafe,lookX,lookY,reconnect;
+ bool triggerDown,padUsed,heldA;
+ CheckBox slowBox;
+ const int AButton=4096,BButton=8192,XButton=16384,YButton=32768;
+ static double Axis(short value){
+  double a=Math.Max(0,(Math.Abs((double)value)-6000)/26768);
+  return Math.Sign(value)*a;
+ }
+ bool Held(int mask){return (oldButtons&mask)!=0;}
+ bool ControllerKey(Keys key){
+  if(menu||choosing)return false;
+  return key==Keys.ShiftKey?Held(64):key==Keys.Q?Held(512):key==Keys.Z?Held(256):key==Keys.E?Held(XButton):key==Keys.ControlKey&&precision;
+ }
+ bool precision;
+ void PollPad(double dt){
+  Pad p=new Pad();
+  if(Form.ActiveForm!=this){ApplyPad(p);return;}
+  try{
+   if(slotPad>=0&&XInputGetState((uint)slotPad,out p)==0){ApplyPad(p);return;}
+   if(slotPad>=0){ApplyPad(new Pad());slotPad=-1;padUsed=false;}
+   reconnect-=dt;if(reconnect>0)return;reconnect=.65;
+   for(uint i=0;i<4;i++)if(XInputGetState(i,out p)==0){slotPad=(int)i;ApplyPad(p);return;}
+  }catch(DllNotFoundException){reconnect=double.PositiveInfinity;}
+ }
+ void FocusSetting(){
+  Control[] controls={sens,fov,slowBox};
+  for(int i=0;i<3;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
+  controls[row].Focus();
+ }
+ void ApplyPad(Pad p){
+  int press=p.buttons&~oldButtons;oldButtons=p.buttons;
+  bool rt=p.rt>115;
+  bool pierce=rt&&!triggerDown;triggerDown=rt;
+  if(heldA&&!Held(AButton)){heldA=false;if(!keys.Contains(Keys.Space))space=armed=false;}
+  forward=strafe=lookX=lookY=0;precision=false;
+  if(press!=0||rt||p.lt>90||Axis(p.lx)!=0||Axis(p.ly)!=0||Axis(p.rx)!=0||Axis(p.ry)!=0)padUsed=true;
+  if((press&16)!=0){Toggle();if(menu)FocusSetting();return;}
+  int dir=((press&8)!=0?1:0)-((press&4)!=0?1:0);
+  if(menu){
+   if((press&BButton)!=0){Toggle();return;}
+   if((press&3)!=0){row=(row+((press&1)!=0?2:1))%3;FocusSetting();}
+   if(row==2){if(dir!=0||(press&AButton)!=0)slowBox.Checked=!slowBox.Checked;}
+   else if(dir!=0){var t=row==0?sens:fov;t.Value=Math.Max(t.Minimum,Math.Min(t.Maximum,t.Value+dir));}
+   return;
+  }
+  if(choosing){
+   mutation=(mutation+dir+4)%4;
+   if((press&AButton)!=0)Choose(mutation);
+   return;
+  }
+  forward=Axis(p.ly);strafe=Axis(p.lx);precision=p.lt>90;
+  lookX=Axis(p.rx);lookY=Axis(p.ry);
+  if((press&32)!=0)ValleyStart();
+  if((press&128)!=0)cones=!cones;
+  if((press&4)!=0)nightScore=!nightScore;
+  if((press&8)!=0)quietScore=!quietScore;
+  if((press&1)!=0)AdjustZoom(120);
+  if((press&2)!=0)AdjustZoom(-120);
+  if((press&YButton)!=0)zoom=(zoom+1)%5;
+  if((press&AButton)!=0){heldA=true;Jump();}
+  if((press&BButton)!=0&&cd<=0&&energy>.03){
+   V aim=air?Aim:heading;
+   vel=(Math.Abs(strafe)+Math.Abs(forward)>.1?(aim*forward+up.Cross(heading)*strafe).Unit:aim)*7;
+   energy-=.03;dodge=.09;cd=.55;
+  }
+  if(pierce)clicked=true;
+ }
+ void ControllerTest(){
+  Reset();ApplyPad(new Pad{ly=3000});Check(forward==0,"stick drift");
+  ApplyPad(new Pad{ly=19000,rx=24000,lt=110,buttons=512});
+  Check(forward>.4&&forward<.6&&lookX>0&&K(Keys.Q)&&K(Keys.ControlKey),"analog");
+  ApplyPad(new Pad{buttons=AButton,rt=200});Check(space&&clicked,"A and RT");
+  clicked=false;ApplyPad(new Pad{rt=200});Check(!space&&!clicked,"release and trigger edge");
+  ApplyPad(new Pad{buttons=BButton});Check(dodge>0,"dash");
+  ApplyPad(new Pad());choosing=true;ApplyPad(new Pad{buttons=8});ApplyPad(new Pad{buttons=AButton});
+  Check(!choosing&&traits[1]>0,"pad mutation");traits[1]--;ApplyPad(new Pad());Reset();
+ }
+}
