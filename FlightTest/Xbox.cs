@@ -37,8 +37,8 @@ partial class Flight {
   }catch(DllNotFoundException){reconnect=double.PositiveInfinity;}
  }
  void FocusSetting(){
-  Control[] controls={sens,fov,slowBox};
-  for(int i=0;i<3;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
+  Control[] controls={sens,fov,slowBox,heatBox};
+  for(int i=0;i<controls.Length;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
   controls[row].Focus();
  }
  void ApplyPad(Pad p){
@@ -53,8 +53,8 @@ partial class Flight {
   int dir=((press&8)!=0?1:0)-((press&4)!=0?1:0);
   if(menu){
    if((press&BButton)!=0){Toggle();return;}
-   if((press&3)!=0){row=(row+((press&1)!=0?2:1))%3;FocusSetting();}
-   if(row==2){if(dir!=0||(press&AButton)!=0)slowBox.Checked=!slowBox.Checked;}
+   if((press&3)!=0){row=(row+((press&1)!=0?3:1))%4;FocusSetting();}
+   if(row>=2){var option=row==2?slowBox:heatBox;if(dir!=0||(press&AButton)!=0)option.Checked=!option.Checked;}
    else if(dir!=0){var t=row==0?sens:fov;t.Value=Math.Max(t.Minimum,Math.Min(t.Maximum,t.Value+dir));}
    return;
   }

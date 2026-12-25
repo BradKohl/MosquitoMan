@@ -97,6 +97,7 @@ void FFlightOptions::Adjust(AMosquitoPawn& P,int32 D){
  case 12:Invert=!Invert;break;
  case 13:P.AutoSlow=!P.AutoSlow;P.Slow=0;FFileHelper::SaveStringToFile(P.AutoSlow?TEXT("1"):TEXT("0"),*(FPaths::ProjectSavedDir()/TEXT("Skeeter.txt")));break;
  case 14:P.MuteBuzz=!P.MuteBuzz;break;
+ case 16:P.SetHeat(!P.HeatVision);break;
  case 15:P.MealsLearned=0;break;
  case 20:Motion=Cycle(Motion,4,D);Status.Empty();Signal=0;Calibrating=false;break;
  case 21:Gain=FMath::Clamp(Gain+5*D,25,300);break;
@@ -113,6 +114,7 @@ FString FFlightOptions::Value(const AMosquitoPawn& P,int32 I)const{
  case 4:return YesNo(Clean);case 5:return FString::Printf(TEXT("%d deg"),P.FieldAngle);
  case 10:return FString::FromInt(Mouse);case 11:return FString::Printf(TEXT("%d deg/s"),StickSpeed);
  case 12:return YesNo(Invert);case 13:return YesNo(P.AutoSlow);case 14:return YesNo(!P.MuteBuzz);
+ case 16:return YesNo(P.HeatVision);
  case 15:return P.MealsLearned==0?TEXT("Ready"):TEXT("Replay");
  case 20:return Modes[Motion];case 21:return FString::Printf(TEXT("%d%%"),Gain);case 22:return Axis?TEXT("Y"):TEXT("Z");
  case 23:return YesNo(InvertGyro);case 24:return Calibrating?TEXT("Hold still"):TEXT("Start");case 25:return TEXT("Reset");

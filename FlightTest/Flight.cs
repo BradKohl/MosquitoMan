@@ -238,7 +238,7 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  if(health<=0||pos.z< -1||pos.Len>160)Hatch();
 }
 V target;
-void ColorOf(int c,double l,double alpha=1){glColor4d((c>>16)*l/255,((c>>8)&255)*l/255,(c&255)*l/255,alpha);}
+void ColorOf(int c,double l,double alpha=1){if(gray){double g=(((c>>16)*.213+((c>>8)&255)*.715+(c&255)*.072)*.72+9)*l/255;glColor4d(g,g,g,alpha);return;}glColor4d((c>>16)*l/255,((c>>8)&255)*l/255,(c&255)*l/255,alpha);}
 void P(V v){glVertex3d(v.x,v.y,v.z);}
 void Tri(V a,V b,V c){P(a);P(b);P(c);}
 V PointOn(Body b,double a,double t){
@@ -290,7 +290,7 @@ void Mesh(Body b){
  }
 }
 void Compile(){
- glNewList(1,4864);glBegin(4);
+ glNewList(palette+1,4864);glBegin(4);
  foreach(var b in yard){
  if(b.track!=0||b.kind=="bird"||b.kind=="plume")continue;Mesh(b);
  if((b.kind=="stem"||b.h.z>1&&b.kind!="wood")&&b.p.x<8){
@@ -330,12 +330,13 @@ void Rect(double x,double y,double w,double h,int c){ColorOf(c,1);Tri(new V(x,y,
 void Sky(V p){
  V dir=(p-pos).Unit;
  double light=Math.Exp(-Math.Max(0,dir.z)*4),sun=Math.Exp(-Math.Pow((dir-new V(22,-10,7.1).Unit).Len,2)*10);
+ if(gray){ColorOf(0xacacac,.63+.51*light+.55*sun);P(p);return;}
  glColor4d(.22+.94*light+1.3*sun,.49+.31*light+.38*sun,.74-.16*light-.27*sun,1);P(p);
 }
 int lastWidth,lastHeight;
 void Draw(){
  int w=ClientSize.Width,h=ClientSize.Height;if(w*h==0)return;
- lastWidth=w;lastHeight=h;glViewport(0,0,w,h);glClearColor(.55f,.79f,.86f,1);glClear(16640);
+ WorldPalette();lastWidth=w;lastHeight=h;glViewport(0,0,w,h);if(heat)glClearColor(.5f,.5f,.5f,1);else glClearColor(.55f,.79f,.86f,1);glClear(16640);
  glMatrixMode(5889);glLoadIdentity();
  double f=HalfWidth(fov.Value)*BodyScale;
  glFrustum(-f,f,-f*h/w,f*h/w,.003*BodyScale,260);
@@ -356,11 +357,11 @@ void Draw(){
  ColorOf(0xfffada,1);Tri(solar,solar+s*Math.Cos(i*Pi/24)+u*Math.Sin(i*Pi/24),solar+s*Math.Cos((i+1)*Pi/24)+u*Math.Sin((i+1)*Pi/24));
  }
  Atmosphere(s,u);glEnd();
- glEnable(2929);glEnable(2912);glFogfv(2918,new float[]{1,.748f,.58f,1});glFogf(2914,.018f);glCallList(1);Shore();DrawMotion();
+ glEnable(2929);glEnable(2912);glFogfv(2918,heat?new float[]{.55f,.55f,.55f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,.018f);glCallList(palette+1);Shore();DrawMotion();
  glBegin(4);foreach(var bird in flock)Mesh(bird);glEnd();
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
- FireGlow(s,u);Flecks(s,u);glEnd();DrawTrail();DrawSenses(s,u);if(third)DrawInsect(a,s,u);glDisable(2929);
+ FireGlow(s,u);Flecks(s,u);glEnd();gray=false;if(heat)Bloodflow(eye,a,w);DrawTrail();DrawSenses(s,u);if(third)DrawInsect(a,s,u);glDisable(2929);
  glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
  glMatrixMode(5888);glLoadIdentity();if(threat>0)Palm(w,h,s,u);glBegin(4);
  DrawWarning(w,h,s,u);double mid=w*.5;
@@ -383,7 +384,7 @@ void Draw(){
  SwapBuffers(dc);
 }
 TrackBar sens=new TrackBar{Minimum=1,Maximum=40,Value=14,Width=220},fov=new TrackBar{Minimum=75,Maximum=130,Value=105,Width=220};
-Panel settings=new FlowLayoutPanel{Width=252,Height=292,Padding=new Padding(10),BackColor=Color.FromArgb(27,37,39),ForeColor=Color.White,Visible=false};
+Panel settings=new FlowLayoutPanel{Width=252,Height=332,Padding=new Padding(10),BackColor=Color.FromArgb(27,37,39),ForeColor=Color.White,Visible=false};
 Point CenterScreenPoint{get{return PointToScreen(new Point(ClientSize.Width/2,ClientSize.Height/2));}}
 static double HalfWidth(int degrees){return .003*Math.Tan(degrees*Pi/360);}
 static readonly string fovFile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Saved","FOV.txt");
@@ -476,8 +477,15 @@ void Test(){TestZoom();CampTest();VisionTest();
     }
     g.quietScore=true;for(int j=0;j<180;j++)g.MixBlock();
     g.Check(!Array.Exists(g.pcm,x=>Math.Abs((int)x)>5),"mute music");
-    g.Reset();g.Animate();if(args.Length>1&&(args[1]=="eggs"||args[1]=="cabin"||args[1]=="shore"||args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
-    if(args.Length>1&&args[1]=="eggs"){
+    g.Reset();g.Animate();if(args.Length>1&&(args[1]=="thermal"||args[1]=="eggs"||args[1]=="cabin"||args[1]=="shore"||args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
+    if(args.Length>1&&args[1]=="thermal"){
+     g.fov.Value=79;g.zoom=0;g.pos=new V(-12.01,-4.86,.66);g.heading=new V(.88,.62,0).Unit;g.pitch=-.13;
+     g.cones=false;g.flightClock=0;g.PeopleTick(0,true);g.Animate();
+     Action<string> photo=n=>{g.Draw();File.Copy("capture0-79.png",n+".png",true);};
+     photo("BeforeV");g.heat=true;photo("Heat");g.heat=false;photo("AfterV");g.heat=true;
+     g.flightClock=.26;photo("Pulse");
+     g.pos=new V(-12.17,-2.93,1.52);g.heading=new V(.92,.37,0).Unit;photo("CamperHeat");
+    }else if(args.Length>1&&args[1]=="eggs"){
      g.fov.Value=95;g.zoom=0;g.pos=new V(2,2,.134);g.air=false;g.pitch=-1.52;
      g.cycle=20;g.roe.Clear();g.sacs.Clear();g.sacSize.Clear();g.eggs=g.laid=0;g.keys.Add(Keys.E);
      for(int i=1;i<=10;i++){
@@ -555,7 +563,7 @@ void RunGame(){
  fov.ValueChanged+=(o,e)=>{angleLabel.Text="Field of view   "+fov.Value+"\u00b0";if(menu)Draw();};
  FormClosing+=(o,e)=>{if(menu)SaveAngle();};
  settings.Controls.Add(angleLabel);settings.Controls.Add(resetAngle);settings.Controls.Add(fov);
- SetupSlow();var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
+ SetupSlow();SetupHeat();var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
  Controls.Add(settings);
  var choice=new Inheritance(this);string panelState="";
  Controls.Add(choice);
@@ -588,7 +596,8 @@ void RunGame(){
  if(e.KeyCode==Keys.R)Reset();
  if(e.KeyCode==Keys.G)cones=!cones;
  if(e.KeyCode==Keys.T)senses=!senses;
- if(e.KeyCode==Keys.V)ValleyStart();
+ if(e.KeyCode==Keys.V)heatBox.Checked=!heatBox.Checked;
+ if(e.KeyCode==Keys.F1)ValleyStart();
  if(e.KeyCode==Keys.H)gallery=!gallery;
  if(e.KeyCode==Keys.J)steady=!steady;
  if(e.KeyCode>=Keys.F6&&e.KeyCode<=Keys.F10)Grove(6+(int)e.KeyCode-(int)Keys.F6);

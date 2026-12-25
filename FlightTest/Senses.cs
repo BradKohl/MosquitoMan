@@ -111,7 +111,7 @@ partial class Flight {
    if(senses){
     double pulse=.72+.22*Math.Sin(6*flightClock+c.phase);
     int steps=1+(int)Math.Ceiling((c.end-c.core).Len/(c.radius*1.15));
-    for(int i=0;i<steps;i++){
+    for(int i=0;i<steps&&!heat;i++){
      V p=core+at+(end-core)*(i/(double)Math.Max(1,steps-1));
      Glow(p+(pos-p).Unit*c.radius*.72,side,vertical,c.radius*1.56,0xff122c,fade*pulse*.37);
     }

@@ -1,6 +1,12 @@
-# Mosquito Man 0.13 / High Alert - Wildflower
+# Mosquito Man 0.14 / High Alert - Heat Vision
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Heat Vision
+
+Press V during play to toggle the grayscale world and pulsing red vessel overlay. The Windows gear menu has a Heat Vision checkbox. In Unreal use Tab or Menu, then Controls > Heat Vision. Both builds remember the setting in Saved/HeatVision.txt. Turn off the other sensory effects with T and the cones with G for a clear view. The vessel pattern follows moving bodies and uses stylized species-specific pulse rates. It has no effect on stealth, temperature, stamina or feeding.
+
+F1 starts the valley flyover. Controller View still activates it. The scene generator rebuilds the circulation data from the same body parts used for gameplay. With MM_CAPTURE=1, FlightCheck.exe render thermal captures before, after and pulse frames.
 
 ## Wildflower tour
 
@@ -45,7 +51,7 @@ Press F4 to start the optional 18-minute migration challenge. Lay a sac in three
 Two sacs earn a reroll, four enable protection and seven grant a second adaptation selection. These are in addition to core boosts at 3, 6 and 10. The first ten sacs can be placed in 145 simulation seconds with ideal flight timing.
 
 
-Press V or controller View to start a low pass from the west edge of the meadow. Use H to hide flight instruments, then roll the wheel back for the shoulder view. The V shortcut resets the current meal and vitals. Tab or Menu opens settings even with the HUD hidden.
+Press F1 or controller View to start a low pass from the west edge of the meadow. Use H to hide flight instruments, then roll the wheel back for the shoulder view. The F1 shortcut resets the current meal and vitals. Tab or Menu opens settings even with the HUD hidden.
 
 ## Living Swarm
 
@@ -74,7 +80,7 @@ Extract the entire archive. On Windows double-click FirstBlood.exe for the compi
 - Windows UE 5.8. Double-click LaunchValley.cmd. It builds the editor module if absent, then launches game mode. Use BuildUnreal.cmd to rebuild after editing sources or to install missing dependencies. Close the previous Unreal window first.
 - Apple silicon. This is source code. On a Mac with Unreal Engine 5.8 and Xcode including Metal tools installed, open Terminal in the extracted folder and run `bash BuildMac.sh`. Set UE58 to the engine installation directory if it isn't in /Users/Shared/Epic Games/UE_5.8. The script builds the Mac editor target and starts game mode.
 - Steam Deck. The profile and controller controls are in Unreal. A cooked Windows build with Proton testing or a native Linux build is still needed for handheld deployment.
-- Windows standalone preview. Play.cmd compiles and opens the independent lightweight OpenGL version. Press V, H and mouse wheel back to reproduce the valley viewpoint. J toggles horizon stabilization. Its landscape is a separate artistic interpretation. Xbox input works in the Windows preview. The device and gyro menus apply to Unreal only.
+- Windows standalone preview. Play.cmd compiles and opens the independent lightweight OpenGL version. Press F1, H and mouse wheel back to reproduce the valley viewpoint. J toggles horizon stabilization. Its landscape is a separate artistic interpretation. Xbox input works in the Windows preview. The device and gyro menus apply to Unreal only.
 
 ## Picture
 

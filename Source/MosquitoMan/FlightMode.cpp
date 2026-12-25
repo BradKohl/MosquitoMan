@@ -251,6 +251,7 @@ void AMosquitoPawn::BeginPlay(){
  FString Bank;
  if(FFileHelper::LoadFileToString(Bank,*(FPaths::ProjectSavedDir()/TEXT("Swarm.txt"))))Swarm=FMath::Max(0,FCString::Atoi(*Bank));
  FString SavedMode;
+ if(FFileHelper::LoadFileToString(SavedMode,*(FPaths::ProjectSavedDir()/TEXT("HeatVision.txt"))))SetHeat(SavedMode.TrimStartAndEnd()==TEXT("1"),false);
  if(FFileHelper::LoadFileToString(SavedMode,*(FPaths::ProjectSavedDir()/TEXT("Skeeter.txt"))))AutoSlow=SavedMode.TrimStartAndEnd()!=TEXT("0");
  TArray<FString> Rows;
  FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/yard.csv")));
@@ -381,7 +382,8 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::B))MuteBuzz=!MuteBuzz;
  if(PC->WasInputKeyJustPressed(EKeys::R))Respawn();
  if(PC->WasInputKeyJustPressed(EKeys::H)){Options.Clean=!Options.Clean;Options.Save();}
- if(PC->WasInputKeyJustPressed(EKeys::V)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)){Respawn();SetActorLocation(FVector(-71000,0,2300));PC->SetControlRotation(FRotator(-3,0,0));}
+ if(PC->WasInputKeyJustPressed(EKeys::V))SetHeat(!HeatVision);
+ if(PC->WasInputKeyJustPressed(EKeys::F1)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left)){Respawn();SetActorLocation(FVector(-71000,0,2300));PC->SetControlRotation(FRotator(-3,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::F2)){
   Flying=true;Falling=Feeding=false;Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
   SetActorLocation(FVector(4000,-2550,1580));PC->SetControlRotation(FRotator::ZeroRotator);
@@ -521,7 +523,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
 void AFlightHUD::DrawHUD(){
  Super::DrawHUD();
  auto* M=Cast<AMosquitoPawn>(GetOwningPawn());if(!M||!Canvas)return;
- DrawSenses(M);
+ DrawHeat(M);DrawSenses(M);
  float X=Canvas->SizeX*.5f,H=Canvas->SizeY;
  if(M->Threat>0 && M->SwatPalm){
   const float Progress=1-FMath::Clamp(M->Threat/.36f,0.f,1.f);
@@ -642,12 +644,13 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  if(Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::PageUp))Next=(Next+2)%3;
  if(Click&&MY>=48&&MY<85&&MX>=10&&MX<400)Next=int32((MX-10)/130);
  if(Next!=O.Tab){O.Tab=Next;O.Row=0;DragAngle=false;}
- if(Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up))O.Row=(O.Row+5)%6;
- if(Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down))O.Row=(O.Row+1)%6;
+ const int OptionRows=O.Tab==1?7:6;
+ if(Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up))O.Row=(O.Row+OptionRows-1)%OptionRows;
+ if(Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down))O.Row=(O.Row+1)%OptionRows;
  int32 Delta=0;
  if(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Left))Delta=-1;
  if(Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Right)||Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))Delta=1;
- if(Click&&MX>=10&&MX<=400&&MY>=92&&MY<332){
+ if(Click&&MX>=10&&MX<=400&&MY>=92&&MY<92+40*OptionRows){
   O.Row=int32((MY-92)/40);Delta=MX<245?-1:1;
  }
  if(Delta)O.Adjust(*Pilot,Delta);
@@ -667,17 +670,17 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
   Label(Tabs[I],27+130*I,55,I==O.Tab?Gold:Ink);
   if(I==O.Tab)Box(12+130*I,80,124,2,Gold);
  }
- for(int I=0;I<6;++I){
+ for(int I=0;I<OptionRows;++I){
   float Y=92.f+40*I;
   if(I==O.Row)Box(10,Y,390,38,FLinearColor(.035f,.095f,.098f));
-  Label(Names[6*O.Tab+I],20,Y+9,Ink);
+  Label(I==6?TEXT("Heat Vision  [V]"):Names[6*O.Tab+I],20,Y+9,Ink);
   Label(TEXT("<"),202,Y+9,Mint);Label(O.Value(*Pilot,I),222,Y+9,Gold,1.04f);Label(TEXT(">"),376,Y+9,Mint);
  }
  if(O.Tab==0){
   Box(24,347,296,3,Ink);Box(21+296*(Pilot->FieldAngle-75)/55.f,340,7,17,Gold);Label(TEXT("Reset"),339,337,Mint);
   Label(GetWorld()->IsPlayInEditor()?FString(TEXT("Graphics apply in standalone mode")):FString::Printf(TEXT("Render  %.0f%%     /     %d FPS cap%s"),O.Scale,O.Cap,O.OnBattery?TEXT("   Battery"):TEXT("")),18,373,Ink);
  }else if(O.Tab==1){
-  Label(TEXT("A  Fly / land      RT  Feed      Hold X  Lay eggs"),18,339,Mint);
+
   Label(TEXT("LB / RB  Down / up      Y  Camera"),18,370,Ink);
  }else{
   Label(O.Motion==3?TEXT("Set Steam Input to Gyro to Mouse"):O.Motion==0?TEXT("Select Native or Hold LT to test motion"):O.Calibrating?TEXT("Keep the device still for 1.5 seconds"):O.Signal>0?TEXT("Receiving motion"):TEXT("No motion detected. Tilt to test."),18,339,Mint,1.f);

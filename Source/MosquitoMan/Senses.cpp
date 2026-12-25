@@ -126,7 +126,7 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   if(Distance>(Pilot->Gene(5)?9000:17000)||(Center-Camera).Dot(Forward)<-2000)continue;
   const double Fade=FMath::Clamp((17000.-Distance)/6000.,0.,1.)*FMath::Min(1.,Distance/(C.Radius*1.25));
   const int Steps=1+FMath::CeilToInt(FVector::Dist(C.Core,C.End)/(C.Radius*1.15));
-  for(int I=0;I<Steps;++I){
+  for(int I=0;I<Steps&&!Pilot->HeatVision;++I){
    FVector Pos=Center+(Standing?Pose.GetLocation()-FVector(0,0,170)-Center:Pose.TransformVectorNoScale(C.End-C.Core))*(double(I)/FMath::Max(1,Steps-1));
    FHitResult H;
    if(GetWorld()->LineTraceSingleByChannel(H,Camera,Pos,ECC_Visibility,Q)&&FVector::Dist(H.ImpactPoint,Pos)>C.Radius*1.1)continue;

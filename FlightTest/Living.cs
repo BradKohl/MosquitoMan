@@ -53,7 +53,7 @@ partial class Flight {
  }
  void CompileMotion(){
   for(int i=1;i<motions.Count;i++){
-   glNewList(20+i,4864);glBegin(4);
+   glNewList(palette+20+i,4864);glBegin(4);
    foreach(var b in motions[i].parts){V saved=b.p;b.p=b.rest;Mesh(b);b.p=saved;}
    glEnd();glEndList();
   }
@@ -77,7 +77,7 @@ partial class Flight {
  void DrawMotion(){
   for(int i=1;i<motions.Count;i++){
    Pose p=motions[i].current;
-   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(20+i);glPopMatrix();
+   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+20+i);glPopMatrix();
   }
   glBegin(4);
   foreach(var b in roe)if((b.p-pos).Len<4)Mesh(b);

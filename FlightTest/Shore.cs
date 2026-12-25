@@ -61,7 +61,7 @@ partial class Flight {
  void CompileShore(){
   string[] rows=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","shore.csv"));
   for(int level=0;level<4;level++){
-   glNewList(500+level,4864);glBegin(4);
+   glNewList(palette+500+level,4864);glBegin(4);
    foreach(string row in rows){
     if(row[0]-'0'!=(level==3?0:level))continue;
     string[] v=row.Split(',');int kind=int.Parse(v[2]);if((kind==3)!=(level==3))continue;
@@ -94,14 +94,14 @@ partial class Flight {
   }
  }
  void Shore(){
-  glCallList(503);
+  glCallList(palette+503);
   double distance=(pos-new V(-13,-1,.35)).Len;
   if(distance>30)return;
   if(slow>0)shoreTier=2;
   else if(vel.Len>5.6)shoreTier=0;
   else if(vel.Len<4.8||shoreTier==2)shoreTier=1;
-  glCallList(500);
-  if(shoreTier>0&&distance<15)glCallList(501);
-  if(shoreTier>1&&distance<9)glCallList(502);
+  glCallList(palette+500);
+  if(shoreTier>0&&distance<15)glCallList(palette+501);
+  if(shoreTier>1&&distance<9)glCallList(palette+502);
  }
 }

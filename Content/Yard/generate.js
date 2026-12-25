@@ -24,5 +24,4 @@ for(let i=0;i<160;i++){
 put('water','399aab',2,2,.062,2.4,2.4,.12)
 for(let i=0;i<28;i++)orb('858378',2+1.26*Math.cos(i*.2244),2+1.26*Math.sin(i*.2244),.08,.34,.34,.22+r()*.16)
 require('./camp')(a,put,box,orb,r);require('./creatures')(put,a);require('./passages')(a,box);require('fs').writeFileSync(__dirname+'/yard.csv',a.join('\n'))
-
-
+require('./vascular')

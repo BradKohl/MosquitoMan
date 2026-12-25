@@ -75,6 +75,9 @@ public:
  TArray<FMeadowSubject> Subjects;
  void Detect(float Dt);
  void LoadSubjects();
+ bool HeatVision=false;
+ TArray<TArray<double>> BloodShapes,BloodPaths;
+ void SetHeat(bool Enabled,bool Save=true);
  bool ShowSenses=true,ShowCones=true;
  double StridePhase=0;
  TWeakObjectPtr<class UInstancedStaticMeshComponent> LegBones,LegJoints;
@@ -166,6 +169,7 @@ class AFlightHUD : public AHUD {
 public:
  virtual void DrawHUD() override;
  UPROPERTY() TObjectPtr<class UTexture2D> MistSprite;
+ void DrawHeat(AMosquitoPawn* Pilot);
  void DrawSenses(AMosquitoPawn* Pilot);
  bool DragAngle=false;
  void DrawOptions(AMosquitoPawn* M);
