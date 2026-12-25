@@ -37,13 +37,38 @@ partial class Flight {
   }
   return offset*safe;
  }
+ static readonly int[] family={1,2,0,0,3,3,0,2,1,1,2};
+ static readonly int[] coreFamily={0,1,3,2};
+ static readonly int[] hybridFamily={2,0,3,2};
+ static readonly int[] pigments={0x76e9aa,0xe6ab68,0xc593ff,0x61ddee};
+ static readonly string[] lineageNames={"MOBILITY","RESILIENCE","STEALTH","SENSES"};
+ int shellKey=-1;
+ int Coat(){
+  int[] score=new int[4];
+  for(int i=0;i<4;i++)score[coreFamily[i]]+=traits[i]*2;
+  foreach(int gene in build)score[family[gene]]+=3;
+  int main=0;foreach(int gene in build)if(score[family[gene]]>=score[main])main=family[gene];
+  for(int i=0;i<4;i++)if(score[i]>score[main])main=i;
+  int accent=(main+1+generation%3)%4;
+  for(int i=0;i<4;i++)if(i!=main&&score[i]>score[accent])accent=i;
+  return main+4*accent+16*(generation%2);
+ }
+ int Dye(int c){
+  int baseColor=pigments[shellKey%4],accent=pigments[(shellKey/4)%4];
+  if(c==0x474054)return (baseColor&0xfefefe)>>1;
+  if(c==0xffeeaa||c==0x476979)return baseColor;
+  if(c==0x6c899a)return accent;
+  if(c==0xfff1ba||c==0xba6941)return (c==0xfff1ba)==(shellKey<16)?baseColor:accent;
+  return c;
+ }
  void CompileInsect(){
+  shellKey=Coat();
   string[] rows=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","insect.csv"));
   for(int group=-1;group<=2;group++){
    glNewList(3+group,4864);
    foreach(string row in rows){
-    var t=row.Split(',');if(int.Parse(t[0])!=group)continue;
-    int color=Convert.ToInt32(t[1],16);
+    var t=row.Split(',');int part=int.Parse(t[0]);if(part!=group&&!(group==0&&part==10+shellKey%4))continue;
+    int color=Dye(Convert.ToInt32(t[1],16));
     double[] v=Array.ConvertAll(t,(string x)=>{double y;double.TryParse(x,out y);return y;});
     glPushMatrix();glTranslated(v[2],v[3],v[4]);
     glRotated(Math.Atan2(v[9],v[8])*180/Pi,0,0,1);
@@ -92,6 +117,7 @@ partial class Flight {
   }
  }
  void DrawInsect(V x,V y,V z){
+  if(Coat()!=shellKey)CompileInsect();
   bool grounded=!air&&!fall;
   if(grounded){z=normal;x=(heading-z*heading.Dot(z)).Unit;y=z.Cross(x).Unit;}
   glPushMatrix();glTranslated(pos.x,pos.y,pos.z);

@@ -54,7 +54,7 @@ partial class Flight{
  }
  void MixBlock(){
   int mode=slow>0?3:threat>0||alert>.12?2:!air?1:nightScore?4:0;
-  double response=quietScore?.001:mode==3?.00095:mode==2?.00022:.000059;
+  double response=MusicOff?.001:mode==3?.00095:mode==2?.00022:.000059;
    double approach=threat>0?1-threat/.36:0;
    exposure=Math.Max(0.0,Math.Min(6.0,exposure+(alert>.08||threat>0?.02:-.04)));
    double targetLevel=threat>0?.76+.24*approach:Math.Min(.72,alert*.64+exposure*.06);
@@ -64,7 +64,7 @@ partial class Flight{
   for(int i=0;i<pcm.Length;i+=2){
    double l=0,r=0;
    for(int k=0;k<5;k++){
-    double goal=quietScore?0:k==mode?.62:k==0?.11:k==1&&mode==0?.08:0;
+    double goal=MusicOff?0:k==mode?.62:k==0?.11:k==1&&mode==0?.08:0;
     gains[k]+=(goal-gains[k])*response;
     l+=layers[k][readIndex[k]++]*gains[k];r+=layers[k][readIndex[k]++]*gains[k];
     if(readIndex[k]==layers[k].Length)readIndex[k]=0;
@@ -82,7 +82,7 @@ partial class Flight{
      duck=.32+.68*deathFrame/24000.0;
      add+=panic[24000+2*deathFrame++]*.91;
     }
-    if(!quietScore){l=l*duck+add;r=r*duck+add;}
+    if(!MusicOff){l=l*duck+add;r=r*duck+add;}else if(silence){l=r=0;}
    pcm[i]=(short)Math.Max(-32767,Math.Min(32767,l));pcm[i+1]=(short)Math.Max(-32767,Math.Min(32767,r));
   }
  }
@@ -98,7 +98,7 @@ partial class Flight{
  }
  void SoundTick(){
   PumpScore();
-  string next=menu||choosing||mute?"":slow>0?"slow":feeding?"feeding":!air?"":vel.Len>5.6?"dash":vel.Len>.4?"cruise":"hover";
+  string next=menu||choosing||WingsOff?"":slow>0?"slow":feeding?"feeding":!air?"":vel.Len>5.6?"dash":vel.Len>.4?"cruise":"hover";
   if(next==buzz)return;
   buzz=next;
   PlaySound(next==""?null:AudioPath(next),IntPtr.Zero,next==""?0u:0x2000bu);

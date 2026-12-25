@@ -1,5 +1,6 @@
 #include "FlightMode.h"
 #include "DetailMesh.h"
+#include "Lineage.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -28,11 +29,12 @@ void AMosquitoPawn::BuildInsect()
   auto& Mesh=Batches.FindOrAdd(Cells[0]+TEXT(":")+Cells[1]);
   if(!Mesh){
    Mesh=NewObject<UInstancedStaticMeshComponent>(this);
-   Mesh->SetupAttachment(Group==2?Legs.Get():Group==0?Insect.Get():(Group<0?LeftWing.Get():RightWing.Get()));
+   Mesh->SetupAttachment(Group==2?Legs.Get():(Group==0||Group>=10)?Insect.Get():(Group<0?LeftWing.Get():RightWing.Get()));
    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
    Mesh->SetCanEverAffectNavigation(false);
    Mesh->SetStaticMesh(Ball);
    Mesh->RegisterComponent();
+   ShellMeshes.Add(Cells[0]+TEXT(":")+Cells[1],Mesh);
    if(Group==2){if(Cells[1]==TEXT("252134"))LegBones=Mesh;else LegJoints=Mesh;}
    if(auto* Mat=Mesh->CreateDynamicMaterialInstance(0)){
     Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor::FromSRGBColor(FColor::FromHex(Cells[1])));
@@ -72,6 +74,36 @@ void AMosquitoPawn::AnimateStride(const FQuat& Frame){
  }
 }
 
+void AMosquitoPawn::UpdateCoat(){
+ int Scores[4]={};
+ for(int I=0;I<4;I++)Scores[Lineage::Core[I]]+=Traits[I]*2;
+ for(int G:Genes)Scores[Lineage::Family[G]]+=3;
+ int Main=0;
+ for(int G:Genes)if(Scores[Lineage::Family[G]]>=Scores[Main])Main=Lineage::Family[G];
+ for(int I=0;I<4;I++)if(Scores[I]>Scores[Main])Main=I;
+ int Accent=(Main+1+Generation%3)%4;
+ for(int I=0;I<4;I++)if(I!=Main&&Scores[I]>Scores[Accent])Accent=I;
+ const int Key=Main+4*Accent+16*(Generation%2);
+ if(Key==ShellKey)return;
+ ShellKey=Key;
+ const auto A=Lineage::Pigment(Main),B=Lineage::Pigment(Accent);
+ for(auto& Entry:ShellMeshes){
+  auto* Mesh=Entry.Value.Get();if(!Mesh)continue;
+  FString Group,Hex;Entry.Key.Split(TEXT(":"),&Group,&Hex);
+  int Id=FCString::Atoi(*Group);
+  if(Id>=10)Mesh->SetVisibility(Id==10+Main);
+  auto* Mat=Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(0));
+  if(!Mat)continue;
+  FLinearColor Dye;
+  if(Hex=="474054")Dye=A*.28f;
+  else if(Hex=="ffeeaa"||Hex=="476979")Dye=A;
+  else if(Hex=="6c899a")Dye=B;
+  else if(Hex=="fff1ba"||Hex=="ba6941")Dye=((Hex=="fff1ba")== (Key<16))?A:B;
+  else continue;
+  Mat->SetVectorParameterValue(TEXT("Color"),Dye);
+ }
+}
+
 void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
 {
  static constexpr float Distances[]={0.f,44.f,61.f,82.f,110.f};
@@ -98,9 +130,10 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
  EyeCamera->SetWorldLocation(GetActorLocation()+Offset);
  if(Show!=ThirdPerson){
   ThirdPerson=Show;
-  Insect->SetVisibility(Show,true);
+  Insect->SetVisibility(Show,true);ShellKey=-1;
  }
  if(!Show)return;
+ UpdateCoat();
  const float Tuck=FMath::Sin(UE_PI*Kick/.46f);
  const FQuat Frame=!Flying&&!Falling?FRotationMatrix::MakeFromZX(Surface,AimRotation.Vector()).ToQuat():FRotator(AimRotation.Pitch+24*Tuck,AimRotation.Yaw,AimRotation.Roll).Quaternion();
  Insect->SetWorldRotation(Frame);AnimateStride(Frame);

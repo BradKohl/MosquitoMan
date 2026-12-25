@@ -22,7 +22,10 @@ partial class Flight {
    var g=e.Graphics;var f=game;
    g.ScaleTransform(Width/730f,Height/424f);
    using(var b=new LinearGradientBrush(new Rectangle(0,0,730,424),Color.FromArgb(14,41,45),Color.FromArgb(9,20,31),40f))g.FillRectangle(b,0,0,730,424);
-   using(var pen=new Pen(mint,3))g.DrawLine(pen,0,1,730,1);
+   using(var shine=new LinearGradientBrush(new Rectangle(0,0,730,5),mint,gold,0f)){
+    shine.InterpolationColors=new ColorBlend{Colors=new[]{mint,Color.FromArgb(124,155,79),gold,Color.FromArgb(153,96,61),Color.FromArgb(190,127,255),Color.FromArgb(109,80,169),mint},Positions=new[]{0f,.16f,.33f,.5f,.66f,.83f,1f}};
+    g.FillRectangle(shine,0,0,730,5);
+   }
    int d=f.draft;
    TextAt(g,"MOSQUITO MAN    /    GENERATION  "+String.Format("{0:00}",f.generation),23,15,12,mint,true);
    TextAt(g,"SWARM  "+f.swarm+"     /     "+(int)Math.Round(f.BodyScale*100)+"% SIZE",522,15,12,gold,true);
@@ -34,8 +37,13 @@ partial class Flight {
    for(int i=0;i<4;i++){
     int y=100+66*i;
     bool selected=f.mutation==i&&d!=4,got=d==0&&(f.chosenMask&(1<<i))!=0||d==4&&f.Pair(i);
-    Color accent=got?gold:selected?mint:muted;
-    using(var fill=new SolidBrush(selected?Color.FromArgb(29,76,77):Color.FromArgb(24,48,57)))g.FillRectangle(fill,22,y,686,60);
+    int type=d==0?coreFamily[i]:d==4?hybridFamily[i]:d==3?family[f.build[i]]:i<3?family[f.cards[i]]:-1;
+    Color accent=type<0?muted:Color.FromArgb(255,Color.FromArgb(pigments[type]));
+    Color baseInk=Color.FromArgb(17,32,39);
+    using(var fill=new SolidBrush(baseInk))g.FillRectangle(fill,22,y,686,60);
+    using(var fill=new LinearGradientBrush(new Rectangle(22,y,686,60),Color.FromArgb(selected?91:42,accent),Color.FromArgb(selected?45:8,accent),0f))g.FillRectangle(fill,22,y,686,60);
+    if(selected)using(var edge=new Pen(accent,1.6f))g.DrawRectangle(edge,22,y,685,59);
+    if(type>=0)TextAt(g,lineageNames[type],79,y+34,11,accent,true);
     using(var fill=new SolidBrush(accent))g.FillRectangle(fill,22,y,4,60);
     TextAt(g,got?"+":(i+1).ToString(),38,y+16,19,accent,true);
     string name,line,sub="";
@@ -48,7 +56,7 @@ partial class Flight {
      else if(k<8)sub=(f.Has(k^1)?"Activates ":"Add "+f.genes[k^1]+" for ")+f.hybrids[k/2]+"   /   "+f.powers[k/2];
      else sub=k==9?"Upgrade Pinhead in place":"Special adaptation";
     }
-    TextAt(g,name,78,y+16,18,paper,true);TextAt(g,line,250,y+(sub==""?17:7),15,paper);TextAt(g,sub,250,y+31,13,accent);
+    TextAt(g,name,78,y+(type<0?16:8),18,paper,true);TextAt(g,line,250,y+(sub==""?17:7),15,paper);TextAt(g,sub,250,y+31,13,accent);
    }
    TextAt(g,d==4?"I or B to close":d==3?"Choose 1 - 4    /    Backspace or B cancels":"1 - 4 or D-pad and A to choose",22,369,14,mint,true);
    TextAt(g,d==4?"Discovered "+f.Known()+" / 11     "+(f.nightRun?"Dawn in "+(int)f.evening+"s   /   "+f.CountSites()+" of 3 ponds":"F4 starts the migration challenge"):d==3&&f.brood>=4?"P or Y locks the selected slot":f.royal?"Royal Hatch   /   One rescue this generation":d==0?"Endurance +"+Math.Min(50,f.swarm)+"%    /    "+(f.swarm<5?"Faster healing at 5":f.swarm<15?"Quieter wings at 15":f.swarm<30?"Longer Skeeter-Time at 30":"All swarm milestones unlocked"):"I opens the journal     /     F5 visits the three size trials",22,393,14,muted);

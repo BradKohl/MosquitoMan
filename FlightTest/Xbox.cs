@@ -37,7 +37,7 @@ partial class Flight {
   }catch(DllNotFoundException){reconnect=double.PositiveInfinity;}
  }
  void FocusSetting(){
-  Control[] controls={sens,fov,slowBox,heatBox};
+  Control[] controls={sens,fov,slowBox,heatBox,soundOptions[0],soundOptions[1],soundOptions[2],soundOptions[3]};
   for(int i=0;i<controls.Length;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
   controls[row].Focus();
  }
@@ -53,8 +53,8 @@ partial class Flight {
   int dir=((press&8)!=0?1:0)-((press&4)!=0?1:0);
   if(menu){
    if((press&BButton)!=0){Toggle();return;}
-   if((press&3)!=0){row=(row+((press&1)!=0?3:1))%4;FocusSetting();}
-   if(row>=2){var option=row==2?slowBox:heatBox;if(dir!=0||(press&AButton)!=0)option.Checked=!option.Checked;}
+   if((press&3)!=0){row=(row+((press&1)!=0?7:1))%8;FocusSetting();}
+   if(row>=2){var option=row==2?slowBox:row==3?heatBox:soundOptions[row-4];if(dir!=0||(press&AButton)!=0)option.Checked=!option.Checked;}
    else if(dir!=0){var t=row==0?sens:fov;t.Value=Math.Max(t.Minimum,Math.Min(t.Maximum,t.Value+dir));}
    return;
   }
@@ -71,7 +71,7 @@ partial class Flight {
   if((press&32)!=0)ValleyStart();
   if((press&128)!=0)cones=!cones;
   if((press&4)!=0)nightScore=!nightScore;
-  if((press&8)!=0)quietScore=!quietScore;
+  if((press&8)!=0)ToggleEffect(1);
   if((press&1)!=0)AdjustZoom(120);
   if((press&2)!=0)AdjustZoom(-120);
   if((press&YButton)!=0)zoom=(zoom+1)%5;

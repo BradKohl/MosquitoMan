@@ -2,6 +2,7 @@
 #include "ImageUtils.h"
 #include "Engine/Texture2D.h"
 #include "DetailMesh.h"
+#include "Lineage.h"
 #include "Camera/CameraComponent.h"
 #include "FlightTuning.h"
 #include "Components/SphereComponent.h"
@@ -247,7 +248,7 @@ AMosquitoPawn::AMosquitoPawn(){
 }
 void AMosquitoPawn::BeginPlay(){
  Super::BeginPlay();
- SwatPalm=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Yard/Palm.png"));Options.Load();LoadSubjects();BuildInsect();Respawn();StartLineage();
+ SwatPalm=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Yard/Palm.png"));Options.Load();LoadEffects();LoadSubjects();BuildInsect();Respawn();StartLineage();
  FString Bank;
  if(FFileHelper::LoadFileToString(Bank,*(FPaths::ProjectSavedDir()/TEXT("Swarm.txt"))))Swarm=FMath::Max(0,FCString::Atoi(*Bank));
  FString SavedMode;
@@ -321,7 +322,8 @@ void AMosquitoPawn::Tick(float Dt){
     }
   }
  }
- if(PC->WasInputKeyJustPressed(EKeys::M))QuietScore=!QuietScore;
+ if(PC->WasInputKeyJustPressed(EKeys::K))ToggleEffect(3);
+ if(PC->WasInputKeyJustPressed(EKeys::M))ToggleEffect(1);
  if(PC->WasInputKeyJustPressed(EKeys::N))NightScore=!NightScore;
  if(PC->WasInputKeyJustPressed(EKeys::Escape)||PC->WasInputKeyJustPressed(EKeys::Tab)||PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right)){
   ToggleMenu(PC);return;
@@ -338,7 +340,7 @@ void AMosquitoPawn::Tick(float Dt){
   return;
  }
  if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left))NightScore=!NightScore;
- if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))QuietScore=!QuietScore;
+ if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right))ToggleEffect(1);
  Evolve(Dt*(Slow>0?.16f:1.f),PC);
  Slow=FMath::Max(0.f,Slow-Dt); Lockout-=Dt;
  if(EmberLight.IsValid())EmberLight->SetIntensity(65000.f+7500.f*FMath::Sin(16*FlightClock)+5400.f*FMath::Sin(25*FlightClock));
@@ -379,7 +381,7 @@ void AMosquitoPawn::Tick(float Dt){
  if(X!=0||Y!=0||PC->IsInputKeyDown(EKeys::W))PadActive=false;
  if(RX!=0||RY!=0||FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))>.12f||PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom))PadActive=true;
  PC->SetControlRotation(Look);
- if(PC->WasInputKeyJustPressed(EKeys::B))MuteBuzz=!MuteBuzz;
+ if(PC->WasInputKeyJustPressed(EKeys::B))ToggleEffect(0);
  if(PC->WasInputKeyJustPressed(EKeys::R))Respawn();
  if(PC->WasInputKeyJustPressed(EKeys::H)){Options.Clean=!Options.Clean;Options.Save();}
  if(PC->WasInputKeyJustPressed(EKeys::V))SetHeat(!HeatVision);
@@ -410,7 +412,7 @@ void AMosquitoPawn::Tick(float Dt){
  BiteClick=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)||(Trigger&&!TriggerHeld);
  TriggerHeld=Trigger;
  for(float Left=FMath::Min(Dt,.1f)*(Slow>0?.16f:1.f);Left>0&&!Choosing;Left-=.005f)Simulate(FMath::Min(.005f,Left),PC);
- UpdateShoulder(Dt,PC);
+ UpdateShoulder(Dt,PC);RippleTick(Dt);
 }
 
 void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
@@ -534,6 +536,7 @@ void AFlightHUD::DrawHUD(){
   const float CY=H*(-.07f+.57f*Progress-FVector::DotProduct(Offset,M->EyeCamera->GetUpVector()));
   DrawTexture(M->SwatPalm,CX-Size/3,CY-Size*.375f,Size*2/3,Size,1,1,-1,-1,FLinearColor::White,BLEND_Translucent);
  }
+ DrawRipple(M);
  if(!M->Options.Clean){
  DrawMeters(M,X);
  }
@@ -603,14 +606,17 @@ void AFlightHUD::DrawHUD(){
  if(M->Choosing&&M->Draft)DrawGenes(M);
  else if(M->Choosing){
   const float Y=H*.5f-144;
-  DrawRect(FLinearColor(.02f,.05f,.06f,.97f),X-270,Y,540,288);
+  DrawRect(FLinearColor(.02f,.05f,.06f,.97f),X-270,Y,540,288);Spectrum(X-270,Y,540);
   DrawText(FString::Printf(TEXT("Generation %d     /     %d sacs     /     %d picks left"),M->Generation,M->Brood,M->Choices),FLinearColor::Yellow,X-244,Y+16,nullptr,1.35f);
   DrawText(M->Royal?TEXT("ROYAL HATCH     One rescue this life"):TEXT("Extra picks at 3, 6 and 10 sacs"),FLinearColor::White,X-244,Y+44);
   const TCHAR* Names[]={TEXT("Swiftwing     +12% speed"),TEXT("Carapace     Longer life and softer impacts"),TEXT("Reflex     +20% acceleration"),TEXT("Whisper     Slower sight and sound detection")};
   for(int I=0;I<4;I++){
    const bool Done=(M->Picked&(1<<I))!=0;
-   if(M->MutationIndex==I)DrawRect(FLinearColor(.04f,.19f,.2f),X-252,Y+69+29*I,504,27);
-   DrawText(FString::Printf(TEXT("%s%d    %s    Lv %d"),Done?TEXT("[+] "):TEXT(""),I+1,Names[I],M->Traits[I]),Done?FLinearColor::Green:FLinearColor::White,X-241,Y+74+29*I,nullptr,1.1f);
+   auto Tint=Lineage::Pigment(Lineage::Core[I]);Tint.A=M->MutationIndex==I?.32f:.09f;
+   DrawRect(Tint,X-252,Y+69+29*I,504,27);Tint.A=1;
+   DrawRect(Tint,X-252,Y+69+29*I,4,27);
+   DrawText(Lineage::Label(Lineage::Core[I]),Tint,X+167,Y+75+29*I);
+   DrawText(FString::Printf(TEXT("%s%d    %s    Lv %d"),Done?TEXT("[+] "):TEXT(""),I+1,Names[I],M->Traits[I]),Done?Tint:FLinearColor::White,X-241,Y+74+29*I,nullptr,1.1f);
   }
   DrawText(FString::Printf(TEXT("Swarm %d    /    +%d%% flight endurance"),M->Swarm,FMath::Min(50,M->Swarm)),FLinearColor::Yellow,X-241,Y+197);
   DrawText(!M->SaveOK?TEXT("Session only"):M->Swarm<5?TEXT("5 sacs unlock faster healing"):M->Swarm<15?TEXT("Healing unlocked. At 15, quieter wings"):M->Swarm<30?TEXT("Quiet wings unlocked. At 30, longer Skeeter-Time"):TEXT("Healing, quiet wings and extended Skeeter-Time unlocked"),FLinearColor::White,X-241,Y+222);
@@ -645,14 +651,15 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  if(Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::PageUp))Next=(Next+2)%3;
  if(Click&&MY>=48&&MY<85&&MX>=10&&MX<400)Next=int32((MX-10)/130);
  if(Next!=O.Tab){O.Tab=Next;O.Row=0;DragAngle=false;}
- const int OptionRows=O.Tab==1?7:6;
+ const int OptionRows=O.Tab==1?10:6;
+ const int RowHeight=O.Tab==1?30:40;
  if(Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Up))O.Row=(O.Row+OptionRows-1)%OptionRows;
  if(Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Down))O.Row=(O.Row+1)%OptionRows;
  int32 Delta=0;
  if(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Left))Delta=-1;
  if(Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Right)||Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))Delta=1;
- if(Click&&MX>=10&&MX<=400&&MY>=92&&MY<92+40*OptionRows){
-  O.Row=int32((MY-92)/40);Delta=MX<245?-1:1;
+ if(Click&&MX>=10&&MX<=400&&MY>=92&&MY<92+RowHeight*OptionRows){
+  O.Row=int32((MY-92)/RowHeight);Delta=MX<245?-1:1;
  }
  if(Delta)O.Adjust(*Pilot,Delta);
  if(O.Tab==0){
@@ -663,7 +670,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
  }
  static const TCHAR* Tabs[]={TEXT("Picture"),TEXT("Controls"),TEXT("Gyroscope")};
  static const TCHAR* Names[]={TEXT("Device"),TEXT("Graphics"),TEXT("Battery saver"),TEXT("Camera bank"),TEXT("Hide flight HUD"),TEXT("Field of view"),
- TEXT("Mouse speed"),TEXT("Stick speed"),TEXT("Invert look Y"),TEXT("Auto Skeeter-Time"),TEXT("Wing buzz"),TEXT("Feeding tips"),
+ TEXT("Mouse speed"),TEXT("Stick speed"),TEXT("Invert look Y"),TEXT("Auto Skeeter-Time"),TEXT("Wing buzz [B]"),TEXT("Feeding tips"),
  TEXT("Gyro input"),TEXT("Sensitivity"),TEXT("Horizontal axis"),TEXT("Invert gyro Y"),TEXT("Calibrate"),TEXT("Clear drift bias")};
  Box(0,0,410,438,Dark);Box(0,0,410,3,Gold);
  Label(TEXT("Flight settings"),18,13,Ink,1.38f);Label(TEXT("Close"),347,16,Mint);
@@ -672,9 +679,10 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
   if(I==O.Tab)Box(12+130*I,80,124,2,Gold);
  }
  for(int I=0;I<OptionRows;++I){
-  float Y=92.f+40*I;
-  if(I==O.Row)Box(10,Y,390,38,FLinearColor(.035f,.095f,.098f));
-  Label(I==6?TEXT("Heat Vision  [V]"):Names[6*O.Tab+I],20,Y+9,Ink);
+  float Y=92.f+RowHeight*I;
+  if(I==O.Row)Box(10,Y,390,RowHeight-2,FLinearColor(.035f,.095f,.098f));
+  static const TCHAR* Extras[]={TEXT("Heat Vision [V]"),TEXT("Music [M]"),TEXT("Time ripples"),TEXT("Mute all [K]")};
+  Label(I>=6?Extras[I-6]:Names[6*O.Tab+I],20,Y+9,Ink);
   Label(TEXT("<"),202,Y+9,Mint);Label(O.Value(*Pilot,I),222,Y+9,Gold,1.04f);Label(TEXT(">"),376,Y+9,Mint);
  }
  if(O.Tab==0){
@@ -682,7 +690,7 @@ void AFlightHUD::DrawOptions(AMosquitoPawn* Pilot){
   Label(GetWorld()->IsPlayInEditor()?FString(TEXT("Graphics apply in standalone mode")):FString::Printf(TEXT("Render  %.0f%%     /     %d FPS cap%s"),O.Scale,O.Cap,O.OnBattery?TEXT("   Battery"):TEXT("")),18,373,Ink);
  }else if(O.Tab==1){
 
-  Label(TEXT("LB / RB  Down / up      Y  Camera"),18,370,Ink);
+
  }else{
   Label(O.Motion==3?TEXT("Set Steam Input to Gyro to Mouse"):O.Motion==0?TEXT("Select Native or Hold LT to test motion"):O.Calibrating?TEXT("Keep the device still for 1.5 seconds"):O.Signal>0?TEXT("Receiving motion"):TEXT("No motion detected. Tilt to test."),18,339,Mint,1.f);
   Label(O.Motion==3?FString(TEXT("Uses mouse speed. Set gyro gain in Steam.")):O.Status,18,370,Ink,1.f);

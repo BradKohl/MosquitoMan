@@ -118,6 +118,13 @@ public:
  TArray<FVector> Sacs;
  float Feedback=0;
  bool BlockedEgg=false,NearPond=false,OnPond=false,PlaceEgg=false,TapFlight=false,QuietFlight=false;
+ bool MasterMute=false,Ripples=true;
+ double PulseAge=0,ActorForce=0,LastMotion=-1,WavePower=0;
+ FVector EmitterPoint=FVector::ZeroVector;
+ TArray<FVector> PreviousRelative;
+ void ToggleEffect(int I);
+ void LoadEffects();
+ void RippleTick(float RealDt);
  bool QuietScore=false,NightScore=false;
  UPROPERTY() TObjectPtr<class UTexture2D> SwatPalm;
  UPROPERTY() TObjectPtr<class USoundWaveProcedural> ScoreWave;
@@ -159,6 +166,9 @@ private:
  UPROPERTY() TObjectPtr<USceneComponent> RightWing;
  int32 ZoomLevel=0;
  float CameraDistance=0;
+ TMap<FString,TWeakObjectPtr<class UInstancedStaticMeshComponent>> ShellMeshes;
+ int ShellKey=-1;
+ void UpdateCoat();
  void BuildInsect();
  void UpdateShoulder(float Dt,APlayerController* PC);
  void Respawn();
@@ -171,11 +181,13 @@ class AFlightHUD : public AHUD {
 public:
  virtual void DrawHUD() override;
  UPROPERTY() TObjectPtr<class UTexture2D> MistSprite;
+ void DrawRipple(AMosquitoPawn* M);
  void DrawMeters(AMosquitoPawn* M,float X);
  void DrawHeat(AMosquitoPawn* Pilot);
  void DrawSenses(AMosquitoPawn* Pilot);
  bool DragAngle=false;
  void DrawOptions(AMosquitoPawn* M);
+ void Spectrum(float X,float Y,float W);
  void DrawGenes(AMosquitoPawn* M);
 };
 

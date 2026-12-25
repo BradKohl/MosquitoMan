@@ -36,5 +36,28 @@ for(let s of [-1,1]){
  limb(s,'6c899a',[0,2*s,.18],[-12,15*s,.18],.13)
  limb(s,'6c899a',[-6,11*s,.18],[-6,17*s,.18],.12)
 }
+// Four inherited cuticle patterns. Each has its own motionless body group.
+// Jade chevrons, bronze scales, violet eyespots and turquoise longitudinal lines.
+for(let s of [-1,1])for(let i=0;i<8;i++){
+ let x=-4.5-i*1.95,z=-i*.43,r=2.25-.053*i*i/2
+ let at=(angle,dx=0)=>[x+dx,s*(r+.065)*Math.sin(angle),z+(r+.065)*Math.cos(angle)]
+ limb(10,'ffeeaa',at(.08,.52),at(.78,-.23),.195)
+ oval(11,'ffeeaa',at(.65),[.75,.58,.32],[1,0,.21])
+ if(!(i%2)){
+  oval(12,'ffeeaa',at(.94),[.76,.46,.6])
+  oval(12,'35263e',at(.94,.1),[.45,.5,.36])
+ }
+ if(i<7)limb(13,'ffeeaa',at(.46,.57),at(.46,-1.64),.18)
+}
+for(let s of [-1,1]){
+ for(let i=0;i<3;i++){
+  let x=-1+i*1.4
+  let top=1.4+2.7*Math.sqrt(1-((x-1)/3.6)**2-.125)
+  oval(10,'ffeeaa',[x,1.14*s,top],[.75,.26,.16],[1,-.6*s,.12])
+  oval(11,'ffeeaa',[x,1.14*s,top],[.67,.66,.22])
+  oval(12,'ffeeaa',[x,1.14*s,top],[.38,.38,.26])
+  limb(13,'ffeeaa',[x-.72,1.14*s,top],[x+.72,1.14*s,top],.17)
+ }
+}
 require('fs').writeFileSync(__dirname+'/insect.csv',rows.join('\n'))
 

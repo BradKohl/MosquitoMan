@@ -9,8 +9,9 @@
 // The five stereo streams share one audio clock, including muted layers.
 void AMosquitoPawn::MixScore(){
  if(!IsValid(ScoreWave)||!IsValid(ScoreVoice))return;
+ const bool Silent=QuietScore||MasterMute;
  const int32 Mode=Slow>0?3:Threat>0||Alert>.12f?2:!Flying?1:NightScore?4:0;
- const float Response=QuietScore?.001f:Mode==3?.00095f:Mode==2?.00022f:.000059f;
+ const float Response=Silent?.001f:Mode==3?.00095f:Mode==2?.00022f:.000059f;
  for(int32 Count=0;Count<4 && ScoreWave->GetAvailableAudioByteCount()<7680;++Count){
   int16 Block[960];
   const int16* Cue=Panic.Num()==144044?reinterpret_cast<const int16*>(Panic.GetData()+44):nullptr;
@@ -24,7 +25,7 @@ void AMosquitoPawn::MixScore(){
   for(int32 Frame=0;Frame<480;++Frame){
    float L=0,R=0;
    for(int32 K=0;K<5;++K){
-    const float Goal=QuietScore?0.f:K==Mode?.62f:K==0?.11f:K==1&&Mode==0?.08f:0.f;
+    const float Goal=Silent?0.f:K==Mode?.62f:K==0?.11f:K==1&&Mode==0?.08f:0.f;
     Gains[K]+=(Goal-Gains[K])*Response;
     const int16* Pair=reinterpret_cast<const int16*>(Layers[K].GetData()+44+CursorPCM[K]);
     L+=Pair[0]*Gains[K];R+=Pair[1]*Gains[K];
@@ -43,7 +44,7 @@ void AMosquitoPawn::MixScore(){
      duck=.32+.68*DeathFrame/24000.;
      add+=Cue[24000+2*DeathFrame++]*.91;
     }
-    if(!QuietScore){L=L*duck+add;R=R*duck+add;}
+    if(!Silent){L=L*duck+add;R=R*duck+add;}else if(MasterMute){L=R=0;}
    Block[Frame*2]=int16(FMath::Clamp(L,-32767.f,32767.f));
    Block[Frame*2+1]=int16(FMath::Clamp(R,-32767.f,32767.f));
   }
@@ -75,7 +76,7 @@ void AMosquitoPawn::WingAudioTick(){
   }
  }
  MixScore();
- const FString Next=(SettingsOpen||Choosing||MuteBuzz)?TEXT(""):Slow>0?TEXT("slow"):Feeding?TEXT("feeding"):!Flying?TEXT(""):VelocityMM.Size()>5600?TEXT("dash"):VelocityMM.Size()>400?TEXT("cruise"):TEXT("hover");
+ const FString Next=(SettingsOpen||Choosing||MuteBuzz||MasterMute)?TEXT(""):Slow>0?TEXT("slow"):Feeding?TEXT("feeding"):!Flying?TEXT(""):VelocityMM.Size()>5600?TEXT("dash"):VelocityMM.Size()>400?TEXT("cruise"):TEXT("hover");
  if(Next!=CurrentBuzz){
   if(IsValid(WingVoice))WingVoice->FadeOut(.045f,0.f);
   WingVoice=nullptr;WingWave=nullptr;CurrentBuzz=Next;

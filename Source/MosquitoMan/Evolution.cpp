@@ -1,4 +1,5 @@
 #include "FlightMode.h"
+#include "Lineage.h"
 #include "Camera/CameraTypes.h"
 #include "Components/SphereComponent.h"
 #include "Engine/Canvas.h"
@@ -133,9 +134,13 @@ void AMosquitoPawn::Swatted(){
  if(!SkinReady){Cause=TEXT("Swat");Health=0;return;}
  SkinReady=Full=Feeding=Falling=false;Meal=0;Flying=true;VelocityMM=FVector(0,0,2000);GuardTime=2;Note=TEXT("Second Skin   /   Meal lost");NoteTime=3;
 }
+void AFlightHUD::Spectrum(float X,float Y,float W){
+ const FLinearColor Hues[]={Lineage::Pigment(0),FLinearColor(.19f,.32f,.072f),Lineage::Pigment(1),FLinearColor(.3f,.12f,.05f),Lineage::Pigment(2),FLinearColor(.14f,.088f,.39f),Lineage::Pigment(0)};
+ for(int I=0;I<120;I++)DrawRect(FMath::Lerp(Hues[I/20],Hues[I/20+1],(I%20)*.05f),X+I*W/120,Y,W/120+.2f,4);
+}
 void AFlightHUD::DrawGenes(AMosquitoPawn* M){
  const float X=Canvas->SizeX*.5f,Y=Canvas->SizeY*.5f-157;
- DrawRect(FLinearColor(.018f,.045f,.06f,.97f),X-290,Y,580,314);
+ DrawRect(FLinearColor(.018f,.045f,.06f,.97f),X-290,Y,580,314);Spectrum(X-290,Y,580);
  auto Line=[&](const FString& S,float V,FLinearColor Ink=FLinearColor::White){DrawText(S,Ink,X-266,Y+V,nullptr,1.15f);};
  Line(M->FounderBonus?FString(TEXT("Migration reward   /   Choose your second trait")):M->Draft==1?FString(TEXT("FOUNDER   /   Choose a trait")):M->Draft==4?FString(TEXT("FIELD JOURNAL")):FString::Printf(TEXT("%s    /    %d sacs    /    Generation %d"),*M->Cause,M->Brood,M->Generation),16,FLinearColor::Yellow);
  FString Active;
@@ -144,7 +149,7 @@ void AFlightHUD::DrawGenes(AMosquitoPawn* M){
  Line(Active,42,FLinearColor(.38f,1,.86f));
  if(M->Draft==4){
   for(int I=0;I<4;I++){
-   Line(FString::Printf(TEXT("%s   +   %s    /    %s"),Names[2*I],Names[2*I+1],Fusions[I]),73+I*46);
+   Line(FString::Printf(TEXT("%s   +   %s    /    %s"),Names[2*I],Names[2*I+1],Fusions[I]),73+I*46,Lineage::Pigment(Lineage::Fusion[I]));
    Line(Perks[I],94+I*46,FLinearColor::Yellow);
   }
   Line(M->NightRun?FString::Printf(TEXT("Dawn in %ds    /    %d of 3 nurseries"),int(M->Evening),int(FPlatformMath::CountBits64(uint64(M->Locations)))):FString(TEXT("F4    Start an 18-minute nursery challenge")),263);
@@ -155,9 +160,13 @@ void AFlightHUD::DrawGenes(AMosquitoPawn* M){
  for(int I=0;I<(Swap?4:3);I++){
   const int G=Swap?M->Genes[I]:M->Cards[I];
   const float V=Swap?92+I*37:76+I*54;
-  if(M->MutationIndex==I)DrawRect(FLinearColor(.04f,.17f,.2f),X-273,Y+V-3,546,25);
-  Line(FString::Printf(TEXT("%d     %s     %s %s"),I+1,Names[G],Costs[G],Swap&&M->LockedSlot==I?TEXT("[locked]"):TEXT("")),V);
-  if(!Swap&&G<8)Line(FString::Printf(TEXT("    + %s     /     %s    /    %s"),Names[G^1],Fusions[G/2],Perks[G/2]),V+21,FLinearColor(.55f,.82f,.84f));
+  auto Tint=Lineage::Pigment(Lineage::Family[G]);
+  Tint.A=M->MutationIndex==I?.32f:.095f;
+  DrawRect(Tint,X-273,Y+V-3,546,Swap?33:46);Tint.A=1;
+  DrawRect(Tint,X-274,Y+V-3,4,Swap?33:46);
+  DrawText(Lineage::Label(Lineage::Family[G]),Tint,X+192,Y+V+(Swap?1:22),nullptr,.93f);
+  Line(FString::Printf(TEXT("%d     %s     %s %s"),I+1,Names[G],Costs[G],Swap&&M->LockedSlot==I?TEXT("[locked]"):TEXT("")),V,Tint);
+  if(!Swap&&G<8)Line(FString::Printf(TEXT("    + %s     /     %s    /    %s"),Names[G^1],Fusions[G/2],Perks[G/2]),V+21,Tint);
  }
  Line(Swap?(M->Brood>=4?TEXT("P or Y locks a slot    /    Backspace or B cancels"):TEXT("Backspace or B cancels")):M->Draft==1?TEXT("4 or X    More founders"):M->Rerolls?TEXT("4 or X    Reroll"):TEXT("4 or X    Skip"),249,M->MutationIndex==3?FLinearColor::Yellow:FLinearColor::White);
  Line(TEXT("Press 1 - 4 or use D-pad and A"),280);

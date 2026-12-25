@@ -1,6 +1,14 @@
-# Mosquito Man 0.15 / High Alert - Pulse
+# Mosquito Man 0.16 / High Alert - Afterglow
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Afterglow
+
+Skeeter-Time sends out paired teal and coral waves. Their position follows the incoming hand or a fast relative motion nearby. The Windows version also refracts the image along each wave. Turn ripples off separately from Auto Skeeter-Time in the gear menu or Unreal Controls.
+
+K mutes or restores the current mix. B toggles mosquito sounds. M toggles music, including alerts and the death sting. Saved/Effects.txt remembers the individual audio and ripple settings. Master mute is temporary. Changing audio settings has no effect on stealth.
+
+Trait colors repeat on the mosquito in third person. Jade chevrons indicate mobility, bronze scales resilience, violet spots stealth and turquoise stripes senses. Each active adaptation contributes three points and each boost level contributes two. The leading family determines the pattern. Another family supplies the accent, with band colors switching each generation. This appearance has no extra gameplay effect.
 
 ## Pulse
 
@@ -107,9 +115,9 @@ Battery saver caps at 30 FPS and limits render width to 1280 or 960 on Deck. On 
 
 ## Controller and gyro
 
-Connect an Xbox controller and focus the game window. The preview detects XInput devices automatically. Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, Y cycles the five cameras. LB/RB descend and ascend. Click the left stick for boost, LT for precision and RT to pierce. Use the D-pad left/right and A for mutation choices. During play, D-pad up/down adjusts zoom, left toggles the night arrangement and right mutes or restores music. Right stick click toggles vision cones. Menu opens settings. In the preview, use D-pad up/down to select sensitivity, FOV or Skeeter-Time and left/right to adjust. Menu or B resumes. View resets the run position to the valley flyover.
+Connect an Xbox controller and focus the game window. The preview detects XInput devices automatically. Move with the left stick. Aim with the right. A jumps or holds for flight and landing. B dashes, X lays eggs, Y cycles the five cameras. LB/RB descend and ascend. Click the left stick for boost, LT for precision and RT to pierce. Use the D-pad left/right and A for mutation choices. During play, D-pad up/down adjusts zoom, left toggles the night arrangement and right mutes or restores music. Right stick click toggles vision cones. Menu opens settings. In the preview, use D-pad up/down to select any setting and left/right to adjust. Menu or B resumes. View resets the run position to the valley flyover.
 
-In Unreal settings, select Picture, Controls or Gyroscope with LB/RB or Page Up/Down. D-pad or arrow keys select and adjust rows. B or Menu closes and saves. For precise FOV changes use the slider. Picture, look and motion preferences use Saved/FlightPreferences.txt. FOV and Skeeter-Time use separate files. Buzz mute lasts until the session ends.
+In Unreal settings, select Picture, Controls or Gyroscope with LB/RB or Page Up/Down. D-pad or arrow keys select and adjust rows. B or Menu closes and saves. For precise FOV changes use the slider. Picture, look and motion preferences use Saved/FlightPreferences.txt. FOV and Skeeter-Time use separate files. The master mute lasts until the session ends.
 
 Gyro starts off. Choose Native when the platform supplies rotation-rate events to Unreal. Tilt to check the motion indicator. Hold still and select Calibrate for 1.5 seconds. Hold LT gates gyro to the precision trigger. Adjust gain, switch Y/Z horizontal axis or invert vertical input as needed. Clear the bias when changing controllers.
 
