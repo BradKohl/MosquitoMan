@@ -42,6 +42,6 @@ put('host','ce8864',11,-.72,1,.26,.32,.265)
 orb('593531',11,-.82,1,.266,.21,.27)
 put('host','e9a17b',10.64,-.17,.859,.15,.68,.145)
 orb('418383',11,.32,.82,.96,1.55,.425)
-require('./camp')(a,put,box,orb,r);require('./creatures')(put,a);require('fs').writeFileSync(__dirname+'/yard.csv',a.join('\n'))
+require('./camp')(a,put,box,orb,r);require('./creatures')(put,a);require('./passages')(a,box);require('fs').writeFileSync(__dirname+'/yard.csv',a.join('\n'))
 
 

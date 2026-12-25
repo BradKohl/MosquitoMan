@@ -36,7 +36,8 @@ void AMosquitoPawn::Detect(float Dt){
  Alert=0;
  FCollisionQueryParams Query(SCENE_QUERY_STAT(Sight),false,this);
  for(auto& C:Subjects){
-  if(C.Kind!=TEXT("awake"))continue;
+  if(C.Kind!=TEXT("awake")||C.SleepUntil>FlightClock||GuardTime>0)continue;
+  C.Memory=FMath::Max(0.,C.Memory-.04*Dt);
   FVector V=Here-C.Eye,Axis=Facing(FlightClock,C.Phase);
   const double Distance=V.Size();
   bool Visible=Distance<SightRange&&V.GetSafeNormal().Dot(Axis)>FMath::Cos(HalfAngle)
@@ -50,7 +51,7 @@ void AMosquitoPawn::Detect(float Dt){
    if(Delta.Size()<2400.&&Delta.GetSafeNormal().Dot(Out)>FMath::Cos(.9)){
     const double Noise=Dash>.46?1.9:Flying?(QuietFlight?.09:.36+.85*FMath::Min(1.,VelocityMM.Size()/3000.)):FMath::Min(.32,VelocityMM.Size()/3600.);
     const bool Muffled=GetWorld()->LineTraceTestByChannel(Ear,Here,ECC_Visibility,Query);
-    Heard=FMath::Max(Heard,Noise*(Swarm>=15?.8:1.)*(1.-Delta.Size()/2400.)*(Muffled?.12:1.)/(1.+.3*Traits[3]));
+    Heard=FMath::Max(Heard,Noise*Loudness()*(Swarm>=15?.8:1.)*(1.-Delta.Size()/2400.)*(Muffled?.12:1.)/(1.+.3*Traits[3]));
    }
    if(ShowCones&&Distance<11000){
     FVector A,B;Out.FindBestAxisVectors(A,B);
@@ -65,10 +66,10 @@ void AMosquitoPawn::Detect(float Dt){
     }
    }
   }
-  const double Signal=(Visible?Rate:0.)+Heard;
+  const double Signal=EchoTime>0&&FVector::Dist(C.Eye,Lure)<3000?0.:((Visible?Rate*Recognition():0.)+Heard)*(1.+.18*C.Memory);
   C.Notice=FMath::Clamp(C.Notice+Dt*(Signal>.08?Signal:-.77),0.,1.);
   if((Visible||Heard>.08)&&C.Notice>=1&&Distance<1180&&Threat<=0){
-   Threat=.36f;EscapeFrom=Here;C.Notice=.18;Danger(C.Eye);
+   C.Memory=FMath::Min(3.,C.Memory+1);Threat=.36f;EscapeFrom=Here;C.Notice=.18;Danger(C.Eye);
   }
   Alert=FMath::Max(Alert,float(C.Notice));
   if(!ShowCones||Distance>11000)continue;
@@ -122,7 +123,7 @@ void AFlightHUD::DrawSenses(AMosquitoPawn* Pilot){
   const auto Pose=Track?Track->At(Clock):FTransform::Identity;
   const FVector Center=Pose.TransformPosition(C.Core)+Offset;
   const double Distance=FVector::Dist(Camera,Center);
-  if(Distance>17000||(Center-Camera).Dot(Forward)<-2000)continue;
+  if(Distance>(Pilot->Gene(5)?9000:17000)||(Center-Camera).Dot(Forward)<-2000)continue;
   const double Fade=FMath::Clamp((17000.-Distance)/6000.,0.,1.)*FMath::Min(1.,Distance/(C.Radius*1.25));
   const int Steps=1+FMath::CeilToInt(FVector::Dist(C.Core,C.End)/(C.Radius*1.15));
   for(int I=0;I<Steps;++I){

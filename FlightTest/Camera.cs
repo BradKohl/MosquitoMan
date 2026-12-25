@@ -24,7 +24,7 @@ partial class Flight {
   V right=up.Cross(heading);
   double narrow=Math.Max(0,105-fov.Value)/30.0;
   double lift=.225-.109*narrow*Math.Min(1,Math.Max(0,(boom-.082)/.028));
-  V offset=(Aim*(-1)+right*.275+Aim.Cross(right)*lift)*boom;
+  V offset=(Aim*(-1)+right*.275+Aim.Cross(right)*lift)*(boom*BodyScale);
   double safe=1;
   foreach(var b in yard){
    V d=pos-b.p;
@@ -32,7 +32,7 @@ partial class Flight {
    int n=(int)Math.Ceiling(boom/.003);
    for(int j=1;j<=n&&j<=safe*n;j++){
     V normalOut;
-    if(b.Gap(pos+offset*((double)j/n),out normalOut)<.006){safe=(j-1.0)/n;break;}
+    if(b.Gap(pos+offset*((double)j/n),out normalOut)<.006*BodyScale){safe=(j-1.0)/n;break;}
    }
   }
   return offset*safe;
@@ -66,12 +66,12 @@ partial class Flight {
   glPushMatrix();glTranslated(pos.x,pos.y,pos.z);
   glMultMatrixd(new double[]{x.x,x.y,x.z,0,y.x,y.y,y.z,0,z.x,z.y,z.z,0,0,0,0,1});
   double tuck=Math.Sin(Pi*kick/.46);
-  glRotated(24*tuck,0,-1,0);glScaled(.001,.001,.001);glCallList(3);
+  glRotated(24*tuck,0,-1,0);glScaled(.001*BodyScale,.001*BodyScale,.001*BodyScale);glCallList(3);
   glPushMatrix();glScaled(1-.16*tuck,1-.32*tuck,1-.56*tuck);glCallList(5);glPopMatrix();
   for(int side=-1;side<=1;side+=2){
    glPushMatrix();glTranslated(0,0,2);
    glRotated(side*(kick>0?5+tuck*(39+15*Math.Sin(time*50)):air?14+23*Math.Sin(68*time):5),1,0,0);
-   glCallList(3+side);glPopMatrix();
+   if(Has(2))glScaled(1,1.24,1);glCallList(3+side);if(brood>=6){glBegin(1);ColorOf(0xffcc60,1);P(new V());P(new V(-4,side*10,0));glEnd();}glPopMatrix();
   }
   glPopMatrix();
  }

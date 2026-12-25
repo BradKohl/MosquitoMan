@@ -48,8 +48,8 @@ void AMosquitoPawn::SnapNearby(){
  const FVector Here=GetActorLocation();
  FCollisionQueryParams Q(SCENE_QUERY_STAT(Grab),false,this);
  TArray<FOverlapResult> Found;
- GetWorld()->OverlapMultiByChannel(Found,Here,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(130.f),Q);
- double Best=130.001;
+ GetWorld()->OverlapMultiByChannel(Found,Here,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(130.f*BodyScale),Q);
+ double Best=130.*BodyScale+.001;
  FVector Target=Here;
  for(const auto& O:Found){
   UPrimitiveComponent* C=O.GetComponent();
@@ -59,15 +59,15 @@ void AMosquitoPawn::SnapNearby(){
   FVector Point;
   const double Gap=B->GetDistanceToBody(Here,Point);
   if(Gap<=0||Gap>=Best)continue;
-  Best=Gap;Surface=(Here-Point).GetSafeNormal();Target=Point+Surface*12.1;
+  Best=Gap;Surface=(Here-Point).GetSafeNormal();Target=Point+Surface*(12.1*BodyScale);
  }
- if(Best<=130.){
+ if(Best<=130.*BodyScale){
   SetActorLocation(Target,true);Falling=false;VelocityMM=FVector::ZeroVector;Jumps=0;
  }
 }
 void AMosquitoPawn::SpawnSac(FVector P){
  Feedback=1.35f;BlockedEgg=false;
- for(const FVector& Sac:Sacs)if(FVector::DistSquared(P,Sac)<26.*26.){BlockedEgg=true;return;}
+ for(int I=0;I<Sacs.Num();I++)if(FVector::Dist(P,Sacs[I])<FMath::Max(26.f*BodyScale,SacSizes[I])){BlockedEgg=true;return;}
  if(!ReadyEgg()){Feedback=0;return;}
  Draining=true;
  if(!SpawnMesh){
@@ -79,9 +79,9 @@ void AMosquitoPawn::SpawnSac(FVector P){
  }
  for(int I=-1;I<=1;I++)for(int J=-2;J<=2;J++){
   if(I&&FMath::Abs(J)==2)continue;
-  SpawnMesh->AddInstance(FTransform(FQuat::Identity,P+FVector(3.7*J,3.6*I,2.2),FVector(.04,.04,.06)),true);
+  SpawnMesh->AddInstance(FTransform(FQuat::Identity,P+FVector(3.7*J,3.6*I,2.2)*BodyScale,FVector(.04,.04,.06)*BodyScale),true);
  }
- Sacs.Add(P);Nest=P+FVector::UpVector*180.;++Eggs;Full=false;
+ Nursery(P);SacSizes.Add(26.f*BodyScale);Sacs.Add(P);Nest=P+FVector::UpVector*180.;++Eggs;Full=false;
 }
 
 void AMosquitoPawn::Hatch(){
@@ -90,11 +90,11 @@ void AMosquitoPawn::Hatch(){
  Choices=1+(Brood>=3)+(Brood>=6)+(Brood==10);
  Royal=Brood==10;Picked=MutationIndex=0;
  if(Brood>0)SaveOK=FFileHelper::SaveStringToFile(FString::FromInt(Swarm),*(FPaths::ProjectSavedDir()/TEXT("Swarm.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
- ++Generation;Respawn();Choosing=true;
+ ++Generation;NewDraft();Respawn();Choosing=true;
 }
 void AMosquitoPawn::Inherit(int32 I){
  if((Picked&(1<<I))!=0)return;
  Picked|=1<<I;++Traits[I];
- Choosing=--Choices>0;
+ Choosing=--Choices>0;if(!Choosing)Cause=TEXT("Hunger");
  if(Choosing)while(Picked&(1<<MutationIndex))MutationIndex=(MutationIndex+1)%4;
 }

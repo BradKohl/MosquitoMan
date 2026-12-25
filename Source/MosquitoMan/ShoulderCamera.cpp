@@ -56,16 +56,16 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
  const FRotator AimRotation=PC->GetControlRotation();
  const float Narrow=FMath::Max(0,105-FieldAngle)/30.f;
  const float Lift=.225f-.109f*Narrow*FMath::Clamp((CameraDistance-82.f)/28.f,0.f,1.f);
- FVector Offset=AimRotation.RotateVector(FVector(-1,.275,Lift)*CameraDistance);
+ FVector Offset=AimRotation.RotateVector(FVector(-1,.275,Lift)*(CameraDistance*BodyScale));
  if(CameraDistance>0){
   FHitResult Block;
   const FVector Origin=GetActorLocation();
   FCollisionQueryParams Query(SCENE_QUERY_STAT(ShoulderCheck),false,this);
-  if(GetWorld()->SweepSingleByChannel(Block,Origin,Origin+Offset,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Query)){
+  if(GetWorld()->SweepSingleByChannel(Block,Origin,Origin+Offset,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f*BodyScale),Query)){
    Offset*=FMath::Max(0.f,Block.Time-.01f);
   }
  }
- const bool Show=Offset.Size()>33.;
+ const bool Show=Offset.Size()>33.*BodyScale;
  EyeCamera->SetWorldLocation(GetActorLocation()+Offset);
  if(Show!=ThirdPerson){
   ThirdPerson=Show;
@@ -76,6 +76,7 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
  Insect->SetWorldRotation(FRotator(AimRotation.Pitch+24*Tuck,AimRotation.Yaw,AimRotation.Roll));
  Legs->SetRelativeScale3D(FVector(1-.16*Tuck,1-.32*Tuck,1-.56*Tuck));
  const float Beat=Kick>0?5.f+Tuck*(39.f+15.f*FMath::Sin(FlightClock*50.f)):Flying?14.f+23.f*FMath::Sin(GetWorld()->GetTimeSeconds()*68.f):5.f;
+ RightWing->SetRelativeScale3D(FVector(1,Gene(2)?1.24:1.,1));LeftWing->SetRelativeScale3D(RightWing->GetRelativeScale3D());
  RightWing->SetRelativeRotation(FRotator(0,0,-Beat));
  LeftWing->SetRelativeRotation(FRotator(0,0,Beat));
 }

@@ -69,12 +69,14 @@ partial class Flight {
  double feedback;
  string notice="";
  V dangerPoint;
- const double length=.026;
+ readonly List<double> sacSize=new List<double>();
+ bool Crowded(V p){for(int j=0;j<sacs.Count;j++)if((sacs[j]-p).Len<Math.Max(length,sacSize[j]))return true;return false;}
  List<V> sacs=new List<V>();
  List<Body> roe=new List<Body>();
  void ReleaseJump(){
   if(space&&tap&&air&&!armed&&hold<.17&&energy>0&&!menu&&!choosing){
-   vel.z=Math.Min(4.6,Math.Max(0,vel.z)+2.45);kick=.46;
+   if(Has(3)){chain=chainTime>0?chain%3+1:1;chainTime=.75;if(chain==3)noiseBurst=.55;}
+   vel.z=Math.Min(Has(3)?7:4.6,Math.Max(0,vel.z)+2.45+(Has(3)?chain*.72:0));kick=.46;
   }
   tap=space=armed=false;
  }
@@ -84,8 +86,8 @@ partial class Flight {
   if(!onPond)return padUsed?"Hold A to land on water":"Hold Space to land on water";
   if(feedback>0)return notice;
   if(!Ready)return (draining?"Laying   /   ":"Charging   /   ")+(int)Math.Ceiling((draining?45:20)-cycle)+"s until ready";
-  if(sacs.Exists(v=>(v-(pos-normal*R)).Len<length))return "Move one body length from other sacs";
-  return (padUsed?"Press X to lay eggs.":"Press 'E' to lay eggs.")+"   "+(10-eggs)+" left";
+  if(Crowded(pos-normal*R))return "Move one body length from other sacs";
+  return (padUsed?"Press X to lay eggs.":"Press 'E' to lay eggs.")+"   "+(10-eggs)+" left   /   Next "+(eggs<2?"reroll at 2":eggs<3?"pick at 3":eggs<6?"pick at 6":eggs<7?"gene at 7":"royal at 10");
  }
  void Water(bool landed,double dt){
   onPond=landed;feedback-=dt;
@@ -94,13 +96,13 @@ partial class Flight {
   if(!place||!onPond||eggs>=10)return;
   V c=pos-normal*R;
   feedback=1.35;
-  if(sacs.Exists(v=>(v-c).Len<length)){notice="Move one body length from other sacs";return;}
-  if(!Ready)return;draining=true;sacs.Add(c);eggs++;full=false;nest=c+Z*.18;
+  if(Crowded(c)){notice="Move one body length from other sacs";return;}
+  if(!Ready)return;draining=true;sacs.Add(c);sacSize.Add(length);Nursery(c);eggs++;full=false;nest=c+Z*.18;
   notice="Nest set   /   "+eggs+" of 10    "+(eggs==3||eggs==6?"Extra pick earned":eggs==10?"Royal hatch":"");
   for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){
    if(i!=0&&Math.Abs(j)==2)continue;
    Body b=new Body("detail,e8b65c,0,0,0,.004,.004,.006");
-   b.p=c+new V(.0037*j,.0036*i,.0022);
+   b.p=c+new V(.0037*j,.0036*i,.0022)*BodyScale;b.h=b.h*BodyScale;
    if(i==0)b.color=0xffedb2;roe.Add(b);
   }
  }
@@ -119,7 +121,7 @@ partial class Flight {
  }
 
  void LivingTest(){
-  eggs=0;cycle=0;draining=false;sacs.Clear();roe.Clear();Reset();Jump();Step(.05);ReleaseJump();Check(air&&vel.z>2&&kick>0,"flight tap");
+  eggs=0;cycle=0;draining=false;sacs.Clear();sacSize.Clear();roe.Clear();Reset();Jump();Step(.05);ReleaseJump();Check(air&&vel.z>2&&kick>0,"flight tap");
   Reset();pos=new V(-4,0,1);Jump();for(int j=0;j<172;j++)Step(.001);Check(fall&&!air,"drop outside range");
   Body wall=new Body("box,ffffff,-3.91,0,1,.02,1,2");
   Reset();pos=new V(-4,0,.115);UpdateNearby();nearby.Add(wall);Jump();for(int j=0;j<172;j++)Step(.001);

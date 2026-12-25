@@ -7,7 +7,7 @@ partial class Flight {
  class Creature {
   public int track;public string kind;
   public V eye,nose,core,end;
-  public double radius,phase,suspicion;
+  public double radius,phase,suspicion,sleep,immune,memory;
   public Creature(string row,int index){
    string[] t=row.Split(',');kind=t[0];track=(int)double.Parse(t[14]);phase=index*2.399;
    Func<int,V> v=i=>new V(double.Parse(t[i]),double.Parse(t[i+1]),double.Parse(t[i+2]));
@@ -67,7 +67,7 @@ partial class Flight {
    V ear=Ear(c,side),ray=pos-ear;
    if(ray.Len>=2.4||ray.Unit.Dot(HearingAxis(side))<=Math.Cos(.9))continue;
    double noise=dodge>0?1.9:air?(K(System.Windows.Forms.Keys.ControlKey)?.09:.36+.85*Math.Min(1,vel.Len/3)):Math.Min(.32,vel.Len/3.6);
-   level=Math.Max(level,noise*(swarm>=15?.8:1)*(1-ray.Len/2.4)*(Sight(ear,ray)<.999?.12:1)/(1+.3*traits[3]));
+   level=Math.Max(level,noise*Noise()*(swarm>=15?.8:1)*(1-ray.Len/2.4)*(Sight(ear,ray)<.999?.12:1)/(1+.3*traits[3]));
   }
   return level;
  }
@@ -75,14 +75,15 @@ partial class Flight {
   alert=0;
   foreach(Creature c in life){
    if(c.kind!="awake")continue;
-   V to=pos-c.eye;double r=to.Len;
+   if(c.sleep>flightClock||guardTime>0)continue;
+   c.memory=Math.Max(0,c.memory-dt*.04);V to=pos-c.eye;double r=to.Len;
    bool inside=r<reach&&to.Unit.Dot(c.Look(flightClock))>Math.Cos(half);
    bool seen=inside&&Sight(c.eye,to)>.999;
    double gain=(.58+.54*Math.Min(1,vel.Len/2)+(air?.19:0))*(1-.65*r/reach)/(1+.24*traits[3]);
-   double heard=Heard(c),signal=(seen?gain:0)+heard;
+   double heard=Heard(c),signal=(seen?gain*SightFactor():0)+heard;if(echo>0&&(c.eye-lure).Len<3)signal=0;signal*=1+c.memory*.18;
    c.suspicion=Math.Max(0,Math.Min(1,c.suspicion+dt*(signal>.08?signal:-.77)));
    if((seen||heard>.08)&&c.suspicion>=1&&r<1.18&&threat<=0){
-    target=pos;threat=.36;Danger(c.eye);c.suspicion=.18;
+    c.memory=Math.Min(3,c.memory+1);target=pos;threat=.36;Danger(c.eye);c.suspicion=.18;
    }
    alert=Math.Max(alert,c.suspicion);
   }
@@ -97,14 +98,14 @@ partial class Flight {
   }
  }
  void DrawSenses(V side,V vertical){
-  if(!senses&&!cones)return;
+  if(!senses&&!cones&&!Has(5))return;
   glDepthMask(0);glBlendFunc(770,1);glBegin(4);
   foreach(var c in life){
    V at=c.kind=="bird"?BirdAt(flightClock):new V();
    Pose pose=c.track>0?motions[c.track].current:new Pose();
    V core=pose.Apply(c.core),end=pose.Apply(c.end);
    double dist=(core+at-pos).Len;
-   if(dist>17)continue;
+   if(dist>(Has(5)?9:17))continue;
    double fade=Math.Min(1,(17-dist)/6)*Math.Min(1,dist/(c.radius*1.25));
    if(senses){
     double pulse=.72+.22*Math.Sin(6*flightClock+c.phase);
@@ -127,7 +128,7 @@ partial class Flight {
   }
   glEnd();glBlendFunc(770,771);
   if(cones)foreach(Creature c in life){
-   if(c.kind!="awake"||(pos-c.eye).Len>11)continue;
+   if(c.kind!="awake"||c.sleep>flightClock||(pos-c.eye).Len>11)continue;
    for(int sign=-1;sign<=1;sign+=2){
     V origin=Ear(c,sign),axis=HearingAxis(sign),horizontal=Z.Cross(axis).Unit,verticalAxis=axis.Cross(horizontal),last=origin;
     for(int j=0;j<=32;j++){
@@ -155,6 +156,7 @@ partial class Flight {
     prev=v;
    }
   }
+  if(Has(5)){glBegin(1);foreach(var web in yard)if(web.kind=="spider"&&(web.p-pos).Len<15){for(int k=0;k<16;k++){ColorOf(0x96ffff,.85+.15*Math.Sin(time*6+k));P(web.p);P(web.p+new V(0,.54*Math.Cos(k*Pi/8),.54*Math.Sin(k*Pi/8)));}}glEnd();}
   glDepthMask(1);
  }
  void VisionTest(){

@@ -48,6 +48,7 @@ partial class Flight {
   if(heldA&&!Held(AButton)){heldA=false;if(!keys.Contains(Keys.Space))ReleaseJump();}
   forward=strafe=lookX=lookY=0;precision=false;
   if(press!=0||rt||p.lt>90||Axis(p.lx)!=0||Axis(p.ly)!=0||Axis(p.rx)!=0||Axis(p.ry)!=0)padUsed=true;
+  if((press&16)!=0&&choosing)return;
   if((press&16)!=0){Toggle();if(menu)FocusSetting();return;}
   int dir=((press&8)!=0?1:0)-((press&4)!=0?1:0);
   if(menu){
@@ -58,6 +59,9 @@ partial class Flight {
    return;
   }
   if(choosing){
+   if((press&BButton)!=0){CancelSwap();return;}
+   if((press&YButton)!=0&&draft==3&&brood>=4)protectedSlot=mutation;
+   if((press&XButton)!=0&&(draft==1||draft==2)){Choose(3);return;}
    mutation=(mutation+dir+4)%4;
    if((press&AButton)!=0)Choose(mutation);
    return;
@@ -75,7 +79,7 @@ partial class Flight {
   if((press&BButton)!=0&&cd<=0&&energy>.03){
    V aim=air?Aim:heading;
    vel=(Math.Abs(strafe)+Math.Abs(forward)>.1?(aim*forward+up.Cross(heading)*strafe).Unit:aim)*7;
-   energy-=.03;dodge=.09;cd=.55;
+   energy-=.03;dodge=.09;cd=.55;DashGene();
   }
   if(pierce)clicked=true;
  }

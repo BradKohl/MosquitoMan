@@ -12,7 +12,8 @@ partial class Flight {
   if(draining){
    cycle+=dt;
    if(cycle>=25-1e-9){cycle=Math.Max(0,cycle-25);draining=false;}
-  }else cycle=cycle+dt>=20-1e-9?20:cycle+dt;
+  }else cycle=Math.Min(20,cycle+dt*(air?2:1));
+  if(!draining&&cycle>20-1e-9)cycle=20;
  }
  string SwarmFile {get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Saved","Swarm.txt");}}
  void LoadSwarm(){
@@ -30,7 +31,7 @@ partial class Flight {
     File.WriteAllText(SwarmFile,swarm.ToString());
    }catch(IOException){saveSwarm=false;}catch(UnauthorizedAccessException){saveSwarm=false;}
   }
-  generation++;Reset();choosing=true;
+  generation++;if(evolution)OpenDraft();Reset();choosing=true;
  }
  string ChoiceText(){
   string[] titles={"Swiftwing    +12% speed","Carapace    Longer life and softer impacts","Reflex    +20% acceleration","Whisper    Slower sight and sound detection"};

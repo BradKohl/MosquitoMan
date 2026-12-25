@@ -1,4 +1,33 @@
-# Mosquito Man 0.10 / Living Swarm
+# Mosquito Man 0.11 / Metamorphosis
+
+Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Try shrinking first
+
+1. Pick Pinhead with 1 or Xbox A on the first founder screen. Use 4 or X to browse the other founder sets.
+2. Press F5 once for the window screen. Hold Ctrl and W, or LT and the left stick forward. Each F5 cycles to another opening and aligns you with it. It moves your mosquito without resetting your vitals.
+3. At death, choose an adaptation, then your inherited boosts. Pinhead II upgrades the same slot. At 55%, try the zipper behind the first picnic tent and the bedroom door gap. Both require more clearance than the 75% body can manage.
+4. Choose Velvet while either rank of Pinhead is equipped to form Mote. Press I for the hybrid journal.
+
+The collider, insect, camera distance, near plane, feeding reach, landing distance and egg spacing scale together. A smaller body slows visual detection. Open air causes more drift. Precision flight or Heavywing counters the drift. A small meal fills sooner but gives you less total healing. Old sacs keep their size.
+
+## Evolution
+
+A new session starts with a founder. On death choose from three adaptations based on the cause, current traits, first pond and feeding history. Then select the usual boosts. Press 4 to reroll if available, then 4 to skip. At four active adaptations choose which to replace. Backspace or Xbox B cancels replacement. After four sacs, use the arrow keys or D-pad to highlight and P or Xbox Y to protect a slot. Losing a required trait turns its hybrid off.
+
+| Pair | Hybrid | How to use it |
+|---|---|---|
+| Pinhead and Velvet | Mote | Hold precision flight for silence after a dash or boost wears off. |
+| Heavywing and Springtail | Slingshot | Land on wood, wait a second and jump toward your target. |
+| Echo and Threadlight | Puppeteer | Dash within four metres of a web to throw a decoy past it. Nearby predators temporarily ignore you. |
+| Undertow and Mimic | Mirror | Stay still on water for a moment to vanish from sight while charging eggs. |
+
+Second Skin saves one swat per life at the cost of your meal. Dreamdust puts nearby awake guards to sleep for seven seconds after you complete a meal. Their cooldown is 32 seconds. Repeated swats increase attention until you leave them alone. The last part of your previous flight appears briefly after you hatch. Feeding or dashing ends your two-second spawn protection.
+
+Press F4 to start the optional 18-minute migration challenge. Lay a sac in three different ponds before the timer ends. Success unlocks one extra founder selection in future sessions. The challenge spans deaths. Saved/Lineage.txt stores this unlock and the discovery record. I shows progress. Flight continues when the challenge ends.
+
+Two sacs earn a reroll, four enable protection and seven grant a second adaptation selection. These are in addition to core boosts at 3, 6 and 10. The first ten sacs can be placed in 145 simulation seconds with ideal flight timing.
+
 
 Press V or controller View to start a low pass from the west edge of the meadow. Use H to hide flight instruments, then roll the wheel back for the shoulder view. The V shortcut resets the current meal and vitals. Tab or Menu opens settings even with the HUD hidden.
 
@@ -8,11 +37,11 @@ Tap Space or Xbox A in flight to gain height. Hold for 0.17 seconds to leave fli
 
 Blue cones mark hearing on both sides of each awake human. Boosting and dashing attract attention. Holding Ctrl or LT reduces flight noise, as does cover. Stop moving on a surface for silence. Muting wing audio has no effect on detection. G or right stick toggles both sight and hearing overlays.
 
-The blue bar fills in 20 simulation seconds. Hold Space or A to land on water. Press E or Xbox X once when charged. A sac appears instantly. The bar drains over five seconds and starts recharging. No meal required. Leave one body length between sacs. Your last sac is your respawn point.
+The blue bar fills in 10 simulation seconds flying or 20 on a surface. Hovering counts as flight. Changing mode preserves the fraction charged. Hold Space or A to land on water. Press E or Xbox X once when charged. A sac appears instantly. The bar drains over five seconds and starts recharging. No meal required. Leave one body length between sacs. Your last sac is your respawn point.
 
-Each death grants one mutation plus an extra distinct pick at 3, 6 and 10 sacs that life. Choose 1-4 or use D-pad and A. Ten sacs also give the next generation one emergency return to the nest at half health. A rescue does not replenish the egg allowance.
+Each death grants one core boost plus an extra distinct pick at 3, 6 and 10 sacs that life. Choose 1-4 or use D-pad and A. Ten sacs also give the next generation one emergency return to the nest at half health. A rescue does not replenish the egg allowance.
 
-At death, sacs join the permanent swarm in Saved/Swarm.txt. Each adds 1% flight endurance up to 50%. At 5, feeding restores health 30% faster. At 15, noise detection drops 20%. At 30, maximum Skeeter-Time grows to three seconds. Nest locations and chosen trait levels last for this session. The design document describes possible future features.
+At death, sacs join the permanent swarm in Saved/Swarm.txt. Each adds 1% flight endurance up to 50%. At 5, feeding restores health 30% faster. At 15, noise detection drops 20%. At 30, maximum Skeeter-Time grows to three seconds. Nest locations and chosen trait levels last for this session. Swarm-Design.md is the original design proposal. This README describes the shipped rules.
 
 ## Treetops tour
 
@@ -68,7 +97,7 @@ Press C for a practice view over the nearest picnic. Fly toward the red blanket,
 * Hold Space to drop or attach. Release and hold to fly again. Tap on a surface to jump, or tap twice for a double jump.
 * Wheel back for four shoulder distances, forward for first person. Esc opens Windows settings. Tab opens Unreal settings. Drag the horizontal FOV slider from 75 to 130 degrees, reset to 105. Both tests use Saved/FOV.txt and Saved/Skeeter.txt.
 * Auto Skeeter-Time starts enabled. Switch it off in settings. An imminent swat, predicted hard collision or nearby predator or web can slow simulation to 16% speed for up to 2.5 seconds depending on stamina, followed by a cooldown. Look input stays live. Proximity checks can trigger early and cannot guarantee a save.
-* Hold Space to land on exposed skin or fur. Stop moving and aim down within about 26 degrees of the surface beneath your feet. The mint indicator means you can click once to pierce. You can release the mouse button. Click again, move, look away or jump to detach. The progress bar tracks five cumulative seconds of feeding. The coaching text retires after three complete meals in a session. Watch the amber awareness bar for a possible swat. Escape at least 26 cm from the attack point. Return to finish the meal.
+* Hold Space to land on exposed skin or fur. Stop moving and aim down within about 26 degrees of the surface beneath your feet. The mint indicator means you can click once to pierce. You can release the mouse button. Click again, move, look away or jump to detach. The progress bar tracks up to five cumulative seconds of feeding at full size. The coaching text retires after three complete meals in a session. Watch the amber awareness bar for a possible swat. Escape at least 26 cm from the attack point. Return to finish the meal.
 * Look down to see each golden egg sac. The newest one sets your spawn.
 * B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Five synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js.
 

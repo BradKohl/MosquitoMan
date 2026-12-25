@@ -1,6 +1,6 @@
 # Mosquito Man | What the next generation remembers
 
-Design proposal for playtesting after Living Swarm. The current rules are in README.md. The numbers below are starting points for experiments.
+Original planning document, kept for reference. See README.md for the implemented Metamorphosis rules. The current rules are in README.md. The numbers below are starting points for experiments.
 
 ## The decision at the heart of a run
 
@@ -29,7 +29,7 @@ A swat can offer quieter wings. A web can offer silk vision. A crash can offer a
 
 ## Give every sac a job
 
-Keep the current 20-second charge, instant placement, five-second drain and ten-sac cap. The earliest possible tenth sac is 245 seconds into a life. Show the next reward in the water prompt. Avoid forcing players to memorize thresholds.
+The original proposal used a 20-second charge, instant placement, five-second drain and ten-sac cap. Flight now charges twice as fast, so the theoretical minimum is 145 seconds. Show the next reward in the water prompt. Avoid forcing players to memorize thresholds.
 
 | Sacs | Proposed reward |
 | --- | --- |

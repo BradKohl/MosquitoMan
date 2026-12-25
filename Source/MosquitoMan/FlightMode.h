@@ -12,7 +12,7 @@ struct FWindPose {
  TWeakObjectPtr<USceneComponent> Node;
  FTransform At(double Time) const;
 };
-struct FMeadowSubject { int32 Track=0; FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
+struct FMeadowSubject { double SleepUntil=0,Immune=0,Memory=0; int32 Track=0; FName Kind; FVector Eye,Nose,Core,End; double Phase=0,Radius=0,Notice=0; };
 
 UCLASS()
 class AFlightMode : public AGameModeBase {
@@ -38,6 +38,30 @@ public:
  double Cycle=0;
  bool Draining=false,Royal=false,SaveOK=true;
  bool ReadyEgg() const{return !Draining&&Cycle>=20&&Eggs<10;}
+ virtual void CalcCamera(float Dt,FMinimalViewInfo& Out) override;
+ TArray<int32> Genes;
+ int32 Cards[3]={},Draft=1,Page=0,Rerolls=0,SwapGene=-1,LockedSlot=-1,Bonus=0,Habitat=-1,Route=-1,Chain=0,Discoveries=0,Locations=0;
+ bool SkinReady=false,NightRun=false,FounderBonus=false;
+ float BodyScale=1.f,Still=0,Charge=0,EchoTime=0,WakeTime=0,NoiseBurst=0,ChainTime=0,GuardTime=0,Evening=0,TrailTime=0,TrailTick=0,NoteTime=0,ExtraDash=0;
+ FVector Lure=FVector::ZeroVector;
+ TArray<FVector> Trail,LastTrail;
+ TArray<float> SacSizes;
+ FString Cause=TEXT("Hunger"),Note;
+ bool Gene(int32 I)const{return Genes.Contains(I)||(I==0&&Genes.Contains(9));}
+ bool Hybrid(int32 I)const{return Gene(I*2)&&Gene(I*2+1);}
+ float Capacity()const{return 2.f+3.f*BodyScale;}
+ void StartLineage();
+ void Deal();
+ void PickGene(int32 I);
+ void GeneKeys(APlayerController* PC);
+ void NewDraft();
+ void Evolve(float Dt,APlayerController* PC);
+ void Nursery(FVector P);
+ void EchoDash();
+ void Swatted();
+ bool Distracts(FVector P) const;
+ float Loudness() const;
+ float Recognition() const;
  void Hatch();
  void Inherit(int32 I);
  bool ThirdPerson=false;
@@ -122,6 +146,7 @@ public:
  void DrawSenses(AMosquitoPawn* Pilot);
  bool DragAngle=false;
  void DrawOptions(AMosquitoPawn* M);
+ void DrawGenes(AMosquitoPawn* M);
 };
 
 

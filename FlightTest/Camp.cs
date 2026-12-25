@@ -42,13 +42,15 @@ partial class Flight {
    V v=b.p-pos;
    double d=v.Len;
    
+   if(guardTime>0)continue;
    if(b.kind=="spider"){
     if(d<.95)Danger(b.p);
-    if(Math.Abs(v.x)<.032&&d<.54)health=0;
+    if(Math.Abs(v.x)<.02+R&&d<.54){cause="Silk";health=0;}
    }
    if(b.kind=="snake"||b.kind=="lizard"||b.kind=="bird"){
+    if(echo>0&&(lure-b.p).Len<(Pair(2)?4:1.5))continue;
     if(d<.65)Danger(b.p);
-    if(d<.156)health=0;
+    if(d<.144+R){cause="Predator";health=0;}
    }
    if(vel.Len>2.6&&lockout<=0){
     V n;double gap=b.Gap(pos,out n),closing=-vel.Dot(n);
@@ -58,8 +60,9 @@ partial class Flight {
  }
  void Choose(int i){
   if(!choosing||i<0||i>3)return;
+  if(draft>0){PickGene(i);return;}
   if((chosenMask&(1<<i))!=0)return;
-  chosenMask|=1<<i;traits[i]++;choosing=--picks>0;keys.Clear();
+  chosenMask|=1<<i;traits[i]++;choosing=--picks>0;if(!choosing){cause="Hunger";keys.Clear();}
   if(choosing)while((chosenMask&(1<<mutation))!=0)mutation=(mutation+1)%4;
  }
  void SetupSlow(){

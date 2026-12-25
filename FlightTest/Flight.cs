@@ -149,7 +149,7 @@ string Hint(){
  return nearFood?"Hold Space to land on skin or fur":"";
 }
 int jumps,eggs,generation=1;
-const double R=.012,Pi=Math.PI;
+const double Pi=Math.PI;
 HashSet<Keys> keys=new HashSet<Keys>();
 bool K(Keys k){return keys.Contains(k)||ControllerKey(k);}
 void Reset(){
@@ -168,10 +168,11 @@ void Orient(V n){
 }
 void Lift(){if(!air){vel=normal*1.4;grace=.15;}air=true;fall=false;Orient(Z);}
 void Jump(){
+ if(charge>=1&&Pair(1)){charge=0;Lift();vel=Aim*7+Z*3;dodge=.24;space=armed=true;tap=false;kick=.46;return;}
  tap=air;space=true;hold=0;
  if(!air&&jumps<2){kick=.46;vel=normal*2.15;fall=true;jumps++;grace=.1;}
 }
-void Step(double dt){ if(choosing)return; EggClock(dt);Ease(dt);UpdateNearby();
+void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(dt);Ease(dt);UpdateNearby();
  kick=Math.Max(0,kick-dt);time+=dt;grace-=dt;cd-=dt;
  if(space){
  hold+=dt;
@@ -183,24 +184,29 @@ void Step(double dt){ if(choosing)return; EggClock(dt);Ease(dt);UpdateNearby();
  V wish=((air?Aim:heading)*((K(Keys.W)?1:forward)-(K(Keys.S)?1:0))+side*((K(Keys.D)?1:strafe)-(K(Keys.A)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
  bool run=K(Keys.ShiftKey);
  double speed=air?(K(Keys.ControlKey)?.32:run?16:2):(run?1.2:.44);
+ if(wake>0)speed*=1.6;
+ if(full&&Has(2))speed*=1.18;
  speed*=1+.12*traits[0];if(dodge>0)dodge-=dt;
  else if(fall)vel=vel+ (Z*(-8)+wish*3)*dt;
  else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*traits[2]));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
+ if(air&&BodyScale<1&&!Has(2)&&!K(Keys.ControlKey))pos+=new V(.12,.29+.12*Math.Sin(time*1.7),.04)*(dt*(1-BodyScale));
  pos+=vel*dt;
  bool contact=false;nearPond=false;
  nearFood=false;
- double best=fall&&space&&armed?5*length+.000001:R+.003;
+ double best=fall&&space&&armed?5*length+.000001:R+.003*BodyScale;
  V nearest=new V();Body land=null;
  foreach(Body b in nearby){
  V d=pos-b.p;
  if(Math.Abs(d.x)>b.h.x+.24||Math.Abs(d.y)>b.h.y+.24||Math.Abs(d.z)>b.h.z+.24)continue;
  V n;double gap=b.Gap(pos,out n);
- if(Edible(b)&&gap<.24)nearFood=true;
+ if(Edible(b)&&gap<.24*BodyScale)nearFood=true;
  if(b.kind=="water"&&gap<=5*length&&n.z>0)nearPond=true;
  if(gap<R){
- double hit=Math.Min(0,vel.Dot(n));health-=Math.Max(0,-hit-2.6)*.085/(1+.25*traits[1]);
+ double hit=Math.Min(0,vel.Dot(n));if(guardTime<=0)health-=Math.Max(0,-hit-2.6)*.085/(1+.25*traits[1]);
+ if(health<=0)cause="Impact";
  pos+=n*(R-gap);vel-=n*hit;
+ if(Has(3)&&air&&hit< -1.3&&b.kind=="crown")vel-=n*(hit*.75);
  if(ground&&hit<-.12&&Math.Abs(n.Dot(normal))<.5){nearest=n;land=b;best=-1;}
  }
  if(gap<best){nearest=n;land=b;best=gap;}
@@ -213,14 +219,16 @@ void Step(double dt){ if(choosing)return; EggClock(dt);Ease(dt);UpdateNearby();
  riding=contact?land:null;Body previous=feet;
  feet=contact&&Edible(land)?land:null;
  V probeNormal;
- canPierce=!full&&feet!=null&&wish.Len<.01&&vel.Len<.05&&Aim.Dot(normal)<-.9&&feet.Gap(pos+Aim*.017,out probeNormal)<=0;
+ canPierce=!full&&feet!=null&&wish.Len<.01&&vel.Len<.05&&Aim.Dot(normal)<-.9&&feet.Gap(pos+Aim*(.017*BodyScale),out probeNormal)<=0;
  if(!canPierce||previous!=feet)feeding=false;
  else if(clicked)feeding=!feeding;
  clicked=false;
  health=Math.Min(1,health+dt*(feeding?(swarm>=5?.26:.2):-1.0/(1800+450*traits[1])));
  energy=Math.Max(0,Math.Min(1,energy+dt*(feeding?.2:air?-1.0/(450*(1+Math.Min(50,swarm)*.01)):fall?0:wish.Len<.1?1.0/120:run?1.0/600:1.0/300)));
- if(feeding&&!full){meal+=dt;if(meal>=5){full=true;feeding=canPierce=false;learned++;meal=0;}}
- if(threat>0){threat-=dt;if(threat<=0&&(pos-target).Len<.26)health=0;}
+ if(feeding)guardTime=0;
+ if(feeding&&!full){meal+=dt;if(meal>=Capacity){if(Has(10))foreach(var person in life)if(person.kind=="awake"&&(person.eye-pos).Len<1.5&&person.immune<=flightClock){person.sleep=flightClock+7;person.immune=flightClock+32;person.suspicion=0;}full=true;feeding=canPierce=false;learned++;meal=0;}}
+ if(threat>0){threat-=dt;if(threat<=0&&(pos-target).Len<.26)Evade();}
+ if(Has(6)&&contact&&land.kind=="water"&&!onPond&&vel.Len>.15)wake=1.4;
  Water(contact&&land.kind=="water"&&normal.z>.25,dt);
  if(health<=0||pos.z< -1||pos.Len>160)Hatch();
 }
@@ -320,11 +328,11 @@ void Draw(){
  int w=ClientSize.Width,h=ClientSize.Height;if(w*h==0)return;
  lastWidth=w;lastHeight=h;glViewport(0,0,w,h);glClearColor(.55f,.79f,.86f,1);glClear(16640);
  glMatrixMode(5889);glLoadIdentity();
- double f=HalfWidth(fov.Value);
- glFrustum(-f,f,-f*h/w,f*h/w,.003,260);
+ double f=HalfWidth(fov.Value)*BodyScale;
+ glFrustum(-f,f,-f*h/w,f*h/w,.003*BodyScale,260);
  glMatrixMode(5888);
  V a=Aim,s=up.Cross(heading),u=a.Cross(s);
- V horizontal=s;s=horizontal*Math.Cos(roll)+u*Math.Sin(roll);u=a.Cross(s);V offset=CameraOffset(),eye=pos+offset; bool third=offset.Len>.033; glLoadMatrixd(new double[]{s.x,u.x,-a.x,0,s.y,u.y,-a.y,0,s.z,u.z,-a.z,0,-s.Dot(eye),-u.Dot(eye),a.Dot(eye),1});
+ V horizontal=s;s=horizontal*Math.Cos(roll)+u*Math.Sin(roll);u=a.Cross(s);V offset=CameraOffset(),eye=pos+offset; bool third=offset.Len>.033*BodyScale; glLoadMatrixd(new double[]{s.x,u.x,-a.x,0,s.y,u.y,-a.y,0,s.z,u.z,-a.z,0,-s.Dot(eye),-u.Dot(eye),a.Dot(eye),1});
  glBegin(4);
  for(int i=0;i<72;i++){
  double t=i*Pi/36,b=t+Pi/36;
@@ -343,7 +351,7 @@ void Draw(){
  glBegin(4);foreach(var bird in flock)Mesh(bird);glEnd();
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
- Flecks(s,u);glEnd();DrawSenses(s,u);if(third)DrawInsect(a,s,u);glDisable(2929);
+ Flecks(s,u);glEnd();DrawTrail();DrawSenses(s,u);if(third)DrawInsect(a,s,u);glDisable(2929);
  glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
  glMatrixMode(5888);glLoadIdentity();if(threat>0)Palm(w,h,s,u);glBegin(4);
  DrawWarning(w,h,s,u);double mid=w*.5;
@@ -353,7 +361,7 @@ void Draw(){
  Rect(mid-100,31,200,4,0x281e20);Rect(mid-100,31,200*energy,4,0xffd447);
  Rect(mid-100,38,200,5,0x172331);Rect(mid-100,38,200*Blue,5,Ready?0x45d8ff:0x2786ee);}
  if(canPierce){Rect(mid-2,h*.5-2,4,4,0x55ffc0);Rect(mid-7,h*.5+7,14,2,0x55ffc0);}
- if(feeding){Rect(mid-91,h*.66-8,182,6,0x172325);Rect(mid-90,h*.66-7,180*meal/5,4,0x55ffc0);}
+ if(feeding){Rect(mid-91,h*.66-8,182,6,0x172325);Rect(mid-90,h*.66-7,180*meal/Capacity,4,0x55ffc0);}
  if(!third){double tip=h*((feeding?.54:.75)-.058*Math.Sin(kick*Pi/.46));
  ColorOf(0x111016,1);Tri(new V(mid-10,h,0),new V(mid+10,h,0),new V(mid,tip,0));
  ColorOf(0x51434a,1);Tri(new V(mid-6,h,0),new V(mid-2,h,0),new V(mid,tip,0));
@@ -442,7 +450,10 @@ void Test(){TestZoom();CampTest();VisionTest();
  var g=new Flight();g.LoadWorld();
  if(args.Length>0){
   try{
-   g.Test();g.ControllerTest();g.LivingTest();
+   if(args[0]=="founder"){
+    g.StartEvolution();using(var panel=new Inheritance(g))using(var shot=new Bitmap(730,424)){panel.DrawToBitmap(shot,new Rectangle(0,0,730,424));shot.Save("Founder.png");}return;
+   }
+   g.Test();g.ControllerTest();g.LivingTest();g.EvolutionTest();
    if(args[0]=="render"){
     g.Reset();g.LoadScore();
     for(int k=0;k<5;k++){
@@ -485,7 +496,7 @@ void Grove(int view){
  if(view==8){pos=new V(-66.75,7.05,1.38);pitch=Pi/11;}
 }
 void RunGame(){
- LoadSwarm();
+ LoadSwarm();StartEvolution();
  ClientSize=new Size(1280,720);MinimumSize=new Size(640,400);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
  settings.Location=new Point(ClientSize.Width-272,60);settings.Anchor=AnchorStyles.Top|AnchorStyles.Right;
  settings.Controls.Add(new Label{Text="Mouse / stick sensitivity",Width=210});settings.Controls.Add(sens);
@@ -500,19 +511,32 @@ void RunGame(){
  settings.Controls.Add(angleLabel);settings.Controls.Add(resetAngle);settings.Controls.Add(fov);
  SetupSlow();var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
  Controls.Add(settings);
- var choice=new Label{Visible=false,AutoSize=false,Size=new Size(588,268),BackColor=Color.FromArgb(20,37,41),ForeColor=Color.FromArgb(253,213,102),Font=new Font("Segoe UI",12,FontStyle.Bold),TextAlign=ContentAlignment.MiddleCenter,Text="NEXT GENERATION    /    Choose a mutation\n\n1   Speed        2   Health        3   Agility        4   Stealth"};
+ var choice=new Inheritance(this);string panelState="";
  Controls.Add(choice);
  lesson=new Label{Visible=false,Size=new Size(396,36),BackColor=Color.FromArgb(18,34,35),TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",11,FontStyle.Bold),Enabled=true};
  Controls.Add(lesson);
  lesson.MouseDown+=(o,e)=>{padUsed=false;if(e.Button==MouseButtons.Left&&!menu)clicked=true;};
  var gear=new Button{Text="\u2699",Font=new Font("Segoe UI Symbol",15),TabStop=false,Size=new Size(40,40),Location=new Point(ClientSize.Width-56,12),Anchor=AnchorStyles.Top|AnchorStyles.Right,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Color.FromArgb(27,37,39)};
- Controls.Add(gear);ActiveControl=null;gear.Click+=(o,e)=>Toggle();
+ Controls.Add(gear);ActiveControl=null;gear.Click+=(o,e)=>{if(!choosing)Toggle();};
  KeyDown+=(o,e)=>{padUsed=false;
- if(choosing){Choose((int)e.KeyCode-(int)Keys.D1);return;}if(!keys.Add(e.KeyCode)){if(!menu)e.SuppressKeyPress=true;return;}
+ if(choosing){
+  if(e.Alt&&e.KeyCode==Keys.F4)return;
+  e.SuppressKeyPress=true;if(!keys.Add(e.KeyCode))return;
+  if(draft==4){CancelSwap();return;}
+  if(e.KeyCode==Keys.Back){CancelSwap();return;}
+  if(e.KeyCode==Keys.Left||e.KeyCode==Keys.Right){mutation=(mutation+(e.KeyCode==Keys.Left?3:1))%4;return;}
+  if(e.KeyCode==Keys.P&&draft==3&&brood>=4){protectedSlot=mutation;return;}
+  Choose(e.KeyCode==Keys.Enter?mutation:(int)e.KeyCode-(int)Keys.D1);return;
+ }
+ if(e.Alt&&e.KeyCode==Keys.F4)return;
+ if(!keys.Add(e.KeyCode)){if(!menu)e.SuppressKeyPress=true;return;}
  if(e.KeyCode==Keys.Escape){Toggle();e.SuppressKeyPress=true;return;}
  if(menu)return;
  e.SuppressKeyPress=true;
  if(e.KeyCode==Keys.Space)Jump();
+ if(e.KeyCode==Keys.I){draft=4;choosing=true;space=armed=false;}
+ if(e.KeyCode==Keys.F4&&!e.Alt&&!nightRun){nightRun=true;locations=0;evening=1080;ShowNote("Three nurseries before dawn   /   18 minutes");}
+ if(e.KeyCode==Keys.F5)Tour();
  if(e.KeyCode==Keys.R)Reset();
  if(e.KeyCode==Keys.G)cones=!cones;
  if(e.KeyCode==Keys.T)senses=!senses;
@@ -524,29 +548,38 @@ void RunGame(){
  if(e.KeyCode==Keys.M)quietScore=!quietScore;
  if(e.KeyCode==Keys.N)nightScore=!nightScore;
  if(e.KeyCode==Keys.B)mute=!mute;
- if(e.KeyCode==Keys.X&&cd<=0&&energy>.03){vel=(K(Keys.A)?up.Cross(heading)*-1:K(Keys.D)?up.Cross(heading):air?Aim:heading)*7;energy-=.03;dodge=.09;cd=.55;}
+ if(e.KeyCode==Keys.X&&cd<=0&&energy>.03){vel=(K(Keys.A)?up.Cross(heading)*-1:K(Keys.D)?up.Cross(heading):air?Aim:heading)*7;energy-=.03;dodge=.09;cd=.55;DashGene();}
  };
  KeyUp+=(o,e)=>{keys.Remove(e.KeyCode);if(e.KeyCode==Keys.Space&&!heldA)ReleaseJump();};
  MouseWheel+=(o,e)=>AdjustZoom(e.Delta);MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left&&!menu&&!choosing)clicked=true;};
- Deactivate+=(o,e)=>{if(!menu)Toggle();};
- Show();ActiveControl=null;Init();Cursor.Hide();Cursor.Position=CenterScreenPoint;
+ Deactivate+=(o,e)=>{if(!menu&&!choosing)Toggle();};
+ Show();ActiveControl=null;Init();Animate();Draw();Cursor.Hide();Cursor.Position=CenterScreenPoint;
  var clock=Stopwatch.StartNew();double last=0;
  var timer=new Timer{Interval=1};
  timer.Tick+=(o,e)=>{
  double now=clock.Elapsed.TotalSeconds,dt=Math.Min(.05,now-last);last=now;
  PollPad(dt);SoundTick();if(WindowState==FormWindowState.Minimized)return;if(menu){if(ClientSize.Width!=lastWidth||ClientSize.Height!=lastHeight)Draw();return;}
- Point c=CenterScreenPoint,m=Cursor.Position;Cursor.Position=c;
+ Point c=CenterScreenPoint,m=Cursor.Position;if(choosing||choice.Visible)m=c;else Cursor.Position=c;
  double angle=(m.X-c.X)*sens.Value*.00018+lookX*Math.Abs(lookX)*dt*3.2*sens.Value/14;
  roll+=((steady||!air?0:Math.Max(-.075,Math.Min(.075,angle/Math.Max(.001,dt)*.03))*Math.Min(1,vel.Len/2))-roll)*(1-Math.Exp(-dt*5));
  heading=(heading*Math.Cos(angle)+up.Cross(heading)*Math.Sin(angle)).Unit;
  pitch=Math.Max(-1.55,Math.Min(1.55,pitch+lookY*Math.Abs(lookY)*dt*2.35*sens.Value/14-(m.Y-c.Y)*sens.Value*.00018));
- choice.Visible=choosing&&!menu;if(choosing)lesson.Visible=false;
- if(choosing){choice.Text=ChoiceText();choice.Location=new Point((ClientSize.Width-588)/2,(ClientSize.Height-268)/2);Text="CHOOSE MUTATION    [1] Speed      [2] Health      [3] Agility      [4] Stealth";return;}
+ if(choosing){
+  lesson.Visible=false;
+  if(!choice.Visible){Cursor.Show();Draw();choice.Show();choice.BringToFront();}
+  int width=Math.Min(730,Math.Min(ClientSize.Width-12,(ClientSize.Height-12)*730/424));
+  choice.Size=new Size(width,width*424/730);
+  choice.Location=new Point((ClientSize.Width-choice.Width)/2,(ClientSize.Height-choice.Height)/2);
+  string state=mutation+"|"+(draft>0?DraftText():ChoiceText());
+  if(panelState!=state){panelState=state;choice.Invalidate();}
+  Text="MOSQUITO MAN   /   METAMORPHOSIS";return;
+ }
+ if(choice.Visible){choice.Hide();Cursor.Hide();Cursor.Position=c;}
  Predict(dt);if(slow>0)dt*=.16;MoveFlock(dt);Animate();
- while(dt>0){double d=Math.Min(.0025,dt);Step(d);dt-=d;}
- string hint=EggHint();if(hint.Length==0)hint=Hint();if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
+ while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
+ string hint=EggHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
  if(lesson.Visible){lesson.Text=hint;lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));lesson.ForeColor=canPierce?Color.Aquamarine:Color.White;}
- Text="MOSQUITO MAN   /   LIVING SWARM     |     Generation "+generation+"     Sacs "+eggs+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | X to lay":"Find water and land | E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Follow the scent")+"     [Esc] Settings";
+ Text="MOSQUITO MAN   /   METAMORPHOSIS     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Sacs "+eggs+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | X to lay":"Find water and land | E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"Follow the scent")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);
