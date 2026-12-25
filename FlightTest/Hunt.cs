@@ -118,8 +118,8 @@ partial class Flight {
   Console.WriteLine("Investigation, pursuit, memory, defenses, dodge and cooldown passed");
  }
  void DefenseArt(V side,V above){
-  foreach(var h in campers){
-   var a=h.hunt;
+  for(int qIndex=0;qIndex<campers.Count;qIndex++){
+   var a=replayFrame==null?campers[qIndex].hunt:replayFrame.defenses[qIndex];if(a==null)continue;
    if(a.lit&&(pos-a.candle).Len<12){
     V p=a.candle;
     Can(p,side,.065,.08,0xffbb36);

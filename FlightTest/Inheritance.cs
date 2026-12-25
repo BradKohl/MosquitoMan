@@ -6,7 +6,7 @@ partial class Flight {
  sealed class Inheritance:Control {
   Flight game;
   static Color mint=Color.FromArgb(111,242,201),gold=Color.FromArgb(255,207,109),paper=Color.FromArgb(237,245,236),muted=Color.FromArgb(159,187,191);
-  public int DesignHeight{get{return game.fatality!=null&&!game.founderBonus&&game.draft!=1&&game.draft!=4?520:424;}}
+  public int DesignHeight{get{return game.fatality!=null&&!game.founderBonus&&game.draft!=1&&game.draft!=4?(game.finished?660:520):424;}}
   public Inheritance(Flight f){
    game=f;DoubleBuffered=true;Size=new Size(1030,424);Visible=false;
    MouseMove+=(o,e)=>{
@@ -32,7 +32,26 @@ partial class Flight {
     g.FillRectangle(shine,0,0,1030,5);
    }
    g.SmoothingMode=SmoothingMode.AntiAlias;
-   if(DesignHeight==520){
+   if(DesignHeight==660){
+    var coral=Color.FromArgb(255,133,109);
+    using(var bg=new SolidBrush(Color.FromArgb(30,25,37)))g.FillRectangle(bg,0,424,1030,236);
+    if(f.replayPicture!=null)g.DrawImage(f.replayPicture,12,432,384,216);
+    using(var bar=new SolidBrush(coral))g.FillRectangle(bar,12,648,(float)(384*f.replayFraction),4);
+    using(var band=new SolidBrush(Color.FromArgb(185,6,15,23)))g.FillRectangle(band,12,432,384,25);
+    TextAt(g,"LAST FLIGHT    /    0.5x",21,436,12,mint,true);
+    double left=(1-f.replayFraction)*(f.historyTime-f.History(0).stamp);
+    TextAt(g,left<.001?"IMPACT":"-"+left.ToString("0.00")+" s",321,436,12,Color.White,true);
+    g.TranslateTransform(391,18);
+    using(var pen=new Pen(coral,3){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})
+     foreach(var stroke in f.strokes)g.DrawLines(pen,stroke);
+    g.ResetTransform();g.ScaleTransform(Width/1030f,Height/(float)DesignHeight);
+    TextAt(g,"WHAT KILLED YOU?",517,459,13,coral,true);
+    TextAt(g,f.fatality[1],515,479,25,paper,true);
+    TextAt(g,"NEXT FLIGHT",428,538,13,mint,true);
+    TextAt(g,f.fatality[2],427,560,17,paper);
+    var sample=f.History(Math.Max(0,f.frameIndex));
+    TextAt(g,"HEALTH   "+Math.Round(100*sample.hp)+"%        /        BODY   "+Math.Round(sample.temp)+" F",428,611,14,muted,true);
+   }else if(DesignHeight==520){
     var coral=Color.FromArgb(255,133,109);
     using(var bg=new SolidBrush(Color.FromArgb(43,27,39)))g.FillRectangle(bg,0,424,1030,96);
     using(var pen=new Pen(coral,3){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){

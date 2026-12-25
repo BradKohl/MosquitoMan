@@ -1,4 +1,7 @@
 #include "FlightMode.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Engine/Canvas.h"
 #include "DetailMesh.h"
 #include "Lineage.h"
 #include "Camera/CameraComponent.h"
@@ -44,7 +47,7 @@ void AMosquitoPawn::BuildInsect()
   PortraitParts.Add(FPortraitPart{Group,Cells[1],Read(2),Read(5),Read(8).Rotation().Quaternion()});
   Mesh->AddInstance(FTransform(Read(8).Rotation(),Read(2),Read(5)*.02));
  }
- Insect->SetVisibility(false,true);
+ for(auto& Entry:ShellMeshes)if(Entry.Value.IsValid())Entry.Value->SetVisibleInSceneCaptureOnly(true);
 }
 
 // Two offset tripods. Swing the feet along the local direction of travel.
@@ -142,9 +145,10 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
  EyeCamera->SetWorldLocation(GetActorLocation()+Offset);
  if(Show!=ThirdPerson){
   ThirdPerson=Show;
-  Insect->SetVisibility(Show,true);ShellKey=-1;
+  for(auto& Entry:ShellMeshes)if(Entry.Value.IsValid())Entry.Value->SetVisibleInSceneCaptureOnly(!Show);
+  ShellKey=-1;
  }
- if(!Show)return;
+
  UpdateCoat();
  const float Tuck=FMath::Sin(UE_PI*Kick/.46f);
  const FQuat Frame=!Flying&&!Falling?FRotationMatrix::MakeFromZX(Surface,AimRotation.Vector()).ToQuat():FRotator(AimRotation.Pitch+24*Tuck,AimRotation.Yaw,AimRotation.Roll).Quaternion();
@@ -159,3 +163,70 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
 
 
 
+
+void AMosquitoPawn::RecordFlight(float Delta,bool Final){
+ if(!GetWorld()||!IsLocallyControlled()||IsRunningDedicatedServer())return;
+ constexpr int Capacity=92;
+ if(!ReplayCamera){
+  ReplayCamera=NewObject<USceneCaptureComponent2D>(this);
+  ReplayCamera->bCaptureEveryFrame=false;
+  ReplayCamera->bCaptureOnMovement=false;
+  ReplayCamera->CaptureSource=SCS_FinalColorLDR;
+  ReplayCamera->FOVAngle=90;
+  ReplayCamera->ShowFlags.SetMotionBlur(false);
+  ReplayCamera->ShowFlags.SetDynamicShadows(false);
+  ReplayCamera->LODDistanceFactor=2;
+  ReplayCamera->RegisterComponent();
+  ReplayImages.SetNum(Capacity);ReplayTimes.SetNum(Capacity);ReplayPalms.SetNum(Capacity);
+ }
+ if(ReplayFrozen){ReplayFrozen=false;ReplayCount=ReplayEnd=0;ReplayTime=0;}
+ ReplayTime+=Delta;
+ if(ReplayCount&&!Final&&ReplayTime-ReplayTimes[(ReplayEnd+Capacity-1)%Capacity]<1./30.)return;
+ auto& Image=ReplayImages[ReplayEnd];
+ if(!Image){
+  Image=NewObject<UTextureRenderTarget2D>(this);
+  Image->InitCustomFormat(320,180,PF_B8G8R8A8,false);
+ }
+ const FVector Center=GetActorLocation();
+ FVector Boom=Insect->GetComponentQuat().RotateVector(FVector(-114,33,47)*BodyScale);
+ FHitResult Obstacle;
+ if(GetWorld()->SweepSingleByChannel(Obstacle,Center,Center+Boom,FQuat::Identity,ECC_Visibility,
+  FCollisionShape::MakeSphere(3*BodyScale),FCollisionQueryParams(SCENE_QUERY_STAT(ReplayBoom),false,this)))
+  Boom*=FMath::Max(.28f,Obstacle.Time-.01f);
+ const FRotator View=(-Boom).Rotation();
+ ReplayCamera->SetWorldLocationAndRotation(Center+Boom,View);
+ ReplayCamera->TextureTarget=Image;
+ ReplayCamera->CaptureScene();
+ ReplayTimes[ReplayEnd]=ReplayTime;
+ const FVector Miss=(EscapeFrom-Center)/260.;
+ const double Hand=Final&&Cause==TEXT("Swat")?1.:(Threat>0?1.-Threat/.36:-1.);
+ ReplayPalms[ReplayEnd]=FVector(Hand,Miss.Dot(ReplayCamera->GetRightVector()),Miss.Dot(ReplayCamera->GetUpVector()));
+ ReplayEnd=(ReplayEnd+1)%Capacity;ReplayCount=FMath::Min(ReplayCount+1,Capacity);
+ while(ReplayCount>1&&ReplayTime-ReplayTimes[(ReplayEnd+Capacity-ReplayCount)%Capacity]>3.)--ReplayCount;
+ if(Final){ReplayFrozen=true;ReplayElapsed=0;}
+}
+
+void AFlightHUD::FlightReplay(AMosquitoPawn* M){
+ if(!M->ReplayFrozen||!M->ReplayCount)return;
+ const int N=M->ReplayImages.Num(),Start=(M->ReplayEnd+N-M->ReplayCount)%N;
+ const double Duration=M->ReplayTime-M->ReplayTimes[Start];
+ const double At=FMath::Min(Duration,FMath::Fmod(M->ReplayElapsed,Duration*2.+.78)*.5);
+ int Frame=(M->ReplayEnd+N-1)%N;
+ while(Frame!=Start&&M->ReplayTimes[Frame]>M->ReplayTimes[Start]+At+.000001)Frame=(Frame+N-1)%N;
+ const float H=FMath::Min(216.f,(Canvas->SizeY-336.f)*.5f),W=H*16/9;
+ if(H<32)return;
+ const float X=(Canvas->SizeX-W)*.5f,Y=Canvas->SizeY*.5f+162;
+ DrawTexture(M->ReplayImages[Frame],X,Y,W,H,0,0,1,1,FLinearColor::White,BLEND_Opaque);
+ const auto Palm=M->ReplayPalms[Frame];
+ if(Palm.X>=0&&M->SwatPalm){
+  const float Size=.61*H*(.57+1.94*Palm.X*Palm.X);
+  const float CX=X+W*.5f+H*(.31*(1-Palm.X)+Palm.Y),CY=Y+H*(-.07+.57*Palm.X-Palm.Z);
+  const float L=FMath::Max(X,CX-Size/3),R=FMath::Min(X+W,CX+Size/3);
+  const float T=FMath::Max(Y,CY-Size*.375f),B=FMath::Min(Y+H,CY+Size*.625f);
+  if(R>L&&B>T)DrawTexture(M->SwatPalm,L,T,R-L,B-T,.5f-(L-CX)*1.5f/Size,.625f-(T-CY)/Size,(L-R)*1.5f/Size,(T-B)/Size,FLinearColor(1,1,1,.58f),BLEND_Translucent);
+ }
+ DrawRect(FLinearColor(0,.01f,.02f,.8f),X,Y,W,19);
+ DrawText(TEXT("LAST FLIGHT    /    0.5x"),FLinearColor(.4f,1,.8f),X+6,Y+2,nullptr,FMath::Min(1.f,W/230));
+ if(W>200)DrawText(FString::Printf(TEXT("-%.2f s"),Duration-At),FLinearColor::White,X+W-58,Y+2);
+ DrawRect(FLinearColor(1,.25f,.13f),X,Y+H,W*(Duration>0?At/Duration:1),3);
+}

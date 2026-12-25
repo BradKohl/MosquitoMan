@@ -332,6 +332,7 @@ void AMosquitoPawn::ToggleMenu(APlayerController* PC){
  }
 }
 void AMosquitoPawn::Respawn(){
+ if(!ReplayFrozen){ReplayCount=ReplayEnd=0;ReplayTime=0;}
  CruiseInput=0;
  BodyF=75;Extreme=Trend=Thermal=0;
  Mood=0;Tracking=false;Counter.Reset();for(auto& Subject:Subjects){Subject.Notice=0;Subject.Hunt=FHuntState();}
@@ -387,6 +388,7 @@ void AMosquitoPawn::Tick(float Dt){
  if(SettingsOpen){float A=0,B=0;Options.Sample(PC,Dt,A,B);UpdateShoulder(0.f,PC);return;}
  if(!Choosing&&PC->WasInputKeyJustPressed(EKeys::I)){Draft=4;Choosing=true;return;}
  if(Choosing&&SwatFlash>0){SwatFlash-=Dt;return;}
+ if(Choosing&&ReplayFrozen)ReplayElapsed+=Dt;
  if(Choosing&&Draft){GeneKeys(PC);return;}
  if(Choosing){
   if(PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right)||PC->WasInputKeyJustPressed(EKeys::Right))MutationIndex=(MutationIndex+1)%4;
@@ -488,7 +490,7 @@ void AMosquitoPawn::Tick(float Dt){
  BiteClick=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)||(Trigger&&!TriggerHeld);
  TriggerHeld=Trigger;
  for(float Left=FMath::Min(Dt,.1f)*(Slow>0?.16f:1.f);Left>0&&!Choosing;Left-=.005f)Simulate(FMath::Min(.005f,Left),PC);
- UpdateShoulder(Dt,PC);RippleTick(Dt);
+ UpdateShoulder(Dt,PC);if(!Choosing)RecordFlight(Dt);RippleTick(Dt);
 }
 
 void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
@@ -749,6 +751,7 @@ void AFlightHUD::DrawHUD(){
  }
  if(M->Choosing&&M->Draft!=4)DrawPreview(M);
  if(M->Choosing&&M->Draft!=1&&M->Draft!=4&&!M->FounderBonus&&M->Fatality.Num()==4){
+  FlightReplay(M);
   const float Scale=FMath::Min(1.f,(H-318.f)/152.f);
   if(Scale>0){
    const float Left=X-290*Scale,Top=H*.5f-159-76*Scale;

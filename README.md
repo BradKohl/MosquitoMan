@@ -1,4 +1,6 @@
-# Mosquito Man 0.28 / Last Flight
+# Mosquito Man 0.29 / Last Flight Replay
+
+Watch the last three seconds in third person at half speed as you choose your next trait. The replay holds briefly at the final hit and loops automatically. Short lives show only the time available. You can pick immediately. In the Windows preview the replay uses recorded poses, simplified scenery and a translucent swat overlay. Unreal records a low-resolution chase camera. Both keep the rolling history in memory.
 
 After death, the adaptation and boost screens show an illustrated cause of death and a survival tip. The panel stays through rerolls and replacements. Royal Hatch rescues do not count as deaths.
 

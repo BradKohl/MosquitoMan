@@ -115,7 +115,7 @@ partial class Flight:Form{
   double p=1-threat/.36,size=h*(.57+1.94*p*p);
   V offset=(target-pos)*(1/.26);
   double x=w*.5+h*(.31*(1-p)+offset.Dot(side)),y=h*(-.07+.57*p-offset.Dot(vertical));
-  glColor4d(1,1,1,1);glBegin(7);
+  if(replayFrame!=null)size*=.61;glColor4d(1,1,1,replayFrame==null?1:.58);glBegin(7);
   glTexCoord2d(1,1);glVertex3d(x-size/3,y-size*.375,0);
   glTexCoord2d(0,1);glVertex3d(x+size/3,y-size*.375,0);
   glTexCoord2d(0,0);glVertex3d(x+size/3,y+size*.625,0);
@@ -256,6 +256,7 @@ double TravelAxis(){
 }
 bool K(Keys k){return keys.Contains(k)||ControllerKey(k);}
 void Reset(){
+ recording=false;
  wheelJump=false;cruiseInput=0;
  mood=0;tracked=false;counter="";foreach(var person in campers)person.hunt=new Pursuit();
  bodyF=75;thermal=trend=extreme=0;
@@ -887,10 +888,12 @@ void RunGame(bool previewPanel=false){
   choice.Size=new Size(width,width*choice.DesignHeight/1030);
   choice.Location=new Point((ClientSize.Width-choice.Width)/2,(ClientSize.Height-choice.Height)/2);
   string state=mutation+"|"+(draft>0?DraftText():ChoiceText());
-  if(panelState!=state||now-lastPreview>=1.0/30){panelState=state;lastPreview=now;showcase=now;RenderPortrait();choice.Invalidate();}
+  if(panelState!=state||now-lastPreview>=1.0/30){panelState=state;lastPreview=now;showcase=now;PlayLastFlight(now);RenderPortrait();choice.Invalidate();}
   Text="MOSQUITO MAN   /   MACRO GROVE";return;
  }
  if(choice.Visible){panelState="";choice.Hide();Cursor.Hide();Cursor.Position=c;}
+ if(!recording)StartRecording();
+ SampleFlight(dt);
  double realDt=dt;Predict(dt);if(slow>0)dt*=.16;flightClock+=dt;PeopleTick(dt);Animate();WeatherTick();
  while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
  TrackRipple(realDt);

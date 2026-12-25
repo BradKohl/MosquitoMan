@@ -62,11 +62,11 @@ partial class Flight {
   if(c==0xfff1ba||c==0xba6941)return (c==0xfff1ba)==(shellKey<16)?baseColor:accent;
   return c;
  }
- void CompileInsect(int key=-1){
+ void CompileInsect(int key=-1,int baseList=3){
   shellKey=key<0?Coat():key;
   string[] rows=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","insect.csv"));
   for(int group=-1;group<=2;group++){
-   glNewList(3+group,4864);
+   glNewList(baseList+group,4864);
    foreach(string row in rows){
     var t=row.Split(',');int part=int.Parse(t[0]);if(part!=group&&!(group==0&&part==10+shellKey%4))continue;
     int color=Dye(Convert.ToInt32(t[1],16));
@@ -117,19 +117,24 @@ partial class Flight {
    LegSection(knee,knee,.64,true);LegSection(ankle,ankle,.48,true);
   }
  }
+ int historyCoat=-1;
  void DrawInsect(V x,V y,V z){
-  if(Coat()!=shellKey)CompileInsect();
+  int list=3;double size=BodyScale;
+  if(replayFrame!=null){
+   list=702;size=replayFrame.size;
+   if(historyCoat!=replayFrame.coat){int old=shellKey;CompileInsect(replayFrame.coat,list);historyCoat=replayFrame.coat;shellKey=old;}
+  }else if(Coat()!=shellKey)CompileInsect();
   bool grounded=!air&&!fall;
   if(grounded){z=normal;x=(heading-z*heading.Dot(z)).Unit;y=z.Cross(x).Unit;}
   glPushMatrix();glTranslated(pos.x,pos.y,pos.z);
   glMultMatrixd(new double[]{x.x,x.y,x.z,0,y.x,y.y,y.z,0,z.x,z.y,z.z,0,0,0,0,1});
   double tuck=Math.Sin(Pi*kick/.46);
-  glRotated(24*tuck,0,-1,0);glScaled(.001*BodyScale,.001*BodyScale,.001*BodyScale);glCallList(3);
-  glPushMatrix();glScaled(1-.16*tuck,1-.32*tuck,1-.56*tuck);if(grounded)WalkLegs(x,y);else glCallList(5);glPopMatrix();
+  glRotated(24*tuck,0,-1,0);glScaled(.001*size,.001*size,.001*size);glCallList(list);
+  glPushMatrix();glScaled(1-.16*tuck,1-.32*tuck,1-.56*tuck);if(grounded)WalkLegs(x,y);else glCallList(list+2);glPopMatrix();
   for(int side=-1;side<=1;side+=2){
    glPushMatrix();glTranslated(0,0,2);
    glRotated(side*(kick>0?5+tuck*(39+15*Math.Sin(time*50)):air?14+23*Math.Sin(68*time):5),1,0,0);
-   if(Has(2))glScaled(1,1.24,1);glCallList(3+side);if(brood>=6){glBegin(1);ColorOf(0xffcc60,1);P(new V());P(new V(-4,side*10,0));glEnd();}glPopMatrix();
+   if(replayFrame!=null?replayFrame.wide:Has(2))glScaled(1,1.24,1);glCallList(list+side);if(replayFrame!=null?replayFrame.gold:brood>=6){glBegin(1);ColorOf(0xffcc60,1);P(new V());P(new V(-4,side*10,0));glEnd();}glPopMatrix();
   }
   glPopMatrix();
  }

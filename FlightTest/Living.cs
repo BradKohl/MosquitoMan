@@ -204,9 +204,9 @@ partial class Flight {
  }
  void DrawMotion(){
   for(int i=1;i<motions.Count;i++){
-   Pose p=motions[i].current;var cell=motions[i].visibility;
+   Pose p=replayFrame==null?motions[i].current:replayFrame.actors[i];var cell=motions[i].visibility;
    if(!InFrame(cell,p.Apply(cell.center)))continue;
-   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+2000+i);if((p.Apply(cell.center)-cullEye).Len<cell.radius+4)CloseParts(motions[i].parts,true);glPopMatrix();
+   glPushMatrix();glTranslated(p.delta.x,p.delta.y,p.delta.z);glRotated(p.yaw*180/Pi,0,0,1);glRotated(p.tilt*180/Pi,0,1,0);glRotated(p.bank*180/Pi,1,0,0);glCallList(palette+2000+i);if(replayFrame==null&&(p.Apply(cell.center)-cullEye).Len<cell.radius+4)CloseParts(motions[i].parts,true);glPopMatrix();
   }
   glBegin(4);
   foreach(var b in roe)if((b.p-pos).Len<4)Mesh(b);

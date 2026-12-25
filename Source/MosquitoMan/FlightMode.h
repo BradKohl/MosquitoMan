@@ -281,6 +281,14 @@ private:
  TMap<FString,TWeakObjectPtr<class UInstancedStaticMeshComponent>> ShellMeshes;
  int ShellKey=-1;
  void UpdateCoat();
+ UPROPERTY(Transient) TObjectPtr<class USceneCaptureComponent2D> ReplayCamera;
+ UPROPERTY(Transient) TArray<TObjectPtr<class UTextureRenderTarget2D>> ReplayImages;
+ TArray<double> ReplayTimes;
+ TArray<FVector> ReplayPalms;
+ int ReplayEnd=0,ReplayCount=0;
+ double ReplayTime=0,ReplayElapsed=0;
+ bool ReplayFrozen=false;
+ void RecordFlight(float Delta,bool Final=false);
  void BuildInsect();
  void UpdateShoulder(float Dt,APlayerController* PC);
  void Respawn();
@@ -305,6 +313,7 @@ public:
  void StormView(AMosquitoPawn* Pilot);
  void DrawOptions(AMosquitoPawn* M);
  void Spectrum(float X,float Y,float W);
+ void FlightReplay(AMosquitoPawn* M);
  void DrawGenes(AMosquitoPawn* M);
 };
 

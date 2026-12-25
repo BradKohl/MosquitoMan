@@ -39,6 +39,7 @@ partial class Flight {
  }
  void Hatch(){
   if(royal){royal=false;Reset();health=.5;cause="Hunger";return;}
+  SampleFlight(0,true);
   RecordDeath();
   deathFrame=0;exposure=tension=0;hitFrame=12000;pulse=1;
   brood=eggs;swarm+=brood;eggs=0;picks=Choices(brood);chosenMask=0;mutation=0;

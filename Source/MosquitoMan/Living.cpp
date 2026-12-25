@@ -200,6 +200,7 @@ void AMosquitoPawn::SpawnSac(FVector P,float Dt){
 
 void AMosquitoPawn::Hatch(){
  if(Royal){Royal=false;Respawn();Health=.5f;Cause=TEXT("Hunger");return;}
+ RecordFlight(0,true);
  Fatality.Reset();FatalArt.Reset();
  const FString Key=Cause==TEXT("Predator")?PredatorName:Cause;
  TArray<FString> Rows;

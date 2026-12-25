@@ -209,11 +209,11 @@ partial class Flight{
  }
  void DrawCells(V eye,V forwardAxis,V right,V vertical,double width,double height){
   cullEye=eye;cullForward=forwardAxis;cullRight=right;cullUp=vertical;
-  tanX=HalfWidth(fov.Value)/.003;tanY=tanX*height/width;
+  tanX=replayFrame==null?HalfWidth(fov.Value)/.003:1;tanY=tanX*height/width;
   secX=Math.Sqrt(1+tanX*tanX);secY=Math.Sqrt(1+tanY*tanY);
   for(int i=0;i<cells.Count;i++){
    var cell=cells[i];
-   if(InFrame(cell,cell.center)){glCallList(10000+i);if((cell.center-eye).Len<cell.radius+4)CloseParts(cell.objects,false);}
+   if(InFrame(cell,cell.center)){glCallList(10000+i);if(replayFrame==null&&(cell.center-eye).Len<cell.radius+4)CloseParts(cell.objects,false);}
   }
  }
  void CompileCells(){
