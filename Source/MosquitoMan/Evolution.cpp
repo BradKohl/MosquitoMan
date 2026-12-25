@@ -40,7 +40,7 @@ void AMosquitoPawn::Deal(){
 }
 void AMosquitoPawn::NewDraft(){
  LastTrail=MoveTemp(Trail);TrailTime=6;Draft=2;Page=0;LockedSlot=-1;
- Rerolls=Brood>=2;Bonus=Brood>=7;Deal();Habitat=-1;SkinReady=Gene(8);
+ Rerolls=CashRelics()+(Brood>=2?1:0);Bonus=Brood>=7;Deal();Habitat=-1;SkinReady=Gene(8);
  GuardTime=2;EchoTime=WakeTime=NoiseBurst=ExtraDash=Charge=Still=0;
 }
 void AMosquitoPawn::PickGene(int32 I){
@@ -82,8 +82,8 @@ void AMosquitoPawn::GeneKeys(APlayerController* PC){
  for(int I=0;I<4;I++)if(Key(Numbers[I])){PickGene(I);return;}
 }
 void AMosquitoPawn::Nursery(FVector P){
- const int I=P.X<-25000?2:P.X<0?1:P.X>25000?4:P.X>12000?3:0;
- const int Affinity[]={6,1,5,3,4};
+ const int I=P.Z< -1000?5:P.X<-25000?2:P.X<0?1:P.X>25000?4:P.X>12000?3:0;
+ const int Affinity[]={6,1,5,3,4,7};
  if(Habitat<0)Habitat=Affinity[I];
  Locations|=1<<I;
  if(NightRun&&FPlatformMath::CountBits64(uint64(Locations))>=3){

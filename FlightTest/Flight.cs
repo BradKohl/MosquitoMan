@@ -209,7 +209,7 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  if(Edible(b)&&gap<.24*BodyScale)nearFood=true;
  if(b.kind=="water"&&gap<=5*length&&n.z>0)nearPond=true;
  if(gap<R){
- double hit=Math.Min(0,vel.Dot(n));if(guardTime<=0)health-=Math.Max(0,-hit-2.6)*.085*(1+.15*difficulty)/(1+.25*traits[1]);
+ double hit=Math.Min(0,vel.Dot(n));if(guardTime<=0)health-=Math.Max(0,-hit-2.6)*.17*(1+.15*difficulty)/(1+.25*traits[1]);
  if(health<=0)cause="Impact";
  pos+=n*(R-gap);vel-=n*hit;
  if(Has(3)&&air&&hit< -1.3&&b.kind=="crown")vel-=n*(hit*.75);
@@ -234,10 +234,12 @@ void Step(double dt){ if(choosing)return; if(evolution)EvolveTick(dt);EggClock(d
  Vitals(dt,run&&(!air||(!K(Keys.ControlKey)&&wish.Len>=.1)),wish.Len>=.1);
  if(feeding)guardTime=0;
  if(feeding&&!full){meal+=dt*flow;if(meal>=Capacity){if(Has(10))foreach(var person in life)if(person.kind=="awake"&&(person.eye-pos).Len<1.5&&person.immune<=flightClock){person.sleep=flightClock+7;person.immune=flightClock+32;person.suspicion=0;}full=true;veinUsed=false;feeding=canPierce=false;learned++;meal=0;}}
- if(threat>0){threat-=dt;if(threat<=0&&(pos-target).Len<.26)Evade();}
+ if(threat>0){if(threat>.18&&threat-dt<=.18)Danger(swatSource);threat-=dt;if(threat<=0&&(pos-target).Len<.26)Evade();}
  if(Has(6)&&contact&&land.kind=="water"&&!onPond&&vel.Len>.15)wake=1.4;
  Water(contact&&land.kind=="water"&&normal.z>.25,dt);
- if(health<=0||pos.z< -1||pos.Len>160)Hatch();
+ CoastTick(dt);
+ bool shaft=Math.Abs(pos.x-36)<1.01&&Math.Abs(pos.y-8)<1.01;
+ if(health<=0||pos.z<(shaft?-12.5:-1)||pos.Len>160)Hatch();
 }
 V target;
 void ColorOf(int c,double l,double alpha=1){if(gray){double g=(((c>>16)*.213+((c>>8)&255)*.715+(c&255)*.072)*.72+9)*l/255;glColor4d(g,g,g,alpha);return;}glColor4d((c>>16)*l/255,((c>>8)&255)*l/255,(c&255)*l/255,alpha);}
@@ -272,7 +274,7 @@ void Mesh(Body b){
   return;
  }
  if(b.Round){
- int count=b.kind=="crown"?10:b.kind=="web"?12:b.kind=="leaf"?(b.h.x>.4?20:12):b.kind=="bird"?20:b.kind=="plume"?12:28;
+ int count=b.kind=="grain"?8:b.kind=="crown"?10:b.kind=="web"?12:b.kind=="leaf"?(b.h.x>.4?20:12):b.kind=="bird"?20:b.kind=="plume"?12:28;
  for(int i=0;i<count;i++)for(int j=0;j<count/2;j++){
  double s=2*Pi/count,a=i*s,t=j*s-Pi/2;
  V p=PointOn(b,a,t),q=PointOn(b,a+s,t),u=PointOn(b,a+s,t+s),v=PointOn(b,a,t+s);
@@ -294,14 +296,24 @@ void Mesh(Body b){
 void Compile(){
  glNewList(palette+1,4864);glBegin(4);
  foreach(var b in yard){
- if(b.track!=0||b.kind=="bird"||b.kind=="plume")continue;Mesh(b);
- if((b.kind=="stem"||b.h.z>1&&b.kind!="wood")&&b.p.x<8){
+ if(b.kind=="relic"||b.track!=0||b.kind=="bird"||b.kind=="plume")continue;Mesh(b);
+ if(b.p.z>=0&&(b.kind=="stem"||b.h.z>1&&b.kind!="wood")&&b.p.x<8){
  double sz=Math.Max(.12,b.h.x);V p=new V(b.p.x,b.p.y,.002);
  V v=new V(-1,.65,0)*(b.h.z*2),d=new V(.65,1,0)*sz;
  ColorOf(0x415e38,1);Tri(p-d,p+d,p+v+d);Tri(p-d,p+v-d,p+v+d);
  }
  }
  PaintMeadow();
+ // Soft contact shadows beneath the canopies and pier.
+ foreach(var b in yard)if(b.kind=="wood"&&b.p.y>=88&&b.h.z>.78){
+  V p=new V(b.p.x-.27,b.p.y+.16,.002);
+  double radius=b.h.z>1?1.38:.36;
+  for(int j=0;j<32;j++){
+   double a=j*Pi/16,t=a+Pi/16;
+   ColorOf(b.p.y>105?0x217e89:0xb78960,1);
+   Tri(p,p+new V(Math.Cos(a),Math.Sin(a)*.89,0)*radius,p+new V(Math.Cos(t),Math.Sin(t)*.89,0)*radius);
+  }
+ }
  var rng=new Random(58);
  for(int i=0;i<31000;i++){
  double x=rng.NextDouble()*23-15,y=rng.NextDouble()*22-11;
@@ -359,7 +371,7 @@ void Draw(){
  ColorOf(0xfffada,1);Tri(solar,solar+s*Math.Cos(i*Pi/24)+u*Math.Sin(i*Pi/24),solar+s*Math.Cos((i+1)*Pi/24)+u*Math.Sin((i+1)*Pi/24));
  }
  Atmosphere(s,u);glEnd();
- glEnable(2929);glEnable(2912);glFogfv(2918,heat?new float[]{.55f,.55f,.55f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,.018f);glCallList(palette+1);Shore();DrawMotion();
+ glEnable(2929);glEnable(2912);glFogfv(2918,heat?new float[]{.55f,.55f,.55f,1}:new float[]{1,.748f,.58f,1});glFogf(2914,.018f);glCallList(palette+1);Shore();DrawMotion();DrawRelics();
  glBegin(4);foreach(var bird in flock)Mesh(bird);glEnd();
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
@@ -410,6 +422,7 @@ void LoadWorld(){
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;ReadLife();branches=Circulation("pulse");
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row));
+ relics.AddRange(yard.FindAll(b=>b.kind=="relic"));
  LoadMotion();SetupPeople();foreach(var b in yard)if(b.kind=="bird"||b.kind=="plume"){flock.Add(b);roost.Add(b.p);}
  Reset();
 }
@@ -418,7 +431,7 @@ void Test(){TestZoom();CampTest();VisionTest();
  Check(ReadAngle("74")==75&&ReadAngle("140")==130&&ReadAngle("bad")==105&&ReadAngle(" 91 ")==91,"FOV settings");
  Check(HalfWidth(75)<HalfWidth(105)&&HalfWidth(105)<HalfWidth(130),"FOV projection");
  for(int i=0;i<120;i++)Step(1.0/120);
- Check(Math.Abs(energy-1+1.0/450)<1e-8&&Math.Abs(health-1+1.0/1800)<1e-8,"flight");
+ Check(Math.Abs(energy-1+1.0/225)<1e-8&&Math.Abs(health-1+1.0/900)<1e-8,"flight");
  pos=new V(0,0,.03);Jump();for(int i=0;i<169;i++)Step(.002);
  Check(air,"early landing");for(int i=0;i<30;i++)Step(.002);Check(!air&&!fall,"landing");
  Reset();pos=new V(10.64,-.17,4.307);pitch=-1.5;clicked=true;energy=0.1;
@@ -433,7 +446,7 @@ void Test(){TestZoom();CampTest();VisionTest();
  pitch=-1.5;clicked=true;Step(.002);Jump();Step(.002);Check(!feeding,"takeoff break");
  Reset();pos=new V(10.64,-.17,4.304);air=false;pitch=-1.5;energy=.1;Step(.002);clicked=true;
  for(int i=0;i<610;i++)Step(1.0/120);
- Check(full&&threat==0&&energy>.99,"feed "+meal+" "+energy+" "+full+" "+threat+" "+feeding+" "+canPierce+" "+pos.z+" "+pitch+" "+fall);
+ Check(full&&threat==0&&Math.Abs(energy-.60)<.01,"feed "+meal+" "+energy+" "+full+" "+threat+" "+feeding+" "+canPierce+" "+pos.z+" "+pitch+" "+fall);
  Check(!feeding&&learned==1,"completion");
  Reset();Animate();pos=yard.Find(p=>p.kind=="pet"&&p.color==0x855436&&p.h.x>.3).p+Z*.167;air=false;pitch=-1.5;Step(.002);clicked=true;Step(.002);
  Check(feeding&&feet.kind=="pet","pet feeding");
@@ -449,7 +462,7 @@ void Test(){TestZoom();CampTest();VisionTest();
  Reset();air=false;pos=new V(0,0,R);energy=.4;
  if(mode>0)keys.Add(Keys.W);if(mode==2)keys.Add(Keys.ShiftKey);
  for(int i=0;i<100;i++)Step(.0025);
- Check(Math.Abs(energy-.4-.25/(mode==0?120:mode==1?300:600))<1e-8,"recovery "+mode);
+ Check(Math.Abs(energy-.4-.125/(mode==0?120:mode==1?300:600))<1e-8,"recovery "+mode);
  keys.Clear();
  }
  Reset();keys.Add(Keys.W);
@@ -465,7 +478,7 @@ void Test(){TestZoom();CampTest();VisionTest();
    if(args[0]=="effects-panel"){g.RunGame(true);return;}
    if(args[0]=="soundtrack"){g.MixTest();return;}
    if(args[0]=="founder"){g.PreviewTest();File.Copy("Preview0.png","Founder.png",true);return;}
-   using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();}
+   using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();trial.CoastTest();}
    g.Test();g.ControllerTest();g.LivingTest();g.EvolutionTest();
    if(args[0]=="render"){
     g.Reset();g.LoadScore();g.EffectsTest();
@@ -476,8 +489,14 @@ void Test(){TestZoom();CampTest();VisionTest();
     }
     g.quietScore=true;for(int j=0;j<180;j++)g.MixBlock();
     g.Check(!Array.Exists(g.pcm,x=>Math.Abs((int)x)>5),"mute music");
-    g.Reset();g.Animate();if(args.Length>1&&(args[1]=="surge"||args[1]=="coat"||args[1]=="ripple"||args[1]=="meters"||args[1]=="thermal"||args[1]=="eggs"||args[1]=="cabin"||args[1]=="shore"||args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
-    if(args.Length>1&&args[1]=="surge"){
+    g.Reset();g.Animate();if(args.Length>1&&(args[1]=="coast"||args[1]=="surge"||args[1]=="coat"||args[1]=="ripple"||args[1]=="meters"||args[1]=="thermal"||args[1]=="eggs"||args[1]=="cabin"||args[1]=="shore"||args[1]=="living"||args[1]=="people")){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="grove"){g.gallery=true;g.senses=false;}else if(args.Length>1&&args[1]=="palm"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.target=g.pos;g.threat=.174;g.gallery=true;}else if(args.Length>1&&args[1]=="jump"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;g.air=false;g.Jump();g.Step(.22);}else if(args.Length>1&&args[1]=="senses"){g.pos=new V(-14,-5.7,1.88);g.heading=new V(.88,.475,0).Unit;g.pitch=-.20;g.gallery=true;}else if(args.Length>1&&args[1]=="valley"){g.ValleyStart();g.gallery=true;}else if(args.Length>1){g.pos=new V(-15,-4,3);g.pitch=-.26;}g.ClientSize=g.gallery?new Size(1440,900):new Size(960,540);g.Init();
+    if(args.Length>1&&args[1]=="coast"){
+     g.fov.Value=85;g.zoom=0;
+     Action<string> shot=n=>{g.Draw();File.Copy("capture0-85.png",n+".png",true);};
+     g.VisitCoast(false);shot("Beach");g.VisitCoast(true);shot("Well");
+     g.pos=new V(36,7.8,-10.74);g.pitch=-1.31;shot("Cistern");
+     g.pos=new V(1,97.2,.26);g.pitch=-.04;shot("Keep");
+    }else if(args.Length>1&&args[1]=="surge"){
      g.PondTour();g.gallery=false;g.cones=false;g.fov.Value=86;g.zoom=0;
      g.flow=4;g.StartRush();g.Draw();File.Copy("capture0-86.png","Surge.png",true);
      g.veinUsed=false;g.flow=2;g.StartRush();g.Draw();File.Copy("capture0-86.png","Purple.png",true);
@@ -618,6 +637,7 @@ void RunGame(bool previewPanel=false){
  if(e.KeyCode==Keys.F4&&!e.Alt&&!nightRun){nightRun=true;locations=0;evening=1080;ShowNote("Three nurseries before dawn   /   18 minutes");}
  if(e.KeyCode==Keys.F2){PondTour();pos=new V(4,-2.55,1.58);pitch=0;UpdateNearby();}
  if(e.KeyCode==Keys.F3)PondTour();
+ if(e.KeyCode==Keys.L||e.KeyCode==Keys.U)VisitCoast(e.KeyCode==Keys.U);
  if(e.KeyCode==Keys.F5)Tour();
  if(e.KeyCode==Keys.R)Reset();
  if(e.KeyCode==Keys.G)cones=!cones;
@@ -663,7 +683,7 @@ void RunGame(bool previewPanel=false){
  TrackRipple(realDt);
  string hint=FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(slow>0&&!gallery)hint=(dangerPoint-pos).Dot(Aim)<0?"SKEETER-TIME    /    BEHIND":"SKEETER-TIME    /    AHEAD";if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
  if(lesson.Visible){lesson.Text=hint;lesson.Location=new Point((ClientSize.Width-lesson.Width)/2,(int)(ClientSize.Height*.66));lesson.ForeColor=canPierce&&flow==4?Color.Orange:canPierce?Color.Aquamarine:Color.White;}
- Text="MOSQUITO MAN   /   PULSE     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"V   /   Sensory vision")+"     [Esc] Settings";
+ Text="MOSQUITO MAN   /   LOW TIDE     |     Generation "+generation+"   "+(int)Math.Round(100*BodyScale)+"%    Eggs "+EggCount+"/100"+"     "+(slow>0?"SKEETER-TIME":threat>0?"DODGE!":full?(padUsed?"Find water and land | Hold X to lay":"Find water and land | Hold E to lay"):meal>0?"Feeding "+(int)(meal*20)+"%":"V   /   Senses     L   /   Beach     U   /   Well")+"     [Esc] Settings";
  Draw();
  };
  StartAudio();timer.Start();Application.Run(this);

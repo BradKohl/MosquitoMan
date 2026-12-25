@@ -162,6 +162,7 @@ module.exports=function(rows,emit,add,people){
  require('./canopy')(rows,emit,add,motion)
  require('./pets')(rows,people,motion)
  require('./cabin')(rows,emit,add,motion,Number(people[0].split(',')[14]))
+ require('./coast')(rows,emit,add,motion)
  motion.save()
 }
 

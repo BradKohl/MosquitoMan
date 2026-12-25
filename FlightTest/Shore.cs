@@ -54,6 +54,7 @@ partial class Flight {
   Check(skink.p.z-skink.rest.z>.8,"skink bolts");
   var jaw=yard.Find(b=>b.kind=="glider");
   flightClock=2.82;Animate();Check(jaw.p.z>2.12,"glider jump");
+  pos=jaw.p+new V(0,.48,0);Predict(.01);Check(slow==0,"no early glide warning");
   pos=jaw.p+new V(0,.25,0);Predict(.01);Check(health>0&&slow>0,"glide warning");
   pos=jaw.p;Predict(.01);Check(health==0,"glider catch");Reset();
  }

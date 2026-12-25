@@ -48,6 +48,7 @@ partial class Flight {
   int[] tones={0x566c4a,0x617b43,0x899544,0xb4a04d,0xd8af51};
   for(int j=0;j<84;j++)for(int i=0;i<52;i++){
    double x=-120+i*4.65,y=-95+j*2.32;
+   if(y>80||(x>29&&x<38&&y> -2&&y<15))continue;
    if(x>-20&&x<16&&Math.Abs(y)<14)continue;
    V a=Ribbon(x,y),b=Ribbon(x+4.65,y),c=Ribbon(x+4.65,y+2.32),d=Ribbon(x,y+2.32);
    double l=.83+.15*Math.Sin(x*.19+y*.4);
@@ -57,6 +58,7 @@ partial class Flight {
   for(int i=0;i<44000;i++){
    double x=-113+220*r.NextDouble(),y=134*r.NextDouble()-67;
    if(i<21500){x=-92+r.NextDouble()*75;y=(r.NextDouble()-.5)*27;}
+   if(Math.Abs(x-36)<1.45&&Math.Abs(y-8)<1.45)continue;
    if(x>-16&&x<18.5&&Math.Abs(y)<12)continue;
    double trail=1.12*Math.Sin((x+71)*.22)+.48*Math.Sin((x+71)*.42);
    if(Math.Abs(y-trail)<.34+r.NextDouble()*.89)continue;

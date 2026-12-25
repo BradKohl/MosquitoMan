@@ -70,7 +70,7 @@ void AMosquitoPawn::Detect(float Dt){
   if(Felt)Signal+=1.12/(1.+.24*Traits[3]);
   C.Notice=FMath::Clamp(C.Notice+Dt*(Signal>.08?Signal:-.77),0.,1.);
   if((Visible||Heard>.08||Felt)&&C.Notice>=1&&Distance<1180&&Threat<=0){
-   C.CheckUntil=FlightClock+3;C.Memory=FMath::Min(3.,C.Memory+1);Threat=.36f;EscapeFrom=Here;C.Notice=.18;Danger(C.Eye);
+   C.CheckUntil=FlightClock+3;C.Memory=FMath::Min(3.,C.Memory+1);Threat=.36f;EscapeFrom=Here;C.Notice=.18;SwatSource=C.Eye;
   }
   Alert=FMath::Max(Alert,float(C.Notice));
   if(!HeatVision||!ShowCones||Distance>11000)continue;

@@ -100,17 +100,17 @@ partial class Flight {
  }
  void OpenDraft(){
   lastDeath=pos;oldPath=new List<V>(path);path.Clear();trailTime=6;
-  draft=2;page=0;protectedSlot=-1;rerolls=brood>=2?1:0;bonus=brood>=7?1:0;
+  draft=2;page=0;protectedSlot=-1;rerolls=CashRelics()+(brood>=2?1:0);bonus=brood>=7?1:0;
   Deal();firstHabitat=-1;skin=Has(8);guardTime=2;echo=wake=noiseBurst=0;
  }
  void SaveJournal(){
   if(saveSwarm)try{Directory.CreateDirectory(Path.GetDirectoryName(JournalFile));File.WriteAllText(JournalFile,record.ToString());}catch(IOException){}catch(UnauthorizedAccessException){}
  }
  int Known(){int n=0;for(int i=0;i<11;i++)if((record&(1<<i))!=0)n++;return n;}
- int CountSites(){int n=0;for(int i=0;i<5;i++)if((locations&(1<<i))!=0)n++;return n;}
+ int CountSites(){int n=0;for(int i=0;i<6;i++)if((locations&(1<<i))!=0)n++;return n;}
  void Nursery(V c){
-  int i=c.x<-25?2:c.x<0?1:c.x>25?4:c.x>12?3:0;
-  if(firstHabitat<0)firstHabitat=new[]{6,1,5,3,4}[i];
+  int i=c.z< -1?5:c.x<-25?2:c.x<0?1:c.x>25?4:c.x>12?3:0;
+  if(firstHabitat<0)firstHabitat=new[]{6,1,5,3,4,7}[i];
   locations|=1<<i;
   if(nightRun&&CountSites()>=3){nightRun=false;record|=2048;SaveJournal();ShowNote("Migration complete   /   Bonus founder trait",7);}
  }

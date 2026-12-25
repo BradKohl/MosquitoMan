@@ -7,7 +7,7 @@ partial class Flight{
  int difficulty;
  double surge,surgeDuration=8;
  bool veinUsed;
- double DashCost{get{return .03*(1+difficulty*.25);}}
+ double DashCost{get{return .06*(1+difficulty*.25);}}
  double RushSpeed{get{return 1+1.5*Math.Min(1,surge/2);}}
  Button level;
  void CycleDifficulty(int step){
@@ -29,7 +29,7 @@ partial class Flight{
   line.Controls.Add(level);settings.Controls.Add(line);
  }
  void Vitals(double dt,bool boosting,bool moving){
-  double regen=recovery[difficulty],drain=burn[difficulty];
+  double regen=.5*recovery[difficulty],drain=2*burn[difficulty];
   health=Math.Min(1,health+dt*(feeding?flow*regen*(swarm>=5?.26:.2):-drain/(1800+450*traits[1])));
   double rate=feeding?.2*flow*regen:air?-drain*(boosting?boostCost[difficulty]:1)/(450*(1+Math.Min(50,swarm)*.01)):
     fall?0:regen/(!moving?120:boosting?600:300);
@@ -81,12 +81,12 @@ partial class Flight{
   double lastDrain=0,lastBoost=0,lastRest=1,lastMeal=1;
   for(difficulty=0;difficulty<5;difficulty++){
    Reset();Vitals(1,false,true);double drain=1-energy;
-   Check(drain>lastDrain&&Math.Abs(1-health-burn[difficulty]/1800)<1e-8,"difficulty drain");
+   Check(Math.Abs(drain-burn[difficulty]/225)<1e-8&&drain>lastDrain&&Math.Abs(1-health-burn[difficulty]/900)<1e-8,"difficulty drain");
    Reset();Vitals(1,true,true);double dash=1-energy;
-   Check(dash>lastBoost&&dash>=drain,"boost curve");
+   Check(Math.Abs(dash-drain*boostCost[difficulty])<1e-8&&dash>lastBoost&&dash>=drain,"boost curve");
    air=false;energy=0;Vitals(1,false,false);double rest=energy;
    energy=health=0;feeding=true;Vitals(1,false,false);
-   Check(rest<lastRest&&energy<lastMeal&&Math.Abs(health-energy)<.0001,"recovery curve");
+   Check(Math.Abs(rest-recovery[difficulty]/240)<1e-8&&Math.Abs(energy-.1*recovery[difficulty])<1e-8&&rest<lastRest&&energy<lastMeal&&Math.Abs(health-energy)<.0001,"recovery curve");
    lastDrain=drain;lastBoost=dash;lastRest=rest;lastMeal=energy;
   }
   difficulty=0;Reset();flow=4;StartRush();Check(surge==16,"arterial surge");Reset();

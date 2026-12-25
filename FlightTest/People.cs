@@ -96,7 +96,7 @@ partial class Flight {
   }
  }
  void PeopleTest(){
-  Check(campers.Count==18,"camper count");
+  Check(campers.Count==26,"camper count");
   Person h=campers.Find(x=>!x.prone&&!x.chair);
   Body part=motions[h.baseId+1].parts[0];
   double initial=stress;

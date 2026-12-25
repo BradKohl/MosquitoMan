@@ -42,7 +42,7 @@ public:
  float Surge=0,SurgeDuration=8;
  bool Capillary=false;
  bool VeinUsed=false;
- float DashCost()const{return .03f*(1+.25f*Difficulty);}
+ float DashCost()const{return .06f*(1+.25f*Difficulty);}
  void SetDifficulty(int32 Level);
  const TCHAR* DifficultyName()const;
  bool Feeding=false, Full=false;
@@ -80,6 +80,13 @@ public:
  void Hatch();
  void Inherit(int32 I);
  bool ThirdPerson=false;
+ TArray<FVector> Crabs,Relics;
+ TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> RelicMeshes;
+ int32 Finds=0;
+ float Pinch=0;
+ FVector SwatSource=FVector::ZeroVector;
+ void CoastTick(float Dt);
+ int32 CashRelics();
  float Threat=0; bool AutoSlow=true,Choosing=false;
  float Slow=0,Alert=0,Lockout=0;
  int32 Traits[4]={0,0,0,0};

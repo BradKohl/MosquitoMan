@@ -1,6 +1,18 @@
-# Mosquito Man 0.18 / High Alert - Pulse
+# Mosquito Man 0.19 / High Alert - Low Tide
 
 Extract the entire ZIP and open FirstBlood.exe on Windows. It includes the standalone OpenGL game. LaunchValley.cmd is for developers with Unreal 5.8 and its compiler toolchain installed.
+
+## Low Tide
+
+Press L to fly in over the beach or U to visit the well. These shortcuts preserve your current life, stamina and nest. The beach starts at Y +88 m and the old stone well stands at X +36 m, Y +8 m.
+
+Follow the footprints past the sleeping sunbathers. Skim through sandcastle tunnels, dodge the crabs, explore beneath the pier and land on bobbing sailboats. Gulls swoop over the tideline. Get clear of the salt spray close to the ocean surface to avoid losing health and energy. The ocean cannot support eggs.
+
+Descend on the open side of the rope with Z. The water is 12 metres below the meadow. Slow down near the bottom, hold Space to land and hold E to lay a sac. The well counts as its own nursery for migration. Hold Space to take off and use Q to climb.
+
+Find the tide amber, moon pearl and well star. Fly close to claim each once per generation. Each restores stamina and grants one extra mutation reroll at the next hatch, stacking with the egg bonus.
+
+Auto Skeeter-Time now gives half the previous warning distance for existing hazards. Swats trigger halfway through the windup. Hard collision prediction looks ahead 70 ms. The stamina-based duration, actual swat reach and damage zones are unchanged. Explore through Nightmare all have double the previous drain, dash cost and impact damage, and half the recovery rate. Meal duration, vessel bonuses and egg timing remain unchanged.
 
 ## Sensory Vision
 
@@ -20,15 +32,15 @@ Use Left and Right or the D-pad to preview a trait, then press Enter or A to acc
 
 Find a vessel with V, land, aim down and pierce it. Speed reaches 2.5x and returns to normal over the last two seconds. Hold Ctrl or LT for precision flight. A color-matched electrical border pulses more slowly as the boost expires. The original 160 BPM synth part follows the flight score at double time, reducing its level by up to 52% while leaving alerts audible. M controls both music layers. Test.cmd also writes a 12-second SurgeMix.wav example.
 
-Click Difficulty in Settings (Picture in Unreal) or use the D-pad. Saved/Difficulty.txt remembers your setting. Boost cost multiplies normal flight drain when moving at boost speed. Recovery applies to surface stamina and feeding. Each step also increases dash cost by 25% of baseline and impact damage by 15% of baseline.
+Rates below are relative to Explore in 0.18. Click Difficulty in Settings (Picture in Unreal) or use the D-pad. Saved/Difficulty.txt remembers your setting. Boost cost multiplies normal flight drain when moving at boost speed. Recovery applies to surface stamina and feeding. Each step also increases dash cost by 25% of baseline and impact damage by 15% of baseline.
 
 | Difficulty | Passive health and flight drain | Extra boost factor | Recovery rate |
 | --- | ---: | ---: | ---: |
-| Explore | 1x | 1x | 100% |
-| Scout | 1.5x | 1.3x | 88% |
-| Hunter | 2.25x | 1.7x | 75% |
-| Survivor | 3.5x | 2.2x | 60% |
-| Nightmare | 5x | 3x | 45% |
+| Explore | 2x | 1x | 50% |
+| Scout | 3x | 1.3x | 44% |
+| Hunter | 4.5x | 1.7x | 37.5% |
+| Survivor | 7x | 2.2x | 30% |
+| Nightmare | 10x | 3x | 22.5% |
 
 ## Afterglow
 
@@ -90,7 +102,7 @@ A new session starts with a founder. On death choose from three adaptations base
 
 Second Skin saves one swat per life at the cost of your meal. Dreamdust puts nearby awake guards to sleep for seven seconds after you complete a meal. Their cooldown is 32 seconds. Repeated swats increase attention until you leave them alone. The last part of your previous flight appears briefly after you hatch. Feeding or dashing ends your two-second spawn protection.
 
-Press F4 to start the optional 18-minute migration challenge. Lay a sac in three different ponds before the timer ends. Success unlocks one extra founder selection in future sessions. The challenge spans deaths. Saved/Lineage.txt stores this unlock and the discovery record. I shows progress. Flight continues when the challenge ends.
+Press F4 to start the optional 18-minute migration challenge. Lay a sac at three different nurseries before the timer ends. Success unlocks one extra founder selection in future sessions. The challenge spans deaths. Saved/Lineage.txt stores this unlock and the discovery record. I shows progress. Flight continues when the challenge ends.
 
 Two sacs earn a reroll, four enable protection and seven grant a second adaptation selection. These are in addition to core boosts at 3, 6 and 10. The first ten sacs can be placed in 145 simulation seconds with ideal flight timing.
 
@@ -167,7 +179,7 @@ Press C for a practice view over the nearest picnic. Fly toward the red blanket,
 * Look down to see each golden egg sac. The newest one sets your spawn.
 * B toggles buzzing. Five synthesized wing loops respond to hovering, movement, boost, feeding and slow motion. Six synchronized stereo music layers adapt to flight, walking, detection, Skeeter-Time, surging and night flight. M mutes the music independently. N selects the night arrangement during flight without changing the sky. The original instrumental loops are included and can be rebuilt with node Content/Yard/score.js and node Content/Yard/surge.js. Run node Content/Yard/generate.js and node Content/Yard/shore.js to rebuild world data.
 
-Base health lasts 30 minutes without feeding. A full stamina bar lasts 7 minutes 30 seconds in flight. Recovery rates and collision damage are unchanged. Timings use simulation time.
+On Explore before upgrades, health lasts 15 minutes without feeding. A full stamina bar lasts 3 minutes 45 seconds in flight. Recovering from empty takes 4 minutes stopped, 10 minutes walking or 20 minutes running. An ordinary full meal restores half a bar. Timings use simulation time.
 
 ## Meadow senses
 
@@ -178,7 +190,7 @@ Each of the eight awake humans scans independently. Stay behind them or break si
 Roll back and tap Space on a surface to see the body pitch, legs tuck and wings flare. Tap again in midair to repeat the animation. In first person the proboscis bobs.
 
 ## Scope
-The 240 by 180 metre field contains four picnic camps, a bedroom, five water locations and patrolling birds. People and camp pets stay in place. Rounded models have denser visible geometry with separate simple collision shapes. Predator and web hazards use proximity. Articulated swats, chemical scent simulation, temperature, full run saves and human patrols remain future work. A photographic palm cutout follows the strike in screen space. It is a visual effect with no separate collision. Grass detail and trail effects vary between renderers. Unreal uses the Entry map and constructs scenery at runtime. One metre is 1,000 Unreal units.
+The meadow connects four picnic camps, a cabin, ponds, the coast and a deep well. Rounded models have denser visible geometry with separate simple collision shapes. Predator and web hazards use proximity. Articulated swats, chemical scent simulation, temperature, full run saves and human patrols remain future work. A photographic palm cutout follows the strike in screen space. It is a visual effect with no separate collision. Grass detail and trail effects vary between renderers. Unreal uses the Entry map and constructs scenery at runtime. One metre is 1,000 Unreal units.
 
 Test.cmd runs Windows-only checks. Set MM_CAPTURE=1 to write 15 camera test frames. FlightCheck.exe render camp uses the picnic viewpoint. The deterministic node scripts generate.js, insect.js and buzz.js in Content/Yard reproduce the included CSV and wing effects. No Node installation is needed to play.
 

@@ -10,7 +10,7 @@ partial class Flight{
    pos=targetPart.p+n*(.2+R);air=false;normal=up=n;heading=n.Cross(Z).Unit;pitch=-Pi/2;health=energy=.01;
    UpdateNearby();nearby.Add(targetPart);Step(.001);clicked=true;
    int ticks=0;while(!full&&ticks<5010){Step(.001);ticks++;}
-   Check(flow==speed&&Math.Abs(ticks-5000/speed)<=1&&health>.999&&energy>.999,"feed "+speed+"x ticks="+ticks+" rate="+flow);
+   Check(flow==speed&&Math.Abs(ticks-5000/speed)<=1&&Math.Abs(health-.51)<.002&&Math.Abs(energy-.51)<.002,"feed "+speed+"x ticks="+ticks+" rate="+flow);
    double duration=speed==4?16:speed==2?8:0;
    Check(Math.Abs(surge-Math.Max(0,duration-ticks*.001))<.003,"vessel boost duration");
    nearby.Remove(targetPart);

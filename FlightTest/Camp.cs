@@ -25,7 +25,7 @@ partial class Flight {
   if((pos-localCenter).Len<.8&&flightClock-broadTime<.45)return;broadTime=flightClock;
   nearby.Clear();localCenter=pos;
   foreach(Body b in yard){
-   if(b.kind=="detail"||b.kind=="plume")continue;
+   if(b.kind=="grain"||b.kind=="relic"||b.kind=="detail"||b.kind=="plume")continue;
    if(b.kind=="glider"||b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
    V d=pos-b.p;
    if(Math.Abs(d.x)<b.h.x+4&&Math.Abs(d.y)<b.h.y+4&&Math.Abs(d.z)<b.h.z+4)nearby.Add(b);
@@ -44,17 +44,17 @@ partial class Flight {
    
    if(guardTime>0)continue;
    if(b.kind=="spider"){
-    if(d<.95)Danger(b.p);
+    if(d<.475||(Math.Abs(v.x)<.22&&d<.54))Danger(b.p);
     if(Math.Abs(v.x)<.02+R&&d<.54){cause="Silk";health=0;}
    }
    if(b.kind=="glider"||b.kind=="lizard"||b.kind=="bird"){
     if(echo>0&&(lure-b.p).Len<(Pair(2)?4:1.5))continue;
-    if(d<.65)Danger(b.p);
+    if(d<.325)Danger(b.p);
     if(d<(b.kind=="glider"?.063:.144)+R){cause="Predator";health=0;}
    }
    if(vel.Len>2.6&&lockout<=0){
     V n;double gap=b.Gap(pos,out n),closing=-vel.Dot(n);
-    if(closing>2.6&&gap<closing*.14&&gap>=R)Danger(pos-n*gap);
+    if(closing>2.6&&gap<closing*.07&&gap>=R)Danger(pos-n*gap);
    }
   }
  }
@@ -77,6 +77,8 @@ partial class Flight {
  }
  void CampTest(){
   Reset();autoSlow=false;Danger();Check(slow==0,"manual");autoSlow=true;energy=.4;Danger();Check(Math.Abs(slow-1)<.00001,"stamina window");
+  Reset();pos=new V(-8.6,0,1.12);Predict(.01);Check(slow==0,"short web warning");
+  pos=new V(-8.44,0,1.12);Predict(.01);Check(slow>0,"web warning");
   Reset();pos=new V(-8,.4,1.12);Predict(.01);Check(health==0,"web");Step(.001);Check(choosing,"upgrade");Choose(0);Check(traits[0]==1&&!choosing,"mutation");traits[0]=0;
   Reset();
  }
