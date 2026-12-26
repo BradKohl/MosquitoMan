@@ -104,6 +104,15 @@ class AMosquitoPawn : public APawn {
  GENERATED_BODY()
 public:
  AMosquitoPawn();
+ friend struct FSwarmLink;
+ TSharedPtr<struct FSwarmLink> Room;
+ bool Shared=false,RoomHost=false;
+ FString RoomLabel;
+ double RoomWorldStep(float Dt)const;
+ void ConnectSwarm();
+ void RoomTick(float Dt,APlayerController* PC);
+ FTransform SharedPose(int Id,const FTransform& Local)const;
+ double MoveRate()const{return Shared?1./SimRate():1.;}
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
  TArray<FMacroPatch> MacroPatches;

@@ -213,6 +213,7 @@ partial class Flight {
     p.delta=root.Apply(p.delta);p.yaw+=root.yaw;
    }
    p.bank+=m.gesture.bank;
+   if(Shared&&!room.host)p=room.WorldPose(i,p);
    if(riding!=null&&riding.track==i&&!air&&!fall){
     pos=p.Apply(m.current.Inverse(pos-m.current.delta));
     heading=p.Rotate(m.current.Inverse(heading));up=normal=p.Rotate(m.current.Inverse(normal));

@@ -323,7 +323,7 @@ AMosquitoPawn::AMosquitoPawn(){
 }
 void AMosquitoPawn::BeginPlay(){
  Super::BeginPlay();
- SwatPalm=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Yard/Palm.png"));Options.Load();LoadEffects();FString LevelText;if(FFileHelper::LoadFileToString(LevelText,*(FPaths::ProjectSavedDir()/TEXT("Difficulty.txt"))))Difficulty=FMath::Clamp(FCString::Atoi(*LevelText),0,4);LoadSubjects();ReadGold();ReadExpedition();BuildInsect();Respawn();StartLineage();
+ SwatPalm=FImageUtils::ImportFileAsTexture2D(FPaths::ProjectContentDir()/TEXT("Yard/Palm.png"));Options.Load();LoadEffects();FString LevelText;if(FFileHelper::LoadFileToString(LevelText,*(FPaths::ProjectSavedDir()/TEXT("Difficulty.txt"))))Difficulty=FMath::Clamp(FCString::Atoi(*LevelText),0,4);LoadSubjects();ReadGold();ReadExpedition();BuildInsect();Respawn();StartLineage();ConnectSwarm();
  FString Bank;
  if(FFileHelper::LoadFileToString(Bank,*(FPaths::ProjectSavedDir()/TEXT("Swarm.txt"))))Swarm=FMath::Max(0,FCString::Atoi(*Bank));
  FString SavedMode;
@@ -386,6 +386,7 @@ void AMosquitoPawn::Danger(FVector Point){
 void AMosquitoPawn::Tick(float Dt){
  Super::Tick(Dt);Options.Apply(*this,Dt);WingAudioTick();
  auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
+ RoomTick(Dt,PC);
  if(CabinetKeys(PC))return;
  for(const FVector& Center:Webs){
   if(FVector::DistSquared(Center,GetActorLocation())>FMath::Square(18000.*(Gene(5)?Power(5):1.f)))continue;
@@ -446,7 +447,7 @@ void AMosquitoPawn::Tick(float Dt){
   ShoreTier=DetailTier;
   for(int I=0;I<2;I++)for(auto& Part:ShoreLayers[I])if(Part.IsValid())Part->SetVisibility(I<ShoreTier);
  }
- FlightClock+=Dt*SimRate();PeopleTick(Dt*SimRate());AnimateForest();
+ const double WorldDt=RoomWorldStep(Dt);FlightClock+=WorldDt;PeopleTick(WorldDt);AnimateForest();
  const FVector Here=GetActorLocation();
  QuietFlight=PC->IsInputKeyDown(EKeys::LeftControl)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.35f;
  Feedback-=Dt;
@@ -508,7 +509,8 @@ void AMosquitoPawn::Tick(float Dt){
  if(PC->WasInputKeyJustPressed(EKeys::F10)){Respawn();const FVector Bunny=Motion.IsValidIndex(55)?Motion[55].At(FlightClock).TransformPosition(FVector(62000,42000,0)):FVector(62000,42000,0);SetActorLocation(Bunny+FVector(-690,-770,420));PC->SetControlRotation(FRotator(-5.3,48.14,0));}
  if(PC->WasInputKeyJustPressed(EKeys::F8)){Respawn();SetActorLocation(FVector(-66750,7050,1380));PC->SetControlRotation(FRotator(16.36,0,0));}
  if(PC->WasInputKeyJustPressed(EKeys::C)){Respawn();SetActorLocation(FVector(-15000,-4000,3000));PC->SetControlRotation(FRotator(-15,0,0));}
- Weather.rainFrequency=Options.RainFrequency;StreamFrontier();WeatherTick();BendPlants();
+ if(!Shared||RoomHost)Weather.rainFrequency=Options.RainFrequency;
+ StreamFrontier();WeatherTick();BendPlants();
  const int Thumb=int(PC->WasInputKeyJustPressed(EKeys::ThumbMouseButton2))-int(PC->WasInputKeyJustPressed(EKeys::ThumbMouseButton));
  if(Thumb){
   if(CruiseInput*Thumb<0){
@@ -528,7 +530,9 @@ void AMosquitoPawn::Tick(float Dt){
  const bool Trigger=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)>.45f;
  BiteClick=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)||(Trigger&&!TriggerHeld);
  TriggerHeld=Trigger;
- for(float Left=FMath::Min(Dt,.1f)*SimRate();Left>0&&!Choosing;Left-=.005f)Simulate(FMath::Min(.005f,Left),PC);
+ for(float Left=FMath::Min(Dt,.1f)*(Shared?1.f:SimRate());Left>0&&!Choosing;){
+  const float Slice=FMath::Min(Left,.005f);Simulate(Slice,PC);Left-=Slice;
+ }
  if(GetActorLocation().X< -78000)for(const auto& Bug:FoodWeb.animals)if(Bug.kind==TEXT("firefly")){
   const FVector At=Bug.p*1000.;
   if(FVector::DistSquared(At,GetActorLocation())<23000.*23000.){
@@ -547,7 +551,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   if(TapFlight&&!Consumed&&Flying&&Energy>0){if(Gene(3)){Chain=ChainTime>0?Chain%3+1:1;ChainTime=.75f;if(Chain==3)NoiseBurst=.55f;}VelocityMM.Z=FMath::Min(Gene(3)?7000.:4600.,FMath::Max(0.,VelocityMM.Z)+2450.+(Gene(3)?720.*Chain*Power(3):0.));Kick=.46f;}
   TapFlight=false;Hold=0;Consumed=false;
  }
- else if((Hold+=Dt/SimRate())>=.34f-1.e-6f&&!Consumed){
+ else if((Hold+=Dt/(Shared?1.f:SimRate()))>=.34f-1.e-6f&&!Consumed){
   Consumed=true;
   if(Flying){Flying=false;Falling=true;Grace=0;SnapNearby();}
   else if(Energy>0){Flying=true;Falling=false;Grace=.15f;VelocityMM=Surface*1400.;}
@@ -586,7 +590,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  }
  FHitResult Hit;
  const FVector Drift=Flying&&!Gene(2)&&!QuietFlight?FVector(120,290+120*FMath::Sin(FlightClock*1.7f),40)*(1-BodyScale):FVector::ZeroVector;
- const FVector Driven=Flying?VelocityMM*Weather.govern+FVector(Weather.windX,Weather.windY,Weather.windZ)*1000.:VelocityMM;
+ const FVector Driven=Flying?VelocityMM*(Weather.govern*MoveRate())+FVector(Weather.windX,Weather.windY,Weather.windZ)*1000.:VelocityMM*MoveRate();
  AddActorWorldOffset((Driven+Drift)*Dt,true,&Hit);
  if(Hit.bBlockingHit){
   if(Health>0&&GuardTime<=0){const double Excess=FMath::Max(0.,-VelocityMM.Dot(Hit.Normal)*.001-2.6);Health-=(Excess*.0014+Excess*Excess/5476)*(1.+.15*Difficulty)/(1.+Rank(1)*.25)/Reserve();
@@ -682,9 +686,10 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
    Note=TEXT("Full   /   Taking flight");NoteTime=1.1f;
   }
  }
- if(Threat>.18f&&Threat-Dt<=.18f)Danger(SwatSource);
+ const float RiskDt=Shared?Dt*SimRate():Dt;
+ if(Threat>.18f&&Threat-RiskDt<=.18f)Danger(SwatSource);
  if(Health<=0){Hatch();return;}
- if(Threat>0&&(Threat-=Dt)<=0&&FVector::Dist(P,EscapeFrom)<260.)Swatted();
+ if(Threat>0&&(Threat-=RiskDt)<=0&&FVector::Dist(P,EscapeFrom)<260.)Swatted();
  const bool WasOnPond=OnPond;
  OnPond=!Flying&&!Falling&&Surface.Z>.25&&Support.GetComponent()&&Support.GetComponent()->ComponentHasTag(TEXT("water"));
  if(OnPond&&!WasOnPond&&Gene(6)&&VelocityMM.Size()>150)WakeTime=1.4f*Power(6);
@@ -849,6 +854,7 @@ void AFlightHUD::DrawHUD(){
    DrawText(M->Fatality[2],FLinearColor(.6f,1,.85f),Left+88*Scale,Top+49*Scale,nullptr,1.07f*Scale);
   }
  }
+ if(!M->RoomLabel.IsEmpty()&&!M->Options.Clean)DrawText(M->RoomLabel,FLinearColor(.35f,1,.8f),16,103,nullptr,1.3f);
  DrawOptions(M);DrawCabinet(M);
 }
 

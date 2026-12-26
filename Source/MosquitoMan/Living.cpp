@@ -140,7 +140,7 @@ void AMosquitoPawn::AnimateForest(){
    Track.Animated=FTransform(Turn,Track.Pivot-Turn.RotateVector(Track.Pivot));
   }
   auto* Part=Track.Node.Get();if(!Part)continue;
-  const FTransform Next=Track.Rig?Track.Animated:Track.At(FlightClock);
+  const FTransform Next=SharedPose(int(&Track-Motion.GetData()),Track.Rig?Track.Animated:Track.At(FlightClock));
   const bool Carry=!Flying&&!Falling&&Ride.Get()==Part;
   const FTransform Last=Part->GetRelativeTransform();
   Part->SetRelativeTransform(Next,false,nullptr,ETeleportType::TeleportPhysics);

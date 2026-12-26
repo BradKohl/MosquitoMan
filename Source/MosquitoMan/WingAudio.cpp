@@ -132,6 +132,7 @@ void AMosquitoPawn::EndPlay(const EEndPlayReason::Type Reason){
  if(IsValid(ScoreVoice))ScoreVoice->Stop();
  SaveHabitat();
  if(Specials.Num())SaveExpedition();
+ Room.Reset();
  Super::EndPlay(Reason);
 }
 

@@ -2,7 +2,7 @@
 
 ## Release history
 
-Each annotated tag captures the files from one archived release. The dates reflect the local ZIP timestamps. Numbered patch tags preserve multiple builds under the same title. Archive checksums are recorded in the commit messages.
+New builds are tagged directly in Git. Each historical annotated tag captures the files from one archived release. The dates reflect the local ZIP timestamps. Numbered patch tags preserve multiple builds under the same title. Archive checksums are recorded in the commit messages.
 
 Run `git switch --detach Skyline-Chimes` to inspect that release and `git switch main` to return. Use `git switch -c experiment Skyline-Chimes` to make changes on a new branch.
 
@@ -47,3 +47,4 @@ Run `git switch --detach Skyline-Chimes` to inspect that release and `git switch
 | `Skyline-Chimes` | MosquitoMan-Skyline-Chimes-034.zip | `cd6c603197` |
 | `Golden-Circuit` | MosquitoMan-Golden-Circuit-035.zip | `c047d7a6a9` |
 | `Wild-Horizons` | MosquitoMan-Wild-Horizons-036.zip | `560c142502` |
+| `SwarmFlight` | MosquitoMan-SwarmFlight-037.zip | [SwarmFlight](https://github.com/BradKohl/MosquitoMan/tree/SwarmFlight) |

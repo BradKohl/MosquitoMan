@@ -4,6 +4,22 @@ A first-person mosquito stealth roguelike. Explore the landscape, feed, lay eggs
 
 [Browse the release history and checkout instructions](RELEASES.md)
 
+## 0.37 / Swarm Flight
+
+**Windows multiplayer** supports one host and up to three guests, each on a separate computer on the same trusted local network. Use the same version on every computer.
+
+1. Run Multiplayer.cmd. One player selects **Host a swarm** and shares the local IPv4 address shown in the launcher.
+2. Each guest enters that address and selects **Join host**. If several addresses appear, use the host's Wi-Fi or Ethernet address on the shared network.
+3. Check the upper-left room indicator for a player number and count. Look for colored markers above other mosquitoes. Leave by closing the game. A slot opens after five seconds without an update.
+
+For solo play, run FirstBlood.exe as usual. The optional Unreal checkbox requires a built local Unreal Editor module. Unreal also accepts `-SwarmLAN=host` or `-SwarmLAN=192.168.1.12` with the host's local address when launching with -game.
+
+The host shares the clock, rain frequency, positions and nearby wildlife poses. Player movement and saves are local. Swats, detection, feeding, mutations, eggs and collectibles are personal. Some animal behavior and reactions can differ across screens. Menus keep the session running. If the host exits, guests continue locally and try to reconnect.
+
+In a connected game, Skeeter-Time stretches your swat countdown to 16% speed and multiplies your travel by 6.25. Other players see you accelerate. Sensory vision uses the same reciprocal scaling based on your slider. The shared world and other players keep their clock. Solo time effects are unchanged.
+
+This is direct LAN play using UDP 47836, with no matchmaking, authentication, public relay or host migration. Use a trusted network only. Do not forward the port to the internet.
+
 ## 0.36 / Wild Horizons
 
 Extract the full archive to a writable folder and run FirstBlood.exe on Windows. Keep your Saved folder when upgrading. This package also includes the Unreal 5.8 project source. The Windows executable is the standalone version.

@@ -310,10 +310,10 @@ void Jump(){
  tap=air;space=true;hold=0;
  if(!air&&jumps<2){kick=.46;vel=normal*2.15;fall=true;jumps++;grace=.1;}
 }
-void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolution)EvolveTick(dt);EggClock(dt);Ease(dt/TimeRate);UpdateNearby();
+void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolution)EvolveTick(dt);EggClock(dt);Ease(Shared?dt:dt/TimeRate);UpdateNearby();
  surge=Math.Max(0,surge-dt);kick=Math.Max(0,kick-dt);time+=dt;grace-=dt;cd-=dt;
  if(space){
- hold+=dt/TimeRate;
+ hold+=Shared?dt:dt/TimeRate;
  if(hold+1e-9>=FlightHold&&!armed){armed=true;if(air){air=false;fall=true;grace=0;}else if(energy>0)Lift();}
  }
  if(energy<=0&&air){air=false;fall=true;}
@@ -341,7 +341,7 @@ void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolu
  else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*StarPower*(1+.2*Rank(2)));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
  if(air&&BodyScale<1&&!Has(2)&&!K(Keys.ControlKey))pos+=new V(.12,.29+.12*Math.Sin(time*1.7),.04)*(dt*(1-BodyScale));
- pos+=(air?vel*sky.govern+Wind:vel)*dt;
+ pos+=(air?vel*(sky.govern*MoveRate)+Wind:vel*MoveRate)*dt;
  bool contact=false;nearPond=false;
  nearFood=false;
  double best=fall&&space&&armed?5*length+.000001:R+.003*BodyScale;
@@ -393,7 +393,7 @@ void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolu
  if(health<=0){cause="Hunger";Hatch();return;}
  if(feeding)guardTime=0;
  if(feeding&&Sated){if(Has(10))foreach(var person in life)if(person.kind=="awake"&&(person.eye-pos).Len<1.5&&person.immune<=flightClock){person.sleep=flightClock+7*Power(10);person.immune=flightClock+32;person.suspicion=0;}full=true;veinUsed=false;feeding=canPierce=false;learned++;VesselLaunch();}
- if(threat>0){if(threat>.18&&threat-dt<=.18)Danger(swatSource);threat-=dt;if(threat<=0&&(pos-target).Len<.26)Evade();}
+ if(threat>0){double risk=Shared?dt*TimeRate:dt;if(threat>.18&&threat-risk<=.18)Danger(swatSource);threat-=risk;if(threat<=0&&(pos-target).Len<.26)Evade();}
  if(Has(6)&&contact&&land.kind=="water"&&!onPond&&vel.Len>.15)wake=1.4*Power(6);
  Water(contact&&land.kind=="water"&&normal.z>.25,dt);
  if(health>0)CoastTick(dt);if(health>0)RiverTick(dt);
@@ -545,7 +545,7 @@ void Draw(){
  
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
- DefenseArt(s,u);FenLights(s,u);FireGlow(s,u);Flecks(s,u);glEnd();glDepthMask(0);glBegin(4);FallsSpray(s,u);CloudSea(s,u);glEnd();glDepthMask(1);SkyPass(w,h,s,u);if(heat){DrawSenses(s,u);Bloodflow(eye,a,w);DrawTrail();}DrawGold(eye,s,u,a);DrawChests(eye,s,u);if(third)DrawInsect(a,s,u);glDisable(2929);
+ DefenseArt(s,u);FenLights(s,u);FireGlow(s,u);Flecks(s,u);glEnd();glDepthMask(0);glBegin(4);FallsSpray(s,u);CloudSea(s,u);glEnd();glDepthMask(1);SkyPass(w,h,s,u);if(heat){DrawSenses(s,u);Bloodflow(eye,a,w);DrawTrail();}DrawGold(eye,s,u,a);DrawChests(eye,s,u);DrawPeers(eye,s,u);if(third)DrawInsect(a,s,u);glDisable(2929);
  glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
  glMatrixMode(5888);glLoadIdentity();if(threat>0)Palm(w,h,s,u);Ripple(w,h,s,u);glBegin(4);
  ClimateEdges(w,h);Lightning(w,h);DrawWarning(w,h,s,u);double mid=w*.5;
@@ -702,6 +702,9 @@ void Test(){
  var g=new Flight();g.LoadWorld();
  if(args.Length>0){
   try{
+   if(args[0]=="multiplayer"){g.LanLobby();return;}
+   if(args[0]=="swarm-test"){g.SwarmTest();return;}
+   if(args[0]=="lan"){using(g.room=new SwarmLink(Environment.GetEnvironmentVariable("MM_ADDRESS")??"host",SwarmLink.Port)){g.Controls.Add(g.squad);g.RunGame();}return;}
    if(args[0]=="wing-test"){g.EncounterTest();return;}
    if(args[0]=="families"){g.FamilyPhotos();return;}
    if(args[0]=="family-test"){g.FamilyTest();return;}
@@ -938,7 +941,7 @@ void RunGame(bool previewPanel=false){
  if(e.KeyCode==Keys.F)ToggleSkeeter();
  if(e.KeyCode==Keys.Space&&!space)Jump();
  if(e.KeyCode==Keys.I){draft=4;choosing=true;space=armed=false;}
- if(e.KeyCode==Keys.F4&&!e.Alt&&!nightRun){nightRun=true;hourOffset=1620-flightClock;locations=0;evening=1080;ShowNote("Three nurseries before dawn   /   18 minutes");}
+ if(e.KeyCode==Keys.F4&&!e.Alt&&!nightRun&&(room==null||room.host)){nightRun=true;hourOffset=1620-flightClock;locations=0;evening=1080;ShowNote("Three nurseries before dawn   /   18 minutes");}
  if(e.KeyCode==Keys.F2){PondTour();pos=new V(4,-2.55,1.58);pitch=0;UpdateNearby();}
  if(e.KeyCode==Keys.F3)PondTour();
  if(e.KeyCode==Keys.O){PondTour();space=tap=armed=false;pos=new V(2,106,3.45);heading=new V(0,1,0);pitch=-.13;UpdateNearby();}
@@ -974,6 +977,7 @@ void RunGame(bool previewPanel=false){
  var timer=new Timer{Interval=1};
  timer.Tick+=(o,e)=>{
  double now=clock.Elapsed.TotalSeconds,dt=Math.Min(.05,now-last);last=now;
+ if(room!=null)RoomTick(now,dt);
  PollPad(dt);SoundTick();if(overlay!=0){spinTime=now;ledger.Invalidate();return;}if(WindowState==FormWindowState.Minimized)return;if(menu){if(ClientSize.Width!=lastWidth||ClientSize.Height!=lastHeight)Draw();return;}
  Point c=CenterScreenPoint,m=Cursor.Position;if(choosing||choice.Visible)m=c;else Cursor.Position=c;
  double angle=(m.X-c.X)*sens.Value*.00018+lookX*Math.Abs(lookX)*dt*3.2*sens.Value/14;
@@ -999,8 +1003,8 @@ void RunGame(bool previewPanel=false){
  if(inheritPending){inheritPending=false;OpenBox(null);if(overlay!=0)return;}
  if(!recording)StartRecording();
  SampleFlight(dt);
- double realDt=dt;Predict(dt);dt*=TimeRate;flightClock+=dt;PeopleTick(dt);Animate();WeatherTick();
- while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
+ double realDt=dt;Predict(dt);double world=WorldStep(dt);if(!Shared)dt*=TimeRate;flightClock+=world;PeopleTick(world);Animate();WeatherTick();
+ while(dt>0){double d=Math.Min(vel.Len*MoveRate>5?Math.Min(.0007,.014/(vel.Len*MoveRate)):.0025,dt);Step(d);dt-=d;}
  if(!choosing){TrackStats(realDt);Discover(realDt);}
  TrackRipple(realDt);
  string hint=biteIssueTime>0&&!gallery?biteIssue:FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(!onPond&&CloseChest()!=null)hint=padUsed?"X   Open treasure":"E   Open treasure";if(alert>.72&&!gallery)hint=tracked?"SPOTTED!":"HEARD YOU!";if(!gallery&&!String.IsNullOrEmpty(counter))hint=counter;if(threat>0&&!gallery)hint="DODGE!";if(slow>0&&!gallery)hint="DANGER    /    "+Direction();if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
