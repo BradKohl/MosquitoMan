@@ -212,6 +212,9 @@ void AMosquitoPawn::SpawnSac(FVector P,float Dt){
 
 void AMosquitoPawn::Hatch(){
  if(Royal){Royal=false;Respawn();Health=.5f;Cause=TEXT("Hunger");return;}
+ SaveExpedition();FixedPos=false;Equipped=Stacks=0;Cloak=AfterTime=CoolBurn=0;TapBoost=-20;PrevBoost=false;
+ for(auto& Box:Chests)Box.Open=false;
+ InheritPending=LibraryMask!=0;
  RecordFlight(0,true);
  Fatality.Reset();FatalArt.Reset();
  const FString Key=Cause==TEXT("Predator")?PredatorName:Cause;

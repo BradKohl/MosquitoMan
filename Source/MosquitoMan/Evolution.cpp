@@ -10,7 +10,7 @@
 
 namespace {
 const TCHAR* const Names[]={TEXT("Pinhead"),TEXT("Velvet"),TEXT("Heavywing"),TEXT("Springtail"),TEXT("Echo"),TEXT("Threadlight"),TEXT("Undertow"),TEXT("Mimic"),TEXT("Second Skin"),TEXT("Pinhead II"),TEXT("Dreamdust")};
-const TCHAR* const Costs[]={TEXT("75% size, small meals and more drift"),TEXT("Quiet at low speed until boost"),TEXT("Resist wind, louder wings"),TEXT("Chain three lifts, then chirp"),TEXT("Dash leaves a lure, double cooldown"),TEXT("Reveal webs, shorter aura range"),TEXT("Burst off water, louder wake"),TEXT("Hide after a second at rest"),TEXT("Escape one swat, lose the meal"),TEXT("Shrink to 55% for tight gaps"),TEXT("A meal briefly lulls a guard")};
+const TCHAR* const Costs[]={TEXT("75% size, more drift"),TEXT("Quiet at low speed until boost"),TEXT("Resist wind, louder wings"),TEXT("Chain three lifts, then chirp"),TEXT("Dash leaves a lure, double cooldown"),TEXT("Reveal webs, shorter aura range"),TEXT("Burst off water, louder wake"),TEXT("Hide after a second at rest"),TEXT("Escape one swat, lose the meal"),TEXT("Shrink to 55% for tight gaps"),TEXT("A meal briefly lulls a guard")};
 const TCHAR* const Fusions[]={TEXT("Mote"),TEXT("Slingshot"),TEXT("Puppeteer"),TEXT("Mirror")};
 const TCHAR* const Perks[]={TEXT("Silent precision flight"),TEXT("Charge on wood and jump"),TEXT("Dash casts a lure beyond silk"),TEXT("Vanish on still water")};
 FString Book(){return FPaths::ProjectSavedDir()/TEXT("Lineage.txt");}
@@ -120,25 +120,31 @@ void AMosquitoPawn::Evolve(float Dt,APlayerController* PC){
 }
 void AMosquitoPawn::EchoDash(){
  GuardTime=0;NoiseBurst=.55f;
+ if(Exotic(1))Cloak=2;
+ if(Exotic(6)){EchoTime=3;Lure=GetActorLocation();}
+ if(Exotic(8)&&Flying){SetActorLocation(GetActorLocation()+VelocityMM.GetSafeNormal()*1800.,true);Continuous=false;Dash=0;VelocityMM=VelocityMM.GetSafeNormal()*2000.;}
  if(!Gene(4))return;
  ExtraDash=1.1f;EchoTime=2.5f*Power(4);Lure=GetActorLocation();
  if(Hybrid(2))for(FVector W:Webs)if(FVector::Dist(W,Lure)<4000){Lure=W+(W-Lure).GetSafeNormal()*750.;break;}
 }
 bool AMosquitoPawn::Distracts(FVector P) const{return EchoTime>0&&FVector::Dist(P,Lure)<(Hybrid(2)?4000:1500);}
 float AMosquitoPawn::Loudness() const{
- if(NoiseBurst>0)return 1.3f/StarPower();
- if(WakeTime>0)return 1.45f/StarPower();
+ if(Cloak>0&&Fusion(1))return 0;
+ const float Factor=(Exotic(15)?.5f:1.f)*(Exotic(17)&&NearGround?.35f:1.f);
+ if(NoiseBurst>0)return Factor*1.3f/StarPower();
+ if(WakeTime>0)return Factor*1.45f/StarPower();
  if(Hybrid(0)&&QuietFlight)return 0;
- return (Gene(1)&&VelocityMM.Size()<2200?.23f/Power(1):1.f)*(Gene(2)?1.4f:1.f)/StarPower();
+ return Factor*(Gene(1)&&VelocityMM.Size()<2200?.23f/Power(1):1.f)*(Gene(2)?1.4f:1.f)/StarPower();
 }
 float AMosquitoPawn::Recognition() const{
+ if(Cloak>0)return 0;
  if(Hybrid(3)&&OnPond&&Still>.15f)return 0;
  return BodyScale/StarPower()/(Gene(0)?Power(Gene(9)?9:0):1.f)*(Gene(7)&&Still>=1/Power(7)?.13f:1.f);
 }
 void AMosquitoPawn::Swatted(){
  if(GuardTime>0)return;
  if(!SkinReady){if(!Royal)SwatFlash=.46f;Cause=TEXT("Swat");Health=0;return;}
- SkinReady=Full=Feeding=Falling=false;Meal=0;Flying=true;VelocityMM=FVector(0,0,2000);GuardTime=2*Power(8);Note=TEXT("Second Skin   /   Meal lost");NoteTime=3;
+ SkinReady=Full=Feeding=Falling=false;Flying=true;VelocityMM=FVector(0,0,2000);GuardTime=2*Power(8);Note=TEXT("Second Skin   /   Meal lost");NoteTime=3;
 }
 void AFlightHUD::Spectrum(float X,float Y,float W){
  const FLinearColor Hues[]={Lineage::Pigment(0),FLinearColor(.19f,.32f,.072f),Lineage::Pigment(1),FLinearColor(.3f,.12f,.05f),Lineage::Pigment(2),FLinearColor(.14f,.088f,.39f),Lineage::Pigment(0)};

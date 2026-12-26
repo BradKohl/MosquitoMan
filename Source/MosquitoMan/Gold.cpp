@@ -1,3 +1,4 @@
+#include "Frontier.h"
 #include "FlightMode.h"
 #include "Engine/Canvas.h"
 #include "Camera/CameraComponent.h"
@@ -89,12 +90,13 @@ void AMosquitoPawn::ReadGold(){
     }
    }
   }
-  if(Row.StartsWith(TEXT("B"))&&Id>=5&&Id<=12)Visited.Add(Id);
+  if(Row.StartsWith(TEXT("B"))&&Id>=5&&Id<=13)Visited.Add(Id);
  }
 }
 int AMosquitoPawn::CurrentBiome()const{
  const FVector P=GetActorLocation()/1000.;
  const double X=P.X,Y=P.Y;
+ if(X< -152&&FMath::Abs(Y)<62)return 13;
  return Y< -238?10:Y< -94?9:Y>87?7:X< -89&&Y> -61&&Y<54?12:
   X>78||(X>42&&X<68&&FMath::Abs(Y)<16)?11:
   (X>=-76&&X<=46&&FMath::Abs(Y-52)<7)||(FMath::Abs(X-44)<7&&Y>=48)?8:
@@ -110,7 +112,7 @@ void AMosquitoPawn::Discover(float Dt){
  const int Region=CurrentBiome();
  if(LastBiome!=Region){LastBiome=Region;BiomeAge=ArrivalTime=0;}
  BiomeAge+=Dt;
- if(BiomeAge>.22&&StarTime<=0&&!Visited.Contains(Region)){
+ if(Frontier::Outside(GetActorLocation().X*.001,GetActorLocation().Y*.001)==0&&BiomeAge>.22&&StarTime<=0&&!Visited.Contains(Region)){
   Visited.Add(Region);SaveDiscovery(TEXT("B"),Region);ArrivalTime=3.25f;ArrivalFrame=0;
  }
  const FVector P=GetActorLocation();
@@ -201,7 +203,7 @@ void AFlightHUD::DrawGold(AMosquitoPawn* M){
   }
  }
  const int Count=M->FoundGold.Num();
- if(Count)DrawText(FString::Printf(TEXT("*  %d / %d"),Count,M->Gold.Num()),Sun,W-137,16,nullptr,1.55f);
+ if(Count)DrawText(FString::Printf(TEXT("*  %d / %d"),Count,M->Gold.Num()),Sun,W-235,16,nullptr,1.55f);
  if(M->StarTime>2.45f){
   const float U=(4.6f-M->StarTime)/2.15f;
   for(int J=0;J<32;J++){
@@ -221,7 +223,7 @@ void AFlightHUD::DrawGold(AMosquitoPawn* M){
  const bool Finish=!Found&&M->Party>0;
  const float Left=Found?M->StarTime:Finish?M->Party:M->ArrivalTime;
  if(Left<=0)return;
- static const TCHAR* Names[]={TEXT("MEADOW"),TEXT("WOODLAND"),TEXT("SUNLIT COAST"),TEXT("RIVERLANDS"),TEXT("FROST PEAKS"),TEXT("AMBER DESERT"),TEXT("EASTBOROUGH"),TEXT("CYPRESS FEN")};
+ static const TCHAR* Names[]={TEXT("MEADOW"),TEXT("WOODLAND"),TEXT("SUNLIT COAST"),TEXT("RIVERLANDS"),TEXT("FROST PEAKS"),TEXT("AMBER DESERT"),TEXT("EASTBOROUGH"),TEXT("CYPRESS FEN"),TEXT("EVERGLADES")};
  const float BaseY=H*(Finish?.225f:.32f);
  const float Fade=Finish?FMath::Min(1.f,Left*2.8f):FMath::Clamp(3.1f*FMath::Min(Left,(Found?2.45f:3.25f)-Left),0.f,1.f);
  const float S=FMath::Min(W/1280,H/720);

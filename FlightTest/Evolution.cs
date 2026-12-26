@@ -21,7 +21,6 @@ partial class Flight {
  double BodyScale{get{return Has(9)?.55:Has(0)?.75:1;}}
  double R{get{return .012*BodyScale;}}
  double length{get{return .026*BodyScale;}}
- double Capacity{get{return 5*(.4+.6*BodyScale);}}
  string JournalFile{get{return Path.Combine(Path.GetDirectoryName(SwarmFile),"Lineage.txt");}}
  void StartEvolution(){
   if(saveSwarm&&File.Exists(JournalFile))try{int.TryParse(File.ReadAllText(JournalFile),out record);}catch(IOException){}
@@ -131,25 +130,27 @@ partial class Flight {
   if(K(Keys.ShiftKey)&&air&&vel.Len>2)noiseBurst=.65;
  }
  void DashGene(){
-  guardTime=0;noiseBurst=.55;
+  guardTime=0;noiseBurst=.55;ExoticDash();
   if(!Has(4))return;
   cd=1.1;echo=2.5*Power(4);lure=pos;
   if(Pair(2))foreach(var b in nearby)if(b.kind=="spider"&&(b.p-pos).Len<4){lure=b.p+(b.p-pos).Unit*.75;break;}
  }
- double Noise(){
+ double Noise(){if(cloak>0&&Combo(1))return 0;return BaseNoise()*(Exotic(15)?.5:1)*(Exotic(17)&&nearGround?.35:1);}
+ double BaseNoise(){
   if(noiseBurst>0)return 1.3/StarPower;
   if(wake>0)return 1.45/StarPower;
   if(Pair(0)&&K(Keys.ControlKey))return 0;
   return 1/StarPower*(Has(1)&&vel.Len<2.2?.23/Power(1):1)*(Has(2)?1.4:1);
  }
  double SightFactor(){
+  if(cloak>0)return 0;
   if(Pair(3)&&onPond&&still>.15)return 0;
   return BodyScale/StarPower/(Has(0)?Power(Has(9)?9:0):1)*(Has(7)&&still>=1/Power(7)?.13:1);
  }
  void Evade(){
   if(guardTime>0)return;
   if(!skin){if(!royal)swatFlash=.46;cause="Swat";health=0;return;}
-  skin=false;meal=0;full=feeding=false;Lift();vel=Z*2;guardTime=2*Power(8);ShowNote("Second Skin   /   Meal lost");
+  skin=false;full=feeding=false;Lift();vel=Z*2;guardTime=2*Power(8);ShowNote("Second Skin   /   Meal lost");
  }
  void DrawTrail(){
   if(trailTime>0){glBegin(1);ColorOf(0x66ffe4,1,Math.Min(.65,trailTime*.2));for(int i=1;i<oldPath.Count;i++){P(oldPath[i-1]);P(oldPath[i]);}glEnd();}
@@ -173,7 +174,7 @@ partial class Flight {
   pos=new V(-8,-.5,1.12);UpdateNearby();DashGene();Check(echo>0&&lure.y>0,"puppeteer");
   build.Clear();build.AddRange(new int[]{6,7,8,0});onPond=true;still=.18;Check(SightFactor()==0,"mirror");
   draft=2;brood=5;Deal();PickGene(0);Check(draft==3,"replacement");protectedSlot=1;PickGene(1);Check(draft==3,"lock");PickGene(2);Check(build.Count==4&&draft==0,"replacement commit");
-  picks=1;chosenMask=0;Choose(1);Check(!choosing,"core boost after adaptation");build.Clear();build.Add(9);Reset();air=false;pos=new V(10.64,-.17,4.219+.0725+R);pitch=-1.5;Step(.002);clicked=true;Step(.002);Check(feeding,"small probe "+pos.z+" "+(feet==null?"null":feet.kind)+" "+canPierce+" "+air+" "+fall+" "+Aim.Dot(normal)+" "+vel.Len+" "+R+" "+choosing+" "+full+" "+space+" "+cd);
+  picks=1;chosenMask=0;Choose(1);Check(!choosing,"core boost after adaptation");build.Clear();build.Add(9);Reset();energy=.5;air=false;pos=new V(10.64,-.17,4.219+.0725+R);pitch=-1.5;Step(.002);clicked=true;Step(.002);Check(feeding,"small probe "+pos.z+" "+(feet==null?"null":feet.kind)+" "+canPierce+" "+air+" "+fall+" "+Aim.Dot(normal)+" "+vel.Len+" "+R+" "+choosing+" "+full+" "+space+" "+cd);
   sacSize.Add(.026);sacs.Add(new V());Check(Crowded(new V(.018,0,0))&&!Crowded(new V(.027,0,0)),"historic sac spacing");sacs.Clear();sacSize.Clear();
   build.Clear();nightRun=true;locations=record=0;Nursery(new V(2,2,0));Nursery(new V(-13,-1,0));Nursery(new V(-38,28,0));
   Check(!nightRun&&(record&2048)>0,"migration unlock");

@@ -1,3 +1,4 @@
+#include "Frontier.h"
 #include "FlightMode.h"
 #include "ProceduralMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -60,6 +61,9 @@ void AMosquitoPawn::Climate(double Dt){
  double Goal=81,Rate=.018;
  if(D>94&&D<238){Goal=62-.58*P.Z;Rate=.24+.003*FMath::Clamp(P.Z,0.,110.);}
  if(D>=238){Goal=121;Rate=.39;}
+ if(Frontier::Outside(P.X,P.Y)>20){
+  int K=Frontier::Style(P.X,P.Y);Goal=K==3?32:K==1?119:K==5?99:79;Rate=K==1||K==3?.18:.045;
+ }
  Goal=Weather.Ambient(Goal);Rate=Weather.Rate(Rate);
  if(FVector::Dist(P,FVector(11,-2.97,.96))<2.4){Goal=115;Rate=.62;}
  if(Spring||Oasis){Goal=Spring?82:72;Rate=1.65;}
@@ -67,6 +71,7 @@ void AMosquitoPawn::Climate(double Dt){
  double Old=BodyF;
  BodyF=FMath::Clamp(BodyF+Trend*FMath::Min(FMath::Abs(Goal-BodyF),Rate*Dt*(Trend*Thermal>0?1./StarPower():StarPower())),40.,110.);
  Thermal=(BodyF-75)/35;
+ if(Exotic(4)&&BodyF==40&&!Flying&&!Falling&&VelocityMM.Size()<1){Extreme=0;return;}
  if(BodyF==40||BodyF==110){
   double Before=Extreme;
   Extreme+=FMath::Max(0.,Dt-FMath::Abs(BodyF-Old)/Rate);

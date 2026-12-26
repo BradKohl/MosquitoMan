@@ -5,14 +5,14 @@ partial class Flight{
  void PierceTest(){
   foreach(var animal in life)if(animal.kind!="damselfly")
    Check(Array.Exists(vessels,v=>(int)v[0]==animal.track),"circulation "+animal.kind+" "+animal.track);
-  Reset();flightClock=0;Animate();
+  Reset();energy=.5;flightClock=0;Animate();
   var bear=motions[967].parts[0];
   Check(bear.kind=="pet"&&Array.FindAll(vessels,v=>v[0]==967).Length==13,"river bear circulation");
   pos=bear.p+Z*(bear.h.z+R);air=false;pitch=-Pi/2;UpdateNearby();Step(.001);
   Check(feet==bear&&canPierce,"river bear landing");
   clicked=true;Step(.001);Check(feeding,"river bear latch");
-  clicked=true;Step(.001);full=true;clicked=true;Step(.001);Check(!feeding&&biteIssue.Contains("Full"),"full meal feedback");
-  Reset();air=fall=false;zoom=0;pitch=-Pi/2;var skin=new Body("pet,884422,0,0,50,.4,.4,.4");
+  clicked=true;Step(.001);health=energy=1;clicked=true;Step(.001);Check(!feeding&&biteIssue.Contains("Full"),"full meal feedback");
+  Reset();health=.4;air=fall=false;zoom=0;pitch=-Pi/2;var skin=new Body("pet,884422,0,0,50,.4,.4,.4");
   pos=skin.p+Z*(.2+R);UpdateNearby();nearby.Add(skin);
   keys.Add(System.Windows.Forms.Keys.Up);surge=4;vel=heading;
   Step(.05);Check(Math.Abs(pos.x-.00045*BodyScale)<.000001,"50ms precision tap");
@@ -43,10 +43,15 @@ partial class Flight{
    V n=speed==1?new V(1,0,0):SurfacePoint(branch,0,targetPart.h,0).Unit;
    pos=targetPart.p+n*(.2+R);air=false;normal=up=n;heading=n.Cross(Z).Unit;pitch=-Pi/2;health=energy=.01;
    UpdateNearby();nearby.Add(targetPart);Step(.001);clicked=true;
-   int ticks=0;while(!full&&ticks<5010){Step(.001);ticks++;}
-   Check(flow==speed&&Math.Abs(ticks-5000/speed)<=1&&Math.Abs(health-.51)<.002&&Math.Abs(energy-.51)<.002,"feed "+speed+"x ticks="+ticks+" rate="+flow);
+   int ticks=0;while(!full&&ticks<10020){Step(.001);ticks++;}
+   Check(flow==speed&&Math.Abs(ticks-9900/speed)<=2&&health==1&&energy==1&&air==(speed>1||capillary),"feed "+speed+"x ticks="+ticks+" rate="+flow);
    double duration=speed==4?16:speed==2?8:0;
    Check(Math.Abs(surge-Math.Max(0,duration-ticks*.001))<.003,"vessel boost duration");
+   if(speed==1){
+    health=.997;energy=1;clicked=true;Step(.001);Check(feeding,"can refill before laying");
+    for(int i=0;i<32&&feeding;i++)Step(.001);
+    Check(Sated&&!feeding&&!air,"short health-only refill");
+   }
    nearby.Remove(targetPart);
   }
   foreach(int kind in new[]{1,2,4}){

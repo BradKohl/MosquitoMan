@@ -348,9 +348,9 @@ partial class Flight {
   }
   Reset();flightClock=0;Animate();PeopleTick(0,true);
   Body worm=motions[843].parts[8];
-  pos=worm.p+Z*(worm.h.z+R);air=fall=false;zoom=0;pitch=-Pi/2;UpdateNearby();
+  energy=.5;pos=worm.p+Z*(worm.h.z+R);air=fall=false;zoom=0;pitch=-Pi/2;UpdateNearby();
   Step(.002);Check(Edible(feet)&&feet.track==843&&canPierce,"land on worm");
-  clicked=true;Step(.002);Check(feeding&&meal>0,"worm feeding");Reset();
+  clicked=true;Step(.002);Check(feeding&&energy>.5,"worm feeding");Reset();
   Console.WriteLine("17 predator pairings, evasive prey and worm-only invertebrate feeding passed");
  }
  void MemoryTest(){

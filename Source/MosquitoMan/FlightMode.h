@@ -29,6 +29,8 @@ struct FFlightCourse {
  int BestMs=0;
  bool Won=false;
 };
+struct FCacheSpot {FVector P;int Zone;bool Open=false;};
+struct FExoticInfo {FString Title,Detail;int Grade;};
 struct FGoldPickup {int Id=0,Track=0; FVector Anchor=FVector::ZeroVector,Last=FVector::ZeroVector;};
 struct FWorldSurface {
  TWeakObjectPtr<USceneComponent> Frame;
@@ -152,7 +154,7 @@ public:
  bool Feeding=false, Full=false;
  bool NearFood=false, OnFood=false, CanPierce=false;
  int32 MealsLearned=0;
- float Meal=0;
+ bool Sated()const{return Health>=1&&Energy>=1;}
  TArray<FFlightCourse> Courses;
  int NextGate=0,CourseId=0;
  double RaceTime=0,Party=0;
@@ -165,7 +167,31 @@ public:
  float BiomeAge=0,ArrivalTime=0,StarTime=0;
  bool Continuous=false;
  FVector PreviousFlight=FVector::ZeroVector;
+ TArray<FCacheSpot> Chests;
+ TArray<FExoticInfo> Specials;
+ TArray<int> Offers;
+ int LibraryMask=0,Equipped=0,Opened=0,PanelMode=0,BookPage=0,PickIndex=0,CurrentChest=-1,CloseBox=-1,Stacks=0;
+ bool InheritPending=false,NearGround=false,PrevBoost=false,HomeSeen=false,AwayTrip=false,FixedPos=false,RedSurge=false;
+ double Records[7]={},Nonstop=0,Trip=0,Depth=0,SaveIn=0,Cloak=0,AfterTime=0,CoolBurn=0,TapBoost=-20;
+ FVector LastFix=FVector::ZeroVector;
+ void ReadExpedition();
+ void SaveExpedition();
+ void TrackStats(double Dt);
+ void PowerTick(double Dt,bool Boosting);
+ bool CabinetKeys(APlayerController* PC);
+ void SetPanel(APlayerController* PC,int Mode);
+ void TakePower(APlayerController* PC,int Index);
+ bool Exotic(int Id)const{return (Equipped&(1<<Id))!=0;}
+ bool Fusion(int Id)const;
+ double ExoticSpeed()const{return (Exotic(0)&&NearGround?1.38:1)*(1+.09*Stacks)*(AfterTime>0?1.85:1);}
  void ReadGold();
+ void InitFrontier(USceneComponent* Root);
+ void StreamFrontier();
+ FIntPoint LastTile=FIntPoint(MAX_int32,MAX_int32);
+ TWeakObjectPtr<USceneComponent> FrontierRoot;
+ TWeakObjectPtr<class UProceduralMeshComponent> WildTiles[81];
+ UPROPERTY() TObjectPtr<class UMaterialInterface> FrontierMaterial;
+ TArray<double> Border;
  int CurrentBiome()const;
  FVector StarAt(const FGoldPickup& G)const;
  void Discover(float Dt);
@@ -186,7 +212,6 @@ public:
  FString Cause=TEXT("Hunger"),Note;
  bool Gene(int32 I)const{return Genes.Contains(I)||(I==0&&Genes.Contains(9));}
  bool Hybrid(int32 I)const{return Gene(I*2)&&Gene(I*2+1);}
- float Capacity()const{return 2.f+3.f*BodyScale;}
  void StartLineage();
  void Deal();
  void PickGene(int32 I);
@@ -359,6 +384,7 @@ class AFlightHUD : public AHUD {
 public:
  virtual void DrawHUD() override;
  UPROPERTY() TObjectPtr<class UTexture2D> MistSprite;
+ void DrawCabinet(AMosquitoPawn* M);
  void DrawGold(AMosquitoPawn* M);
  void DrawSurge(AMosquitoPawn* M);
  void DrawPreview(AMosquitoPawn* M);

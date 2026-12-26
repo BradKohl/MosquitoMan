@@ -52,6 +52,9 @@ partial class Flight{
   double target=81,rate=.018;
   if(d>94&&d<238){target=62-.58*pos.z;rate=.24+.003*Math.Min(110,Math.Max(0,pos.z));}
   if(d>=238){target=121;rate=.39;}
+  if(Frontier.Outside(pos.x,pos.y)>20){
+   int k=Frontier.Style(pos.x,pos.y);target=k==3?32:k==1?119:k==5?99:79;rate=k==1||k==3?.18:.045;
+  }
   target=sky.Ambient(target);rate=sky.Rate(rate);
   if((pos-new V(11,-2.97,.96)).Len<2.4){target=115;rate=.62;}
   if(spring||oasis){target=spring?82:72;rate=1.65;}
@@ -59,6 +62,7 @@ partial class Flight{
   double old=bodyF;
   bodyF=Math.Max(40,Math.Min(110,bodyF+trend*Math.Min(Math.Abs(target-bodyF),rate*dt*(trend*thermal>0?1/StarPower:StarPower))));
   thermal=(bodyF-75)/35;
+  if(bodyF==40&&Exotic(4)&&!air&&!fall&&vel.Len<.05){extreme=0;return;}
   if(bodyF==40||bodyF==110){
    double before=extreme;
    extreme+=Math.Max(0,dt-Math.Abs(bodyF-old)/rate);

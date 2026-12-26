@@ -125,7 +125,7 @@ partial class Flight{
  }
  void MixBlock(bool environment=false){
   int mode=slow>0?3:threat>0||alert>.12?2:!air?1:nightScore||sky.daylight<.35?4:0;
-  int region=CurrentBiome();
+  int region=Math.Min(12,CurrentBiome());
   double fade=MusicOff?.001:mode==2||mode==3?.00045:.000059;
   double response=MusicOff?.001:mode==3?.00095:mode==2?.00022:.000059;
    double approach=threat>0?1-threat/.36:0;

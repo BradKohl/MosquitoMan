@@ -7,7 +7,7 @@ partial class Flight {
  double Blue {get{return cycle<=20?cycle/20:(25-cycle)/5;}}
  bool Ready {get{return cycle==20&&!draining&&eggs<10;}}
  void EggClock(double dt){
-  if(!draining)cycle=Math.Min(20,cycle+dt*StarPower*(air?2:1));
+  if(!draining)cycle=Math.Min(20,cycle+dt*StarPower*(Exotic(9)?2:1)*(air?2:1));
   if(!draining&&cycle>20-1e-9)cycle=20;
  }
  string SwarmFile {get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Saved","Swarm.txt");}}
@@ -47,7 +47,7 @@ partial class Flight {
  double Power(int gene){return (1+geneBonus[gene])*StarPower;}
  void Hatch(){
   if(royal){royal=false;Reset();health=.5;cause="Hunger";return;}
-  SampleFlight(0,true);
+  NewBrood();SaveStats();SampleFlight(0,true);
   RecordDeath();
   deathFrame=0;exposure=tension=0;hitFrame=12000;pulse=1;
   inheritedEggs=EggCount;brood=eggs;swarm+=brood;eggs=0;picks=Choices(brood);chosenMask=0;mutation=0;

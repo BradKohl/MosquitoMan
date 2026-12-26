@@ -17,9 +17,10 @@ partial class Flight {
  string discoveries;
  V previousFlight;
  bool continuous;
- static readonly string[] regions={"Meadow","Woodland","Sunlit Coast","Riverlands","Frost Peaks","Amber Desert","Eastborough","Cypress Fen"};
+ static readonly string[] regions={"Meadow","Woodland","Sunlit Coast","Riverlands","Frost Peaks","Amber Desert","Eastborough","Cypress Fen","Everglades"};
  int CurrentBiome(){
   double x=pos.x,y=pos.y;
+  if(x< -152&&Math.Abs(y)<62)return 13;
   return y< -238?10:y< -94?9:y>87?7:x< -89&&y> -61&&y<54?12:
    x>78||(x>42&&x<68&&Math.Abs(y)<16)?11:
    (x>=-76&&x<=46&&Math.Abs(y-52)<7)||(Math.Abs(x-44)<7&&y>=48)?8:
@@ -125,7 +126,7 @@ partial class Flight {
     if(line.Length<2||!int.TryParse(line.Substring(1),out id))continue;
     if(line[0]=='S'&&id>=1&&id<=gold.Count){starsFound.Add(id);if(id>50)routes[id-51].won=true;}
     if(line[0]=='C'&&id>=1&&id<=routes.Count)routes[id-1].won=true;
-    if(line[0]=='B'&&id>=5&&id<=12)visited.Add(id);
+    if(line[0]=='B'&&id>=5&&id<=13)visited.Add(id);
    }
   }catch(IOException){}catch(UnauthorizedAccessException){}
  }
@@ -142,7 +143,7 @@ partial class Flight {
   if(lastBiome!=region){lastBiome=region;regionAge=0;arrivalTime=0;}
   regionAge+=dt;
   // Ignore a one-frame crossing or a jump between tour stops.
-  if(regionAge>.22&&starTimer<=0&&visited.Add(region)){
+  if(Frontier.Outside(pos.x,pos.y)==0&&regionAge>.22&&starTimer<=0&&visited.Add(region)){
    Remember("B"+region);arrival=region;arrivalTime=3.25;arrivalFrame=0;
   }
   CourseTick(dt);
@@ -257,11 +258,11 @@ partial class Flight {
   starsFound.Clear();routes[0].won=false;routes[0].best=0;File.Delete(file);
   Remember("S50");LoadDiscoveries(file);Check(starsFound.Contains(50)&&!routes[0].won,"legacy save");
   routes[0].won=true;Remember("C1");
-  Reset();Animate();V before=gold[4].At(this);flightClock+=1;Animate();Check((gold[4].At(this)-before).Len>.01,"swan follows");Check(gold.Count==58,"58 stars");
+  Reset();Animate();V before=gold[4].At(this);flightClock+=1;Animate();Check((gold[4].At(this)-before).Len>.01,"swan follows");Check(gold.Count==59,"59 stars");
   ValidateRoutes();
   var seen=new HashSet<int>();
   foreach(var g in gold){
-   Check(seen.Add(g.id)&&g.id>=1&&g.id<=58,"unique star");
+   Check(seen.Add(g.id)&&g.id>=1&&g.id<=59,"unique star");
    V p=g.At(this);
    if(g.track>0)continue;
    foreach(var b in yard){
@@ -275,8 +276,8 @@ partial class Flight {
    foreach(var g in gold){
     pos=g.At(this);continuous=false;Discover(.3);Discover(.01);
    }
-   Check(starsFound.Count==58&&StarPower==1.58&&Reserve==2.16,"gold cap");
-   starsFound.Clear();LoadDiscoveries(file);Check(starsFound.Count==58,"reload");
+   Check(starsFound.Count==59&&Math.Abs(StarPower-1.59)<.00001&&Math.Abs(Reserve-2.18)<.00001,"gold cap");
+   starsFound.Clear();LoadDiscoveries(file);Check(starsFound.Count==59,"reload");
    starsFound.Clear();visited.Clear();starTimer=arrivalTime=0;lastBiome=-2;continuous=false;
    var first=gold[0];pos=first.anchor+Z;Discover(.3);pos=first.anchor-Z;Discover(.05);Check(starsFound.Count==1,"swept star");
    var second=gold[1];continuous=false;

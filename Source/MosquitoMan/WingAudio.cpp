@@ -11,7 +11,7 @@ void AMosquitoPawn::MixScore(){
  if(!IsValid(ScoreWave)||!IsValid(ScoreVoice))return;
  const bool Silent=QuietScore||MasterMute;
  const int32 Mode=Slow>0?3:Threat>0||Alert>.12f?2:!Flying?1:(NightScore||Weather.daylight<.35)?4:0;
- const int Region=CurrentBiome();
+ const int Region=FMath::Min(12,CurrentBiome());
  const float Fade=Silent?.001f:(Mode==2||Mode==3)?.00045f:.000059f;
  const float Response=Silent?.001f:Mode==3?.00095f:Mode==2?.00022f:.000059f;
  for(int32 Count=0;Count<4 && ScoreWave->GetAvailableAudioByteCount()<7680;++Count){
@@ -131,6 +131,7 @@ void AMosquitoPawn::EndPlay(const EEndPlayReason::Type Reason){
  if(IsValid(WingVoice))WingVoice->Stop();
  if(IsValid(ScoreVoice))ScoreVoice->Stop();
  SaveHabitat();
+ if(Specials.Num())SaveExpedition();
  Super::EndPlay(Reason);
 }
 

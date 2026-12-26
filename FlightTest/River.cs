@@ -58,18 +58,20 @@ partial class Flight {
   foreach(var c in life)if(c.flyingBird){
    var track=motions[c.track];
    bool coast=false,inland=false;
+   bool farmHen=c.kind=="chicken"&&track.At(0).delta.x< -75;
    V previous=track.At(-1.0/24).delta;
    for(int i=0;i<(track.data.Length-2)/5;i++){
     var next=track.At(i/24.0);
     Check(next.Rotate(new V(1,0,0)).Dot(next.delta-previous)>0,"forward heading "+c.kind);
     previous=next.delta;
+    if(farmHen)Check((previous-new V(-80,-55.35,.23)).Len<1.7,"farm hen stays near barn");
     if(previous.y>91)coast=true;
     if(previous.y<65)inland=true;
     if(c.kind=="gull")Check(previous.y>=91&&previous.y<=134,"gull range");
    }
-   Check(coast&&(c.kind=="gull"||inland),"cross-biome route "+c.kind);
+   if(!farmHen)Check(coast&&(c.kind=="gull"||inland),"cross-biome route "+c.kind);
   }
-  Check(riverHunters.Count==28,"river and fen predators");
+  Check(riverHunters.Count==48,"river and fen predators");
   var frog=riverHunters.Find(c=>c.kind=="bullfrog");
   pos=motions[frog.track].current.Apply(frog.nose);RiverTick(.001);
   Check(health==0&&cause=="Bullfrog","bullfrog strike");Reset();

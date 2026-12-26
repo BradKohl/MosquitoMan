@@ -274,7 +274,7 @@ partial class Flight {
    Check(flower.parts.Count==10&&(flower.current.Apply(flower.pivot)-flower.pivot).Len<1e-8,"flower anchored");
    shot("Wind"+j);
   }
-  Reset();pos=new V(10.64,-.17,4.307);pitch=-1.5;Jump();
+  Reset();energy=.5;pos=new V(10.64,-.17,4.307);pitch=-1.5;Jump();
   for(int i=0;i<175;i++)Step(.002);
   space=armed=false;zoom=3;boom=stops[zoom];Step(.002);
   Check(canPierce,"third person target");shot("Ready");

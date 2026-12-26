@@ -52,7 +52,7 @@ partial class Flight {
   }catch(DllNotFoundException){reconnect=double.PositiveInfinity;}
  }
  void FocusSetting(){
-  Control[] controls={sens,fov,walkTune,fineTune,level,slowBox,heatBox,senseTime,rainTune,soundOptions[0],soundOptions[1],soundOptions[2],soundOptions[3]};
+  Control[] controls={sens,fov,walkTune,fineTune,flightTune,level,slowBox,heatBox,senseTime,rainTune,soundOptions[0],soundOptions[1],soundOptions[2],soundOptions[3]};
   for(int i=0;i<controls.Length;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
   controls[row].Focus();
  }
@@ -71,17 +71,24 @@ partial class Flight {
   forward=strafe=lookX=lookY=0;precision=false;
   if(press!=0||rt||p.lt>90||Axis(p.lx)!=0||Axis(p.ly)!=0||Axis(p.rx)!=0||Axis(p.ry)!=0)padUsed=true;
   if(choosing||menu||(press&16)!=0)yStart=-1;
+  if(overlay!=0){
+   if((press&4)!=0)CabinetKey(Keys.Left);if((press&8)!=0)CabinetKey(Keys.Right);
+   if((press&AButton)!=0)CabinetKey(Keys.Enter);
+   if((press&(BButton|16))!=0)CabinetKey(Keys.Escape);return;
+  }
+  if(menu&&(press&YButton)!=0){Overlay(1);return;}
+  if(!menu&&!choosing&&(press&XButton)!=0&&!onPond){var box=CloseChest();if(box!=null){OpenBox(box);return;}}
   if((press&16)!=0&&choosing)return;
   if((press&16)!=0){Toggle();if(menu)FocusSetting();return;}
   int dir=((press&8)!=0?1:0)-((press&4)!=0?1:0);
   if(menu){
    if((press&BButton)!=0){Toggle();return;}
-   if((press&3)!=0){row=(row+((press&1)!=0?12:1))%13;FocusSetting();}
-   if(row==4){if(dir!=0||(press&AButton)!=0)CycleDifficulty(dir!=0?dir:1);}
-   else if(row==8){rainTune.Value=Math.Max(0,Math.Min(100,rainTune.Value+dir*5));}
-   else if(row==7){senseTime.Value=Math.Max(0,Math.Min(50,senseTime.Value+dir*5));}
-   else if(row>=5){var option=row==5?slowBox:row==6?heatBox:soundOptions[row-9];if(dir!=0||(press&AButton)!=0)option.Checked=!option.Checked;}
-   else if(dir!=0){var t=row==0?sens:row==1?fov:row==2?walkTune:fineTune;t.Value=Math.Max(t.Minimum,Math.Min(t.Maximum,t.Value+dir*t.SmallChange));}
+   if((press&3)!=0){row=(row+((press&1)!=0?13:1))%14;FocusSetting();}
+   if(row==5){if(dir!=0||(press&AButton)!=0)CycleDifficulty(dir!=0?dir:1);}
+   else if(row==9){rainTune.Value=Math.Max(0,Math.Min(100,rainTune.Value+dir*5));}
+   else if(row==8){senseTime.Value=Math.Max(0,Math.Min(50,senseTime.Value+dir*5));}
+   else if(row>=6){var option=row==6?slowBox:row==7?heatBox:soundOptions[row-10];if(dir!=0||(press&AButton)!=0)option.Checked=!option.Checked;}
+   else if(dir!=0){var t=row==0?sens:row==1?fov:row==2?walkTune:row==3?fineTune:flightTune;t.Value=Math.Max(t.Minimum,Math.Min(t.Maximum,t.Value+dir*t.SmallChange));}
    return;
   }
   if(choosing){

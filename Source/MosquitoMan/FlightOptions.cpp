@@ -25,10 +25,11 @@ void FFlightOptions::Load(){
  Detected=FlightTuning::Device(Handheld,PLATFORM_MAC&&(CPU.Contains(TEXT("Apple M4"))||GPU.Contains(TEXT("Apple M4"))),PLATFORM_MAC,GPU.Contains(TEXT("Intel(R) UHD"))||GPU.Contains(TEXT("Iris"))||GPU.Contains(TEXT("Radeon(TM) Graphics")));
  TArray<FString> Data;
  FFileHelper::LoadFileToStringArray(Data,*PrefFile());
- if((Data.Num()!=14&&Data.Num()!=15&&Data.Num()!=17&&Data.Num()!=18&&Data.Num()!=19)||Data[0]!=TEXT("MM1"))return;
+ if((Data.Num()!=14&&Data.Num()!=15&&Data.Num()!=17&&Data.Num()!=18&&Data.Num()!=19&&Data.Num()!=20)||Data[0]!=TEXT("MM1"))return;
  auto Read=[&Data](int32 I,int32 A,int32 B){return FMath::Clamp(FCString::Atoi(*Data[I]),A,B);};
  if(Data.Num()>=15)Deprivation=Read(14,0,100);
- if(Data.Num()==19)RainFrequency=Read(18,0,100);
+ if(Data.Num()==20)FlightSpeed=Read(19,25,200);
+ if(Data.Num()>=19)RainFrequency=Read(18,0,100);
  if(Data.Num()>=18)SensorySlow=Read(17,0,50);
  if(Data.Num()>=17){WalkSpeed=Read(15,50,500);FootSpeed=Read(16,1,50);}
  Hardware=Read(1,0,4);Preset=Read(2,0,2);Power=Read(3,0,2);Mouse=Read(4,1,40);
@@ -37,7 +38,7 @@ void FFlightOptions::Load(){
  if(!Bias.InitFromString(Data[13])||Bias.ContainsNaN()||Bias.Size()>.35)Bias=FVector::ZeroVector;
 }
 void FFlightOptions::Save()const{
- const FString Data=FString::Printf(TEXT("MM1\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%s"),Hardware,Preset,Power,Mouse,StickSpeed,Bank,Motion,Gain,Axis,int32(Invert),int32(InvertGyro),int32(Clean),*Bias.ToString())+TEXT("\n")+FString::FromInt(Deprivation)+FString::Printf(TEXT("\n%d\n%d"),WalkSpeed,FootSpeed)+TEXT("\n")+FString::FromInt(SensorySlow)+TEXT("\n")+FString::FromInt(RainFrequency);
+ const FString Data=FString::Printf(TEXT("MM1\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%s"),Hardware,Preset,Power,Mouse,StickSpeed,Bank,Motion,Gain,Axis,int32(Invert),int32(InvertGyro),int32(Clean),*Bias.ToString())+TEXT("\n")+FString::FromInt(Deprivation)+FString::Printf(TEXT("\n%d\n%d"),WalkSpeed,FootSpeed)+TEXT("\n")+FString::FromInt(SensorySlow)+TEXT("\n")+FString::FromInt(RainFrequency)+TEXT("\n")+FString::FromInt(FlightSpeed);
  if(!FFileHelper::SaveStringToFile(Data,*PrefFile()))UE_LOG(LogTemp,Warning,TEXT("Flight preferences could not be saved"));
 }
 void FFlightOptions::Apply(AMosquitoPawn& Pilot,float Dt){
@@ -89,6 +90,7 @@ void FFlightOptions::Sample(APlayerController* PC,float Dt,float& Yaw,float& Pit
  Pitch+=FlightTuning::Rate(Rate.X,Bias.X,Dt,Factor)*(InvertGyro?-1:1);
 }
 void FFlightOptions::Adjust(AMosquitoPawn& P,int32 D){
+ if(Tab==0&&Row==12){FlightSpeed=FMath::Clamp(FlightSpeed+D*5,25,200);return;}
  if(Tab==0&&Row==11){RainFrequency=FMath::Clamp(RainFrequency+D*5,0,100);return;}
  if(Tab==0&&Row==10){SensorySlow=FMath::Clamp(SensorySlow+D*5,0,50);return;}
  switch(Tab*10+Row){

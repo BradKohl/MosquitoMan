@@ -15,7 +15,7 @@ const TCHAR* AMosquitoPawn::DifficultyName()const{
 
 void AFlightHUD::DrawSurge(AMosquitoPawn* M){
  if(M->Surge<=0||M->Choosing)return;
- const bool Red=M->SurgeDuration>=16;
+ const bool Red=M->RedSurge;
  const float U=M->Surge/M->SurgeDuration,Beat=M->SurgeDuration*(1-U)*(.65f+1.7f*(1+U));
  const float Power=FMath::Min(1.f,M->Surge)*(.29f+.71f*FMath::Pow(.5f+.5f*FMath::Cos(Beat*2*PI),5.f));
  const float W=Canvas->SizeX,H=Canvas->SizeY,S=FMath::Max(.72f,H/800);

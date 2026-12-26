@@ -39,7 +39,7 @@ partial class Flight {
    ShowNote((b.p.x< -89?"Fen amber":b.p.z<0?"Well star":b.p.y>105?"Moon pearl":"Tide amber")+"   /   Full stamina + 1 reroll");
   }
   if(guardTime>0||pos.y<88)return;
-  if(pos.y>=105&&pos.z<.056){
+  if(!Exotic(11)&&pos.y>=105&&pos.y<=310&&Math.Abs(pos.x)<=280&&pos.z<.056){
    energy=Math.Max(0,energy-dt*.46/Reserve);health-=dt*.23/Reserve;
    if(health<=0)cause="Salt spray";ShowNote("Salt spray   /   Climb above the surf",.7);
   }

@@ -12,7 +12,7 @@ partial class Flight {
  double broadTime=-1;V localCenter=new V(300,0,0);
  void UpdateNearby(){
   if((pos-localCenter).Len<.8&&flightClock-broadTime<.45)return;broadTime=flightClock;
-  nearby.Clear();localCenter=pos;
+  nearby.Clear();localCenter=pos;if(Math.Abs(pos.x)>116||pos.y>142||pos.y< -526)nearby.Add(wildFloor);
   foreach(Body b in yard){
    if(b.kind=="trim"||b.kind=="grain"||b.kind=="relic"||b.kind=="detail"||b.kind=="plume")continue;
    if(b.kind=="bat"||b.kind=="glider"||b.kind=="bird"||b.track>0&&b.kind=="pet"){nearby.Add(b);continue;}
@@ -59,7 +59,7 @@ partial class Flight {
  void SetupSlow(){
   var path=Path.Combine(Path.GetDirectoryName(fovFile),"Skeeter.txt");
   try{autoSlow=!File.Exists(path)||File.ReadAllText(path).Trim()!="0";}catch(IOException){}catch(UnauthorizedAccessException){}
-  var cb=slowBox=new CheckBox{Checked=autoSlow,Text="Auto Skeeter-Time",Width=210};
+  var cb=slowBox=new CheckBox{Checked=autoSlow,Text="Auto Skeeter-Time [F]",Width=210};
   cb.CheckedChanged+=(o,e)=>{
    autoSlow=cb.Checked;slow=0;
    try{Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllText(path,autoSlow?"1":"0");}catch(IOException){}catch(UnauthorizedAccessException){}

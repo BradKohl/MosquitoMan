@@ -1,6 +1,20 @@
-# Mosquito Man 0.35 / Golden Circuit
+# Mosquito Man 0.36 / Wild Horizons
 
-Eight hidden routes span the world. Fly through the sparkling ring toward the dimmer rings, then follow the rising chimes. Course clocks measure real time. Crossing the start again restarts the clock. Respawning or flying more than 36 metres from the next ring clears an attempt. Your fastest finish for each course survives restarts. Replays celebrate with fireworks and confetti too.
+Extract the full archive to a writable folder and run FirstBlood.exe on Windows. Keep your Saved folder when upgrading. This package also includes the Unreal 5.8 project source. The Windows executable is the standalone version.
+
+- Press P or click the trophy to view records. Left and right switch between the expedition log and genetic library. On a controller open settings then press Y. B closes the log.
+- Approach a glowing chest and press E or Xbox X. Choose with 1-3, a click, or D-pad and A. Each of the nine regions has three chests and a local gene. Choose one of up to three options. Each selected gene lasts this life and enters the library. Five pairs activate hybrid effects automatically. After evolution, inherit one of up to three previously collected genes. All chests reset each generation.
+- Head west through Cypress Fen into the Everglades for the Sawgrass Drift course. Look for spoonbills, white ibises and crocodiles among the reeds. Follow the dirt spur from the western bend of the campsite road to the red dairy barn and silo near the mountains.
+- Fly past the inhabited map to enter the Wastelands. Six procedural terrain types stream around you. Return alive to save return records. Tour jumps interrupt expeditions.
+- F toggles Auto Skeeter-Time. On Xbox hold Y during flight. Flight speed ranges from 25% to 200% in settings.
+- Land on exposed skin or fur, stop, look down at your feet and click or press RT. Feeding continues until both health and stamina reach 100%, unless interrupted. Click again to release. Completing a capillary, vein or artery feed launches you into flight. Skin feeds leave you perched. V shows vessels.
+- Direct impacts scale with the square of excess closing speed plus a small linear cost. A plain 16 m/s boost costs about 5% health on Explore. A 40 m/s surge costs about 31%. Glancing blows use only the speed into the surface.
+
+The prebuilt Yard CSV files are included. For data generation after the original fen, run glades.js, gladeFauna.js, homestead.js and vascular.js in order. Run the append scripts once on the original data only.
+
+## Golden Circuit
+
+Nine hidden routes span the world. Fly through the sparkling ring toward the dimmer rings, then follow the rising chimes. Course clocks measure real time. Crossing the start again restarts the clock. Respawning or flying more than 36 metres from the next ring clears an attempt. Your fastest finish for each course survives restarts. Replays celebrate with fireworks and confetti too.
 
 Each first finish reveals one Golden Star just beyond the last ring. Miss it and you can return later. Progress from Skyline carries forward. Older versions kept times only in memory, so existing players can set their first saved best on their next lap.
 

@@ -20,7 +20,7 @@ void AMosquitoPawn::CoastTick(float Dt){
   NoteTime=3;
  }
  if(GuardTime>0||Here.Y<88000)return;
- if(Here.Y>=105000&&Here.Z<56){
+ if(!Exotic(11)&&Here.Y>=105000&&Here.Y<=310000&&FMath::Abs(Here.X)<=280000&&Here.Z<56){
   Energy=FMath::Max(0.f,Energy-Dt*.46f/Reserve());Health-=Dt*.23f/Reserve();
   if(Health<=0)Cause=TEXT("Salt spray");
   Note=TEXT("Salt spray   /   Climb above the surf");NoteTime=.7f;

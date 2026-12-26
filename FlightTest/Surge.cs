@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Windows.Forms;
 partial class Flight{
+ bool redSurge;
  static readonly string[] levels={"Explore","Scout","Hunter","Survivor","Nightmare"};
  static readonly double[] burn={1,1.5,2.25,3.5,5},boostCost={1,1.3,1.7,2.2,3},recovery={1,.88,.75,.6,.45};
  int difficulty;
@@ -32,20 +33,29 @@ partial class Flight{
   Climate(dt);if(extreme>=15)return;
   double regen=StarPower*.5*recovery[difficulty]*(1+.25*(thermal>.01?thermal:0)),drain=2*burn[difficulty]/StarPower;
   double metabolism=Math.Abs(thermal)<.01?1:1+.43*thermal;
+  if(!moving&&!air&&!fall){
+   if(Exotic(7))metabolism*=.1;
+   if(Combo(4)&&bodyF<=42)metabolism=0;
+   if(Exotic(10)&&riding!=null&&(riding.kind=="wood"||riding.kind=="crown"))regen*=6;
+   if(Exotic(16)&&onPond)regen*=8;
+  }
+  if(Exotic(14)&&thermal>0)metabolism=1;
+  if(feeding&&Combo(2))regen*=1.5;
   health=Math.Min(1,health+dt*(feeding?flow*regen*(swarm>=5?.26:.2):-drain*metabolism/(1800+450*Rank(1))/Reserve));
-  double rate=feeding?.2*flow*regen:air?-drain/Reserve*(1+.56*(thermal<-.01?-thermal:0))*(boosting?boostCost[difficulty]:1)/(450*(1+Math.Min(50,swarm)*.01)):
+  double rate=feeding?.2*flow*regen:air?-drain/Reserve*(1+.56*(thermal<-.01&&!Exotic(13)?-thermal:0))*(boosting?boostCost[difficulty]:1)/(450*(1+Math.Min(50,swarm)*.01)):
     fall?0:regen/(!moving?120:boosting?600:300);
+  if(Exotic(3)&&air&&!roof&&sky.daylight>.6&&sky.front<.15)rate+=Combo(3)?.024:.012;
   energy=Math.Max(0,Math.Min(1,energy+dt*rate));
  }
  void StartRush(){
   if((flow!=2&&flow!=4)||veinUsed)return;
-  surge=surgeDuration=(flow==4?16:8)*StarPower;veinUsed=true;
+  redSurge=flow==4;surge=surgeDuration=(flow==4?16:8)*StarPower*(Exotic(12)?2:1);veinUsed=true;
  }
  void RedArc(V a,V b,double scale,double strength){
   V d=(b-a).Unit;V n=new V(-d.y,d.x,0);
   for(int k=0;k<3;k++){
    V w=n*(scale*(k==0?7:k==1?3:.95));
-   ColorOf(surgeDuration>=16?(k==2?0xffb8a5:0xff0711):(k==2?0xf0c2ff:0x9d14ff),1,strength*(k==0?.14:k==1?.45:.97));
+   ColorOf(flow==4?(k==2?0xffb8a5:0xff0711):(k==2?0xf0c2ff:0x9d14ff),1,strength*(k==0?.14:k==1?.45:.97));
    Tri(a-w,a+w,b+w);Tri(a-w,b+w,b-w);
   }
  }
@@ -63,7 +73,7 @@ partial class Flight{
    double size=vertical?h:w;
    for(int i=0;i<12;i++){
     V a=basePoint+inward*(i*scale*3),b=a+along*size,c=inward*(scale*3);
-    ColorOf(surgeDuration>=16?0xff0017:0x8310ff,1,power*.49*(1-i/12.0)*(1-i/12.0));Tri(a,b,a+c);Tri(b,a+c,b+c);
+    ColorOf(redSurge?0xff0017:0x8310ff,1,power*.49*(1-i/12.0)*(1-i/12.0));Tri(a,b,a+c);Tri(b,a+c,b+c);
    }
    V p=basePoint;
    int count=(int)(size/(16*scale));

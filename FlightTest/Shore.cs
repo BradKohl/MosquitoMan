@@ -39,7 +39,7 @@ partial class Flight {
    double r=b.h.x+(b.topRadius-b.h.x)*u;
    V axisPoint=b.p+(Z+b.lean)*(b.h.z*(2*u-1));
    Reset();pos=axisPoint+new V(r+.013,0,0);air=true;vel=new V(-5,0,0);guardTime=0;
-   Step(.001);Check(health<.99&&b.Gap(pos,out n)>=R-.0002,"pine impact "+kind);
+   Step(.001);Check(health>.98&&health<.9999&&b.Gap(pos,out n)>=R-.0002,"pine impact "+kind);
    Reset();pos=axisPoint+new V(r+.09,0,0);air=true;vel=new V(-16,0,0);guardTime=1;
    for(int tick=0;tick<14;tick++)Step(.0007);
    Check(b.Gap(pos,out n)>=R-.0002&&pos.x>axisPoint.x,"boost blocked "+kind);
