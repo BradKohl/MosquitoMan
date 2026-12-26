@@ -1,4 +1,10 @@
-# Mosquito Man 0.36 / Wild Horizons
+# Mosquito Man: The Flying Syringe
+
+A first-person mosquito stealth roguelike. Explore the landscape, feed, lay eggs and evolve the swarm.
+
+[Browse the release history and checkout instructions](RELEASES.md)
+
+## 0.36 / Wild Horizons
 
 Extract the full archive to a writable folder and run FirstBlood.exe on Windows. Keep your Saved folder when upgrading. This package also includes the Unreal 5.8 project source. The Windows executable is the standalone version.
 

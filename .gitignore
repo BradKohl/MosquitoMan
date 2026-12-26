@@ -1,0 +1,17 @@
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/.vs/
+/*.png
+/*.wav
+/FlightCheck.exe
+/Listen.exe
+/RecessCheck.exe
+*.sln
+*.xcodeproj/
+*.xcworkspace/
+.DS_Store
+*.p12
+*.mobileprovision
+.env
