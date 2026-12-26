@@ -1,4 +1,4 @@
-# Mosquito Man 0.30 / Market Street and Cypress Fen
+# Mosquito Man 0.31 / Surface movement
 
 Tap Insert after choosing a founder. The first five stops are the villas, Market Street, Skyline Avenue, Cypress Fen and Bullfrog Pool. The town has eight walk-in shops and seven towers. Cross streets connect both avenues to the residential road, school and beach. School hours are the best time to see clerks restocking and shoppers at the counters. The office and apartment interiors are open for exploration.
 
@@ -75,7 +75,7 @@ At either limit, the red line below the temperature gauge counts down 15 seconds
 
 ## Wild Memory
 
-For vein alignment, land, scroll all the way into first person and look steeply down at your feet. The arrow keys, WASD and left stick now move at 7.5 mm per second at normal body size. Release to stop immediately, then click to feed. Look up, zoom out or take off to regain speed. Explicit dashes and jumps remain available.
+For vein alignment, land, scroll all the way into first person and look steeply down at your feet. The default walk is 200 mm/s. In first person, the arrow keys, WASD and left stick ease from full walk speed at 26 degrees down to 104.5 mm/s at 45 degrees and 9 mm/s at 64 degrees or steeper. These speeds assume normal body size and no boosts. The angle follows the surface under your feet. Release to stop immediately, then click to feed. Look up, zoom out or take off to regain speed. Explicit dashes and jumps remain available.
 
 Watch the banks from Kingfisher Bridge. Hungry predators select targets by diet, distance and previous encounters. Animals steer within their home ranges, flee familiar threats earlier and seek out friends. Birds keep their flight paths and can change altitude. Smaller prey are absent for 12 to 20 seconds after capture and get a grace period on return. Birds and rodents escape from close calls. The animal carrying you cannot be taken.
 

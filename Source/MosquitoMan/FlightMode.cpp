@@ -518,22 +518,29 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  const FVector Side=FRotationMatrix(PC->GetControlRotation()).GetUnitAxis(EAxis::Y);
  if(Key(EKeys::W)||Key(EKeys::S)||Key(EKeys::Up)||Key(EKeys::Down)||FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))>.2f)CruiseInput=0;
  bool Run=Key(EKeys::LeftShift)||Key(EKeys::Gamepad_LeftThumbstick)||FMath::Abs(CruiseInput)==2;
- const bool Precise=!Flying&&!Falling&&ZoomLevel==0&&Eye.Dot(Surface)<-.84;
- const FVector Along=Precise?FVector::CrossProduct(Side,Surface).GetSafeNormal():Eye;
+ const bool Walking=!Flying&&!Falling&&ZoomLevel==0&&!Run;
+ const double Down=!Flying&&!Falling&&ZoomLevel==0?-Eye.Dot(Surface):0.;
+ const double AngleDown=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Down,0.,1.)));
+ const double AimBlend=Run?(Down>.84?1.:0.):FMath::SmoothStep(26.,64.,AngleDown);
+ const bool Precise=AimBlend>=1.;
+ // Use the surface tangent so pitch doesn't reduce forward speed a second time.
+ const FVector Along=Precise?FVector::CrossProduct(Side,Surface).GetSafeNormal():
+  Walking?FVector::VectorPlaneProject(Eye,Surface).GetSafeNormal():Eye;
  FVector Wish=Along*((CruiseInput>0||Key(EKeys::W)||Key(EKeys::Up))-(CruiseInput<0||Key(EKeys::S)||Key(EKeys::Down)))+Side*((Key(EKeys::D)||Key(EKeys::Right))-(Key(EKeys::A)||Key(EKeys::Left)));
  Wish+=Along*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))+Side*FlightTuning::Stick(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX));
  if(Flying)Wish+=FVector::UpVector*((Key(EKeys::Q)||Key(EKeys::Gamepad_RightShoulder))-(Key(EKeys::Z)||Key(EKeys::Gamepad_LeftShoulder)));
  else Wish=FVector::VectorPlaneProject(Wish,Surface);
  Wish=Wish.GetClampedToMaxSize(1.);
- double Speed=Flying?((Key(EKeys::LeftControl)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.35f)?320.:Run?16000.:2000.):Run?1200.:440.;
+ double Speed=Flying?((Key(EKeys::LeftControl)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.35f)?320.:Run?16000.:2000.):Run?1200.:200.;
  if(!QuietFlight)Speed*=1.+1.5*FMath::Min(1.f,Surge*.5f);
  if(WakeTime>0)Speed*=1.6;
  if(Full&&Gene(2))Speed*=1.+.18*Power(2);
  if(Flying&&!QuietFlight)Speed*=FlightGain();
  Speed*=1.+.12*Rank(0);
+ Speed=FMath::Lerp(Speed,9.*BodyScale,AimBlend);
  if(Dash<.46f){
   if(Falling)VelocityMM+=(Wish*3000.-FVector::UpVector*8000.)*Dt;
-  else if(Precise)VelocityMM=Wish*(7.5*BodyScale);
+  else if(Precise)VelocityMM=Wish*(9.*BodyScale);
   else VelocityMM=FMath::VInterpTo(VelocityMM,Wish*Speed,Dt,(Flying?10.f:28.f)*(1.f+.2f*Rank(2)));
  }
  FHitResult Hit;

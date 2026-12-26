@@ -293,13 +293,20 @@ void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolu
  V side=up.Cross(heading);
  V wish=((air?Aim:heading)*TravelAxis()+side*((K(Keys.D)||K(Keys.Right)?1:strafe)-(K(Keys.A)||K(Keys.Left)?1:0))+Z*(air?((K(Keys.Q)?1:0)-(K(Keys.Z)?1:0)):0));if(wish.Len>1)wish=wish.Unit;
  bool run=K(Keys.ShiftKey)||Math.Abs(cruiseInput)==2;
- double speed=air?(K(Keys.ControlKey)?.32:run?16:2):(run?1.2:.44);
+ double speed=air?(K(Keys.ControlKey)?.32:run?16:2):(run?1.2:.20);
  if(!K(Keys.ControlKey)&&wish.Len>.01)speed*=RushSpeed;
  if(wake>0)speed*=1.6;
  if(full&&Has(2))speed*=1+.18*Power(2);
  if(air&&!K(Keys.ControlKey))speed*=FlightGain;
- speed*=1+.12*Rank(0);if(dodge>0)dodge-=dt;
- else if(ground&&zoom==0&&Aim.Dot(normal)<-.84)vel=wish*(.0075*BodyScale);
+ speed*=1+.12*Rank(0);
+ // Ease from walking to a body-scaled microstep, relative to the contact surface.
+ double down=ground&&zoom==0?-Aim.Dot(normal):0;
+ double blend=run?(down>.84?1:0):Math.Max(0,Math.Min(1,(Math.Asin(Math.Max(0,Math.Min(1,down)))*180/Pi-26)/38));
+ blend=blend*blend*(3-2*blend);
+ double fine=.009*BodyScale;
+ speed+=(fine-speed)*blend;
+ if(dodge>0)dodge-=dt;
+ else if(blend>=1)vel=wish*fine;
  else if(fall)vel=vel+ (Z*(-8)+wish*3)*dt;
  else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*Rank(2)));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
