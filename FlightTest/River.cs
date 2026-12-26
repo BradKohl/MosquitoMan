@@ -69,7 +69,7 @@ partial class Flight {
    }
    Check(coast&&(c.kind=="gull"||inland),"cross-biome route "+c.kind);
   }
-  Check(riverHunters.Count==16,"river and fen predators");
+  Check(riverHunters.Count==28,"river and fen predators");
   var frog=riverHunters.Find(c=>c.kind=="bullfrog");
   pos=motions[frog.track].current.Apply(frog.nose);RiverTick(.001);
   Check(health==0&&cause=="Bullfrog","bullfrog strike");Reset();

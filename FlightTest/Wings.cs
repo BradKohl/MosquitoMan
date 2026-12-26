@@ -15,11 +15,12 @@ partial class Flight{
  IntPtr output;
  readonly IntPtr[] headers=new IntPtr[5];
  int headerSize=IntPtr.Size==8?48:32,slot;
- short[][] layers=new short[12][];
+ short[][] layers=new short[14][];
  short[] pcm=new short[960];
- double[] gains=new double[12];
- int[] readIndex=new int[12];
+ double[] gains=new double[14];
+ int[] readIndex=new int[14];
  double exposure,tension,pulse=1,rise;
+ int arrivalFrame=int.MaxValue;
  int hitFrame=12000,deathFrame=24000,hits;
  short[] panic=new short[72000];
  void LoadScore(){
@@ -27,7 +28,7 @@ partial class Flight{
   if(cue.Length!=144044)throw new InvalidDataException("Panic");
   Buffer.BlockCopy(cue,44,panic,0,144000);
   int k=0;
-  foreach(string name in new[]{"Glide","Dew","Watch","Dilate","Stars","Surge","Timber","Tide","Cascade","Summit","Mirage","Porch"}){
+  foreach(string name in new[]{"Glide","Dew","Watch","Dilate","Stars","Surge","Timber","Tide","Cascade","Summit","Mirage","Porch","Fen","Arrival"}){
    byte[] bytes=File.ReadAllBytes(AudioPath(name));
    if(bytes.Length<=44||bytes.Length%4!=0||BitConverter.ToInt32(bytes,24)!=24000||bytes[22]!=2||bytes[34]!=16)throw new InvalidDataException(name);
    layers[k]=new short[(bytes.Length-44)/2];Buffer.BlockCopy(bytes,44,layers[k++],0,bytes.Length-44);
@@ -67,14 +68,14 @@ partial class Flight{
    }
   }
   Check(peak>500&&peak<32767&&gains[5]<.01&&readIndex[5]==0,"clean surge mix and loop");
-  V[] stops={new V(-40,0,1),new V(0,95,1),new V(0,52,1),new V(0,-130,1),new V(0,-265,1),new V(86,0,1)};
+  V[] stops={new V(-40,0,1),new V(0,95,1),new V(0,52,1),new V(0,-130,1),new V(0,-265,1),new V(86,0,1),new V(-110,5,1)};
   using(var w=new BinaryWriter(File.Create("Biomes.wav"))){
    w.Write(File.ReadAllBytes(AudioPath("Timber")),0,44);
    for(int z=0;z<stops.Length;z++){
-    pos=stops[z];
+    pos=stops[z];arrivalFrame=0;
     for(int j=0;j<250;j++){
      MixBlock();
-     if(z>0&&j==0)Check(gains[z+5]>.25&&gains[z+6]<.02,"smooth region change");
+     if(z>0&&j==0)Check(gains[z+5]>.25&&gains[z+6]<.03,"smooth region change");
      foreach(short sample in pcm){peak=Math.Max(peak,Math.Abs((int)sample));w.Write(sample);}
     }
     Check(gains[z+6]>.3&&peak<32767,"region mix "+z);
@@ -90,11 +91,8 @@ partial class Flight{
  }
  void MixBlock(bool environment=false){
   int mode=slow>0?3:threat>0||alert>.12?2:!air?1:nightScore||sky.daylight<.35?4:0;
-  double x=pos.x,y=pos.y;
-  int region=y < -238?10:y < -94?9:y>87?7:x>78||(x>42&&x<68&&Math.Abs(y)<16)?11:
-   (x>=-76&&x<=46&&Math.Abs(y-52)<7)||(Math.Abs(x-44)<7&&y>=48)?8:
-   Math.Abs(x)>32||y < -32?6:-1;
-  double fade=MusicOff?.001:mode==2||mode==3?.00045:.000038;
+  int region=CurrentBiome();
+  double fade=MusicOff?.001:mode==2||mode==3?.00045:.000059;
   double response=MusicOff?.001:mode==3?.00095:mode==2?.00022:.000059;
    double approach=threat>0?1-threat/.36:0;
    exposure=Math.Max(0.0,Math.Min(6.0,exposure+(alert>.08||threat>0?.02:-.04)));
@@ -111,13 +109,17 @@ partial class Flight{
     if(readIndex[k]==layers[k].Length)readIndex[k]=0;
    }
    double zoneL=0,zoneR=0,weight=0;
-   for(int k=6;k<12;k++){
-    double goal=MusicOff||region!=k?0:mode==2||mode==3?.035:mode==4?.31:mode==1?.35:.49;
+   for(int k=6;k<13;k++){
+    double goal=MusicOff||region!=k?0:mode==2||mode==3?.035:mode==4?.49:mode==1?.55:.78;
     gains[k]+=(goal-gains[k])*fade;
     zoneL+=layers[k][readIndex[k]++]*gains[k];zoneR+=layers[k][readIndex[k]++]*gains[k];weight+=gains[k];
     if(readIndex[k]==layers[k].Length)readIndex[k]=0;
    }
-   l=l*(1-.5*weight)+zoneL;r=r*(1-.5*weight)+zoneR;
+   l=l*(1-.76*weight)+zoneL;r=r*(1-.76*weight)+zoneR;
+   if(arrivalFrame<layers[13].Length){
+    double volume=MusicOff?0:mode==2||mode==3?.13:.68;
+    l+=layers[13][arrivalFrame++]*volume;r+=layers[13][arrivalFrame++]*volume;
+   }
     double surgeTarget=MusicOff?0:Math.Min(1,surge/1.45);
     gains[5]+=(surgeTarget-gains[5])*(MusicOff?.001:surgeTarget>gains[5]?.00026:.00013);
     double duckMix=1-.52*gains[5];

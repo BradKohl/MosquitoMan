@@ -31,6 +31,11 @@ partial class Flight{
    if(degrees==0||degrees==45||degrees==90)
     Check(Math.Abs(vel.Len-(degrees==0?.20:degrees==45?.1045:.009))<1e-7,"walk speed "+degrees);
   }
+  Reset();air=false;pos=new V(0,0,R);pitch=-Pi/4;
+  walkTune.Value=300;fineTune.Value=20;
+  keys.Add(System.Windows.Forms.Keys.W);Step(.05);keys.Clear();
+  Check(Math.Abs(vel.Len-.16)<1e-7,"custom midpoint");
+  walkTune.Value=200;fineTune.Value=9;
   Reset();UpdateNearby();
   foreach(int speed in new[]{1,2,4}){
    Reset();Body targetPart=new Body("pet,884422,0,0,10,.4,.4,.4");

@@ -57,7 +57,7 @@ partial class Flight{
   if(spring||oasis){target=spring?82:72;rate=1.65;}
   trend=Math.Sign(target-bodyF);
   double old=bodyF;
-  bodyF=Math.Max(40,Math.Min(110,bodyF+trend*Math.Min(Math.Abs(target-bodyF),rate*dt)));
+  bodyF=Math.Max(40,Math.Min(110,bodyF+trend*Math.Min(Math.Abs(target-bodyF),rate*dt*(trend*thermal>0?1/StarPower:StarPower))));
   thermal=(bodyF-75)/35;
   if(bodyF==40||bodyF==110){
    double before=extreme;

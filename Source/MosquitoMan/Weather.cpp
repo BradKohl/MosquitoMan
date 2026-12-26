@@ -32,20 +32,20 @@ void AMosquitoPawn::WeatherTick(){
   }
  }else if(Weather.front>.2&&Covered&&!WasCovered&&NoteTime<=0){Note=TEXT("Sheltered");NoteTime=1.3f;}
  // Use depth-tested world streaks under cover. HUD rain would paint over walls.
- if(Covered&&Weather.front>.005){
+ if((Covered||Weather.region==0)&&Weather.front>.005){
   const bool Rain=Weather.region==0,Snow=Weather.region==1;
-  const FVector Speed=Rain?FVector(1900,1000,-10000):Snow?FVector(2300,1000,-1300):FVector(4400,1000,-370);
-  const FVector Drift=Speed*FlightClock;
+  const FVector Speed=Rain?FVector(1000*Weather.rainX,1000*Weather.rainY,-10000):Snow?FVector(2300,1000,-1300):FVector(4400,1000,-370);
+  const FVector Drift=Rain?FVector(1000*Weather.driftX,1000*Weather.driftY,-10000*FlightClock):Speed*FlightClock;
   const FVector View=GetControlRotation().Vector();
   const FColor Tint=Rain?FColor(163,205,244):Snow?FColor(235,250,255):FColor(255,192,93);
   FCollisionQueryParams Query(SCENE_QUERY_STAT(ExteriorStorm),false,this);
   auto Wrap=[](double Value,double Span){return Value-Span*FMath::FloorToDouble(Value/Span+.5);};
-  for(int32 I=0;I<900*Weather.front;++I){
+  for(int32 I=0;I<(Covered?900:2800)*Weather.front;++I){
    const FVector Offset(Wrap(I*17719.+Drift.X-Here.X,24000.),Wrap(I*23407.3+Drift.Y-Here.Y,24000.),Wrap(I*61113.+Drift.Z-Here.Z,8000.));
    if(Offset.Dot(View)<.3*Offset.Size())continue;
    const FVector P=Here+Offset;
    const FVector End=P+Speed*(Rain?.022:Snow?.012:.03);
-   if(GetWorld()->LineTraceTestByChannel(End,End+FVector(0,0,12000),ECC_Visibility,Query))continue;
+   if(Covered&&GetWorld()->LineTraceTestByChannel(End,End+FVector(0,0,12000),ECC_Visibility,Query))continue;
    DrawDebugLine(GetWorld(),P,End,Tint,false,-1.f,0,Snow?22.f:6.f);
   }
  }
@@ -104,11 +104,12 @@ void AFlightHUD::StormView(AMosquitoPawn* Pilot){
    DrawLine(P.X,P.Y,Q.X,Q.Y,FLinearColor(.9f,.9f,1,float(Sky.flash)),2.5f);P=Q;
   }
  }
+ if(Rain)return; // World-space drops already follow the wind.
  auto Wrap=[](double D){return D-FMath::FloorToDouble(D);};
  for(int I=0;I<560*A;I++){
-  double X=W*Wrap(I*.61803+T*(Rain?.22:Snow?.27:.62)+.036*FMath::Sin(I+T));
-  double Y=H*Wrap(I*.37329+T*(Rain?1.31:Snow?.34:.054)+.013*FMath::Cos(.44*I+T));
+  double X=W*Wrap(I*.61803+T*(Snow?.27:.62)+.036*FMath::Sin(I+T));
+  double Y=H*Wrap(I*.37329+T*(Snow?.34:.054)+.013*FMath::Cos(.44*I+T));
   if(Snow)DrawRect(FLinearColor(.9f,.97f,1,A*.81f),X,Y,2+I%4,2+I%4);
-  else DrawLine(X,Y,X+(Rain?4:18),Y+(Rain?23:2),Rain?FLinearColor(.68f,.83f,1,.39f*A):FLinearColor(1,.7f,.27f,.46f*A),1.3f);
+  else DrawLine(X,Y,X+18,Y+2,FLinearColor(1,.7f,.27f,.46f*A),1.3f);
  }
 }

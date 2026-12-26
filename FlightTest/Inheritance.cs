@@ -89,7 +89,7 @@ partial class Flight {
    TextAt(g,title,22,31,24,paper,true);
    TextAt(g,d==1?"Traits pair automatically. Pick a partner at your next hatch.":f.Active(),23,67,15,muted);
    string[] core={"Swiftwing","Carapace","Reflex","Whisper"};
-   string[] detail={"+"+(12*(1+f.HatchBonus)).ToString("0.##")+"% speed","Longer life and softer impacts","+"+(20*(1+f.HatchBonus)).ToString("0.##")+"% acceleration","Slower detection by sight and sound"};
+   string[] detail={"+"+(12*(1+f.HatchBonus)*f.StarPower).ToString("0.##")+"% speed","Longer life and softer impacts","+"+(20*(1+f.HatchBonus)*f.StarPower).ToString("0.##")+"% acceleration","Slower detection by sight and sound"};
    for(int i=0;i<4;i++){
     int y=100+66*i;
     bool selected=f.mutation==i&&d!=4,got=d==0&&(f.chosenMask&(1<<i))!=0||d==4&&f.Pair(i);

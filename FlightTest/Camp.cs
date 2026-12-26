@@ -22,7 +22,7 @@ partial class Flight {
  }
  void Danger(){Danger(pos+Aim);}
  void Danger(V origin){
-  if(autoSlow&&lockout<=0&&energy>.01){dangerPoint=origin;slow=energy*(swarm>=30?3:2.5);lockout=slow+1.5;}
+  if(autoSlow&&lockout<=0&&energy>.01){dangerPoint=origin;slow=energy*StarPower*(swarm>=30?3:2.5);lockout=slow+1.5;}
  }
  void Predict(double dt){
   UpdateNearby();slow=Math.Max(0,slow-dt);lockout-=dt;

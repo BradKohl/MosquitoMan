@@ -65,7 +65,7 @@ void AMosquitoPawn::Climate(double Dt){
  if(Spring||Oasis){Goal=Spring?82:72;Rate=1.65;}
  Trend=FMath::Sign(Goal-BodyF);
  double Old=BodyF;
- BodyF=FMath::Clamp(BodyF+Trend*FMath::Min(FMath::Abs(Goal-BodyF),Rate*Dt),40.,110.);
+ BodyF=FMath::Clamp(BodyF+Trend*FMath::Min(FMath::Abs(Goal-BodyF),Rate*Dt*(Trend*Thermal>0?1./StarPower():StarPower())),40.,110.);
  Thermal=(BodyF-75)/35;
  if(BodyF==40||BodyF==110){
   double Before=Extreme;

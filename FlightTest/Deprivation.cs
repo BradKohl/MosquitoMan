@@ -3,10 +3,10 @@ using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using System.IO;
 partial class Flight{
- int deprivation;
+ int deprivation=50;
  void SetupDeprivation(){
   string file=Path.Combine(Path.GetDirectoryName(fovFile),"Deprivation.txt");
-  try{int.TryParse(File.ReadAllText(file),out deprivation);}catch(IOException){}catch(UnauthorizedAccessException){}
+  try{int stored;if(int.TryParse(File.ReadAllText(file),out stored))deprivation=stored;}catch(IOException){}catch(UnauthorizedAccessException){}
   deprivation=Math.Max(0,Math.Min(100,deprivation));
   var label=new Label{Width=216,Height=19,Text="Sensory deprivation    "+deprivation+"%"};
   var slider=new TrackBar{Minimum=0,Maximum=100,Value=deprivation,Width=214,TickFrequency=10,Height=32,AutoSize=false,AccessibleName="Sensory deprivation"};

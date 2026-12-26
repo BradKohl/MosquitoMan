@@ -2,6 +2,8 @@ using System;
 // Simulation seconds, metres, and degrees Fahrenheit. Tests/SyncWeather.js mirrors this in Unreal.
 class WeatherModel {
  public double daylight=1,altitude=.5,sunX,sunY,clock=16,front,strength,flash,rumble,windX,windY,windZ,govern=1;
+ // Integrate the outside wind so gusts turn streaks without teleporting the rain field.
+ public double rainX=0,rainY=0,driftX=0,driftY=0,lastRain=-1;
  public int region;
  public bool sheltered;
  static double smooth(double t){
@@ -23,9 +25,13 @@ class WeatherModel {
   sheltered=roof;
   strength=roof?0:front;
   double wave=1.5*window+2.4*region+t*.039+.46*Math.Sin(.31*t);
-  double gust=(1+.28*Math.Sin(2.31*t+.07*x)+.23*Math.Sin(.57*t-.12*y))*strength;
+  double gust=(1+.28*Math.Sin(2.31*t+.07*x)+.23*Math.Sin(.57*t-.12*y))*front;
   double speed=region==0?1.7:region==1?2.65:3.25;
-  windX=Math.Cos(wave)*speed*gust;windY=Math.Sin(wave)*speed*gust;
+  rainX=Math.Cos(wave)*speed*gust;rainY=Math.Sin(wave)*speed*gust;
+  double elapsed=t-lastRain;lastRain=t;
+  if(region==0&&elapsed>0&&elapsed<.5){driftX+=rainX*elapsed;driftY+=rainY*elapsed;}
+  windX=roof?0:rainX;windY=roof?0:rainY;
+  if(roof)gust=0;
   windZ=(.37*Math.Sin(3.1*t)-(region==2?0:.32))*gust;
   govern=1-strength*(region==0?.17:region==1?.24:.29);
   double seconds=t-12.7*Math.Floor(t/12.7);

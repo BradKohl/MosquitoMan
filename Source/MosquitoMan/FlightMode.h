@@ -8,6 +8,7 @@
 #include "WeatherModel.h"
 #include "FlightMode.generated.h"
 
+struct FGoldPickup {int Id=0,Track=0; FVector Anchor=FVector::ZeroVector,Last=FVector::ZeroVector;};
 struct FWorldSurface {
  TWeakObjectPtr<USceneComponent> Frame;
  FVector Center,Radius;
@@ -123,6 +124,17 @@ public:
  bool NearFood=false, OnFood=false, CanPierce=false;
  int32 MealsLearned=0;
  float Meal=0;
+ TArray<FGoldPickup> Gold;
+ TSet<int> FoundGold,Visited;
+ int LastBiome=-1;
+ float BiomeAge=0,ArrivalTime=0,StarTime=0;
+ bool Continuous=false;
+ FVector PreviousFlight=FVector::ZeroVector;
+ void ReadGold();
+ int CurrentBiome()const;
+ FVector StarAt(const FGoldPickup& G)const;
+ void Discover(float Dt);
+ float StarPower()const{return 1.f+.01f*FoundGold.Num();}
  int32 Eggs=0,Swarm=0,Brood=0,Choices=1,Picked=0,Generation=1;
  double Cycle=0;
  bool Draining=false,Royal=false,SaveOK=true;
@@ -224,11 +236,11 @@ public:
  int32 Laid=0,InheritedEggs=0;
  float RankBonus[4]={},GeneBonus[11]={};
  int EggCount()const{return Eggs*10+Laid;}
- float Reserve()const{return 1.f+.005f*EggCount();}
+ float Reserve()const{return 1.f+.005f*EggCount()+.02f*FoundGold.Num();}
  float FlightGain()const{return 1.f+.0025f*EggCount();}
  float HatchBonus()const{return InheritedEggs*.005f;}
- float Rank(int Id)const{return Traits[Id]+RankBonus[Id];}
- float Power(int Id)const{return 1.f+GeneBonus[Id];}
+ float Rank(int Id)const{return (Traits[Id]+RankBonus[Id])*StarPower();}
+ float Power(int Id)const{return (1.f+GeneBonus[Id])*StarPower();}
  float LayingScale=1;
  FVector ActiveSac=FVector::ZeroVector;
  bool AwayFromSac=false;
@@ -248,9 +260,10 @@ public:
  UPROPERTY() TObjectPtr<class UTexture2D> SwatPalm;
  UPROPERTY() TObjectPtr<class USoundWaveProcedural> ScoreWave;
  UPROPERTY() TObjectPtr<class UAudioComponent> ScoreVoice;
- TArray<uint8> Layers[12];
- int32 CursorPCM[12]={};
- float Gains[12]={};
+ TArray<uint8> Layers[14];
+ int32 CursorPCM[14]={};
+ int ArrivalFrame=-1;
+ float Gains[14]={};
  void MixScore();
  bool MusicChecked=false,MuteBuzz=false;
  FString CurrentBuzz;
@@ -310,6 +323,7 @@ class AFlightHUD : public AHUD {
 public:
  virtual void DrawHUD() override;
  UPROPERTY() TObjectPtr<class UTexture2D> MistSprite;
+ void DrawGold(AMosquitoPawn* M);
  void DrawSurge(AMosquitoPawn* M);
  void DrawPreview(AMosquitoPawn* M);
  void DrawRipple(AMosquitoPawn* M);
@@ -318,6 +332,7 @@ public:
  void DrawMeters(AMosquitoPawn* M,float X);
  void DrawHeat(AMosquitoPawn* Pilot);
  void DrawSenses(AMosquitoPawn* Pilot);
+ int32 DragSpeed=-1;
  bool DragAngle=false,DragDeprivation=false;
  void StormView(AMosquitoPawn* Pilot);
  void DrawOptions(AMosquitoPawn* M);

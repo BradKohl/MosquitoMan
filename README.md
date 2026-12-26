@@ -1,4 +1,10 @@
-# Mosquito Man 0.31 / Surface movement
+# Mosquito Man 0.32 / Golden Skies
+
+Fly through 50 Golden Stars. Watch for a moving one. Each adds one percentage point to the permanent stat and mutation bonus and two percentage points to both reserve bars. All 50 give a 50% bonus and double base reserves before egg bonuses. Discovery progress lives in Saved/Discoveries.txt. Keep your Saved folder when updating.
+
+The first visit to each of eight regions triggers a short title and sound. Regional music changes on return trips too. Rain leans with the local wind, including outside windows while you shelter. Twelve more crocodiles patrol the swamp pools. Sensory deprivation starts at 50% unless you have already saved a preference.
+
+Settings let you adjust walking from 50 to 500 mm/s and fine movement from 1 to 50 mm/s. At 45 degrees down in first person the two base speeds are averaged.
 
 Tap Insert after choosing a founder. The first five stops are the villas, Market Street, Skyline Avenue, Cypress Fen and Bullfrog Pool. The town has eight walk-in shops and seven towers. Cross streets connect both avenues to the residential road, school and beach. School hours are the best time to see clerks restocking and shoppers at the counters. The office and apartment interiors are open for exploration.
 

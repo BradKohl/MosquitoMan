@@ -107,9 +107,9 @@ partial class Flight {
   if(sky.front<=.005)return;
   PrepareCover(pos);
   bool rain=sky.region==0,snow=sky.region==1;
-  V fallSpeed=new V(rain?1.9:snow?2.3:4.4,1,rain?-10:snow?-1.3:-.37);
+  V fallSpeed=rain?new V(sky.rainX,sky.rainY,-10):new V(snow?2.3:4.4,1,snow?-1.3:-.37);
   double t=flightClock;
-  V drift=fallSpeed*t+new V(Math.Sin(.71*t)*1.2,Math.Cos(t*.9),0);
+  V drift=rain?new V(sky.driftX,sky.driftY,-10*t):fallSpeed*t+new V(Math.Sin(.71*t)*1.2,Math.Cos(t*.9),0);
   V view=Aim;
   int near=(int)(1900*sky.front);
   for(int i=0;i<near+(int)(2600*sky.front);i++){
@@ -177,7 +177,8 @@ partial class Flight {
    m.Update(96,620,1,y,false);
    Check(m.region==i&&m.strength>.8&&m.govern<1&&Math.Abs(m.windX)+Math.Abs(m.windY)>.2,"storm "+i);
    Check(i==2?m.Ambient(81)>125:m.Ambient(60)<50,"temperature "+i);
-   m.Update(96,620,1,y,true);Check(m.strength==0&&m.windX==0&&m.windY==0&&m.Ambient(60)==74,"shelter "+i);
+   double wx=m.windX,wy=m.windY;
+   m.Update(96,620,1,y,true);Check(m.rainX==wx&&m.rainY==wy,"exterior wind under shelter");Check(m.strength==0&&m.windX==0&&m.windY==0&&m.Ambient(60)==74,"shelter "+i);
    m.Update(220,620,1,y,false);Check(m.front==0,"clear "+i);
   }
   Check(UnderCover(new V(13,0,1))&&!UnderCover(new V(24,-302,3)),"cabin vs open sky");
@@ -250,7 +251,7 @@ partial class Flight {
   gallery=true;zoom=0;fov.Value=82;heat=false;senses=cones=false;
   Action<string> shot=n=>{Draw();File.Copy("capture0-82.png",n+".png",true);};
   pos=new V(-13,-5.9,1.36);heading=new V(1,.35,0).Unit;pitch=-.12;
-  flightClock=0;sky.Update(0,1080,0,0,false);shot("Noon");
+  flightClock=0;sky.Update(0,1080,0,0,false);shot("Noon");deprivation=0;
   heat=true;shot("Zero");deprivation=50;shot("Half");deprivation=100;shot("Gray");senses=cones=true;shot("SenseGray");
   heat=false;deprivation=0;sky.Update(0,0,0,0,false);shot("Moonlight");
   flightClock=101.61;sky.Update(flightClock,1000,0,0,false);shot("Thunder");

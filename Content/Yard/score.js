@@ -1,8 +1,8 @@
 // Complementary loops, stereo PCM16. Wrap tails and echoes across the seam.
 const fs=require('fs'),path=require('path'), rate=24000, tau=2*Math.PI
-const names=['Glide','Dew','Watch','Dilate','Stars','Timber','Tide','Cascade','Summit','Mirage','Porch']
-for(let k=process.argv.includes('--regions')?5:0;k<names.length;k++){
- const bars=[20,13,7,4,17,12,12,12,12,12,12][k], n=rate*bars*3, mix=new Float32Array(n*2)
+const names=['Glide','Dew','Watch','Dilate','Stars','Timber','Tide','Cascade','Summit','Mirage','Porch','Fen','Arrival']
+for(let k=process.argv.includes('--discovery')?11:process.argv.includes('--regions')?5:0;k<names.length;k++){
+ const bars=[20,13,7,4,17,12,12,12,12,12,12,12,2][k], n=rate*bars*3, mix=new Float32Array(n*2)
  function voice(beat,midi,duration,level,pan,type){
   const f=440*2**((midi-69)/12), start=Math.round(beat*.75*rate)
   const attack=[.012,1.4,.018,.32][type]
@@ -37,6 +37,19 @@ for(let k=process.argv.includes('--regions')?5:0;k<names.length;k++){
   }else if(k===10){ // Light swinging keys
    voice(a,root,1.9,.2,0,0)
    for(let j=0;j<4;j++)for(let i=0;i<2;i++)voice(a+[.66,1,2.66,3.66][j]+i*.022,notes[(b+j)%3+2*i],1.25,.11,i?.28:-.28,2)
+  }else if(k===11){
+   voice(a,[38,45,47,42][b%4],4.3,.21,-.14,3)
+   for(let j=0;j<4;j++)voice(a+[0,.75,2.25,3.5][j],notes[(b+2*j)%6]-12,1.65,.15,.52*Math.sin(j+b),2)
+   if(b%2)voice(a+1.35,notes[3+b%4],4,.11,.38,1)
+  }else if(k===12){
+   if(!b){
+    for(let i=0;i<n;i++){
+     let t=i/rate,f=1-Math.exp(-12*t),v=.59*Math.sin(tau*(42*t+6*f))*Math.exp(-3.2*t)*f
+     mix[2*i]=mix[2*i+1]=v
+    }
+    for(let j=0;j<5;j++)voice([0,.055,.14,.36,.72][j],[38,50,57,66,76][j],3.4-j*.15,.35-j*.036,.36*Math.sin(j*2),0)
+    voice(.24,62,3.7,.19,-.3,3);voice(.47,69,3.6,.21,.38,1)
+   }
   }else if(k===0){
    voice(a,root,5.8,.19,0,1);voice(a,notes[(b*3)%4],5,.11,.32,1)
    for(let i=0;i<8;i++)if((i+b)%5!==3)voice(a+i/2,notes[([0,2,1,4,2,5,3,1][i]+b%3)%7],2.9,.056+.021*Math.cos(i*1.6),.45*Math.sin(i*3+b),0)
@@ -60,7 +73,7 @@ for(let k=process.argv.includes('--regions')?5:0;k<names.length;k++){
  for(let i=0;i<2*n;i++){
   let y=mix[i]
   for(let j=1;j<=6;j++)y+=mix[((i+2*n-j*27000)%(2*n))^(j%2)]*.34**j
-  buf.writeInt16LE(Math.round(23500*Math.tanh(y)),44+2*i)
+  buf.writeInt16LE(Math.round(23500*Math.tanh(y)*(k===12?Math.min(1,i/240,(2*n-i)/36000):1)),44+2*i)
  }
  fs.writeFileSync(path.join(__dirname,names[k]+'.wav'),buf)
 }

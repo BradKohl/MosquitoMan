@@ -137,14 +137,14 @@ partial class Flight {
   if(Pair(2))foreach(var b in nearby)if(b.kind=="spider"&&(b.p-pos).Len<4){lure=b.p+(b.p-pos).Unit*.75;break;}
  }
  double Noise(){
-  if(noiseBurst>0)return 1.3;
-  if(wake>0)return 1.45;
+  if(noiseBurst>0)return 1.3/StarPower;
+  if(wake>0)return 1.45/StarPower;
   if(Pair(0)&&K(Keys.ControlKey))return 0;
-  return (Has(1)&&vel.Len<2.2?.23/Power(1):1)*(Has(2)?1.4:1);
+  return 1/StarPower*(Has(1)&&vel.Len<2.2?.23/Power(1):1)*(Has(2)?1.4:1);
  }
  double SightFactor(){
   if(Pair(3)&&onPond&&still>.15)return 0;
-  return BodyScale/(Has(0)?Power(Has(9)?9:0):1)*(Has(7)&&still>=1/Power(7)?.13:1);
+  return BodyScale/StarPower/(Has(0)?Power(Has(9)?9:0):1)*(Has(7)&&still>=1/Power(7)?.13:1);
  }
  void Evade(){
   if(guardTime>0)return;

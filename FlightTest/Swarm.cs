@@ -7,7 +7,7 @@ partial class Flight {
  double Blue {get{return cycle<=20?cycle/20:(25-cycle)/5;}}
  bool Ready {get{return cycle==20&&!draining&&eggs<10;}}
  void EggClock(double dt){
-  if(!draining)cycle=Math.Min(20,cycle+dt*(air?2:1));
+  if(!draining)cycle=Math.Min(20,cycle+dt*StarPower*(air?2:1));
   if(!draining&&cycle>20-1e-9)cycle=20;
  }
  string SwarmFile {get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Saved","Swarm.txt");}}
@@ -40,11 +40,11 @@ partial class Flight {
  // Vitals are stored as fractions. Extra capacity scales incoming costs, not recovery time.
  int inheritedEggs;
  readonly double[] rankBonus=new double[4],geneBonus=new double[11];
- double Reserve{get{return 1+.005*EggCount;}}
+ double Reserve{get{return 1+.005*EggCount+.02*starsFound.Count;}}
  double FlightGain{get{return 1+.0025*EggCount;}}
  double HatchBonus{get{return inheritedEggs*.005;}}
- double Rank(int index){return traits[index]+rankBonus[index];}
- double Power(int gene){return 1+geneBonus[gene];}
+ double Rank(int index){return (traits[index]+rankBonus[index])*StarPower;}
+ double Power(int gene){return (1+geneBonus[gene])*StarPower;}
  void Hatch(){
   if(royal){royal=false;Reset();health=.5;cause="Hunger";return;}
   SampleFlight(0,true);

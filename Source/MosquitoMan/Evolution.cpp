@@ -126,14 +126,14 @@ void AMosquitoPawn::EchoDash(){
 }
 bool AMosquitoPawn::Distracts(FVector P) const{return EchoTime>0&&FVector::Dist(P,Lure)<(Hybrid(2)?4000:1500);}
 float AMosquitoPawn::Loudness() const{
- if(NoiseBurst>0)return 1.3f;
- if(WakeTime>0)return 1.45f;
+ if(NoiseBurst>0)return 1.3f/StarPower();
+ if(WakeTime>0)return 1.45f/StarPower();
  if(Hybrid(0)&&QuietFlight)return 0;
- return (Gene(1)&&VelocityMM.Size()<2200?.23f/Power(1):1.f)*(Gene(2)?1.4f:1.f);
+ return (Gene(1)&&VelocityMM.Size()<2200?.23f/Power(1):1.f)*(Gene(2)?1.4f:1.f)/StarPower();
 }
 float AMosquitoPawn::Recognition() const{
  if(Hybrid(3)&&OnPond&&Still>.15f)return 0;
- return BodyScale/(Gene(0)?Power(Gene(9)?9:0):1.f)*(Gene(7)&&Still>=1/Power(7)?.13f:1.f);
+ return BodyScale/StarPower()/(Gene(0)?Power(Gene(9)?9:0):1.f)*(Gene(7)&&Still>=1/Power(7)?.13f:1.f);
 }
 void AMosquitoPawn::Swatted(){
  if(GuardTime>0)return;

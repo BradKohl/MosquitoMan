@@ -93,7 +93,7 @@ partial class Flight {
  }
  void EncounterTest(){
   baseline=true;habitat.last=-1;
-  Check(wildlife.Count==346,"all wildlife rigs");
+  Check(wildlife.Count==358,"all wildlife rigs");
   var acted=new HashSet<int>();var solo=new HashSet<int>();
   var birds=life.FindAll(c=>c.flyingBird);var prev=new V[birds.Count];
   double worst=0;int flapFrames=0;
