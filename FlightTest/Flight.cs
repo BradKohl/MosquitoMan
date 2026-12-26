@@ -159,6 +159,8 @@ double pitch,health,energy,hold,grace,time,meal,threat,dodge,cd;
 bool air,fall,space,feeding,menu,armed,full;
 Body feet;
 bool clicked,nearFood,canPierce;
+string biteIssue="";
+double biteIssueTime;
 int learned;
 class ComicPrompt:Label{
  bool plain;
@@ -256,7 +258,7 @@ double TravelAxis(){
 }
 bool K(Keys k){return keys.Contains(k)||ControllerKey(k);}
 void Reset(){
- recording=false;
+ recording=false;biteIssueTime=0;
  wheelJump=false;cruiseInput=0;
  mood=0;tracked=false;counter="";foreach(var person in campers)person.hunt=new Pursuit();
  bodyF=75;thermal=trend=extreme=0;
@@ -294,11 +296,12 @@ void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolu
  double speed=air?(K(Keys.ControlKey)?.32:run?16:2):(run?1.2:.44);
  if(!K(Keys.ControlKey)&&wish.Len>.01)speed*=RushSpeed;
  if(wake>0)speed*=1.6;
- if(full&&Has(2))speed*=1.18;
- speed*=1+.12*traits[0];if(dodge>0)dodge-=dt;
+ if(full&&Has(2))speed*=1+.18*Power(2);
+ if(air&&!K(Keys.ControlKey))speed*=FlightGain;
+ speed*=1+.12*Rank(0);if(dodge>0)dodge-=dt;
  else if(ground&&zoom==0&&Aim.Dot(normal)<-.84)vel=wish*(.0075*BodyScale);
  else if(fall)vel=vel+ (Z*(-8)+wish*3)*dt;
- else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*traits[2]));
+ else vel=vel+(wish*speed-vel)*Math.Min(1,dt*(air?10:28)*(1+.2*Rank(2)));
  if(!air&&!fall)vel=vel-normal*vel.Dot(normal);
  if(air&&BodyScale<1&&!Has(2)&&!K(Keys.ControlKey))pos+=new V(.12,.29+.12*Math.Sin(time*1.7),.04)*(dt*(1-BodyScale));
  pos+=(air?vel*sky.govern+Wind:vel)*dt;
@@ -314,7 +317,7 @@ void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolu
  if(Edible(b)&&gap<.24*BodyScale)nearFood=true;
  if(b.kind=="water"&&gap<=5*length&&n.z>0)nearPond=true;
  if(gap<R){
- double hit=Math.Min(0,vel.Dot(n));if(guardTime<=0)health-=Math.Max(0,-hit-2.6)*.17*(1+.15*difficulty)/(1+.25*traits[1]);
+ double hit=Math.Min(0,vel.Dot(n));if(guardTime<=0)health-=Math.Max(0,-hit-2.6)*.17*(1+.15*difficulty)/(1+.25*Rank(1))/Reserve;
  if(health<=0){cause="Impact";Hatch();return;}
  pos+=n*(R-gap);vel-=n*hit;
  if(Has(3)&&air&&hit< -1.3&&b.kind=="crown")vel-=n*(hit*.75);
@@ -334,15 +337,26 @@ void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolu
  canPierce=!full&&feet!=null&&wish.Len<.01&&vel.Len<.05&&Aim.Dot(normal)<-.9&&feet.Gap(pos+Aim*(.017*BodyScale),out probeNormal)<=0;
  if(!canPierce||previous!=feet)feeding=false;
  if(!feeding)flow=canPierce?PierceRate(feet,pos,Aim):1;
+ biteIssueTime-=dt;
+ if(canPierce&&previous==feet)biteIssueTime=0;
+ if(clicked&&(!canPierce||previous!=feet)&&!nearPond&&(contact||nearFood)){
+  biteIssueTime=1.9;
+  biteIssue=full?(EggCount>=100?"Full   /   Egg limit reached":"Full   /   Lay an egg in still water"):
+   !contact?"Land before feeding":feet==null?"Try exposed skin or fur":
+   cruiseInput!=0&&wish.Len>.01?"Stop cruise with the opposite thumb button":
+   wish.Len>=.01||vel.Len>=.05?"Stop moving before feeding":
+   Aim.Dot(normal)>=-.9?"Aim straight down at your feet":
+   previous!=feet?"Settle on one spot and click again":"Move closer to the center of this body part";
+ }
  if(canPierce&&previous==feet&&clicked){feeding=!feeding;if(feeding){StartRush();Bitten(feet);}}
  clicked=false;
  if(health<=0){Hatch();return;}
  Vitals(dt,run&&(!air||(!K(Keys.ControlKey)&&wish.Len>=.1)),wish.Len>=.1);
  if(health<=0){cause="Hunger";Hatch();return;}
  if(feeding)guardTime=0;
- if(feeding&&!full){meal+=dt*flow;if(meal>=Capacity){if(Has(10))foreach(var person in life)if(person.kind=="awake"&&(person.eye-pos).Len<1.5&&person.immune<=flightClock){person.sleep=flightClock+7;person.immune=flightClock+32;person.suspicion=0;}full=true;veinUsed=false;feeding=canPierce=false;learned++;meal=0;}}
+ if(feeding&&!full){meal+=dt*flow;if(meal>=Capacity){if(Has(10))foreach(var person in life)if(person.kind=="awake"&&(person.eye-pos).Len<1.5&&person.immune<=flightClock){person.sleep=flightClock+7*Power(10);person.immune=flightClock+32;person.suspicion=0;}full=true;veinUsed=false;feeding=canPierce=false;learned++;meal=0;}}
  if(threat>0){if(threat>.18&&threat-dt<=.18)Danger(swatSource);threat-=dt;if(threat<=0&&(pos-target).Len<.26)Evade();}
- if(Has(6)&&contact&&land.kind=="water"&&!onPond&&vel.Len>.15)wake=1.4;
+ if(Has(6)&&contact&&land.kind=="water"&&!onPond&&vel.Len>.15)wake=1.4*Power(6);
  Water(contact&&land.kind=="water"&&normal.z>.25,dt);
  if(health>0)CoastTick(dt);if(health>0)RiverTick(dt);
  bool shaft=Math.Abs(pos.x-36)<1.01&&Math.Abs(pos.y-8)<1.01;
@@ -361,7 +375,7 @@ void Mesh(Body b){
   for(int i=0;i<72;i++){
    double t=i*Pi/36,q=(i+1)*Pi/36;
    V a=top+new V(b.h.x*Math.Cos(t),b.h.y*Math.Sin(t),0),d=top+new V(b.h.x*Math.Cos(q),b.h.y*Math.Sin(q),0);
-   ColorOf(0x86bec4,1);P(top);ColorOf(0x29666b,.88+.16*Math.Cos(5*t));P(a);P(d);
+   ColorOf(b.p.x< -68?b.color:0x86bec4,1);P(top);ColorOf(b.p.x< -68?0x203d38:0x29666b,.88+.16*Math.Cos(5*t));P(a);P(d);
    ColorOf(b.color,.77);Tri(a,d,d-depth);Tri(a,d-depth,a-depth);
   }
   return;
@@ -492,7 +506,7 @@ void Draw(){
  
  glDisable(2912);glEnable(3042);glBlendFunc(770,771);
  glBegin(4);
- DefenseArt(s,u);FireGlow(s,u);Flecks(s,u);glEnd();glDepthMask(0);glBegin(4);FallsSpray(s,u);CloudSea(s,u);glEnd();glDepthMask(1);SkyPass(w,h,s,u);if(heat){DrawSenses(s,u);Bloodflow(eye,a,w);DrawTrail();}if(third)DrawInsect(a,s,u);glDisable(2929);
+ DefenseArt(s,u);FenLights(s,u);FireGlow(s,u);Flecks(s,u);glEnd();glDepthMask(0);glBegin(4);FallsSpray(s,u);CloudSea(s,u);glEnd();glDepthMask(1);SkyPass(w,h,s,u);if(heat){DrawSenses(s,u);Bloodflow(eye,a,w);DrawTrail();}if(third)DrawInsect(a,s,u);glDisable(2929);
  glMatrixMode(5889);glLoadIdentity();glOrtho(0,w,h,0,-1,1);
  glMatrixMode(5888);glLoadIdentity();if(threat>0)Palm(w,h,s,u);Ripple(w,h,s,u);glBegin(4);
  ClimateEdges(w,h);Lightning(w,h);DrawWarning(w,h,s,u);double mid=w*.5;
@@ -659,6 +673,9 @@ void Test(){
     }else if(args.Length>1&&args[1]=="meters"){
      g.gallery=false;g.cones=false;g.fov.Value=86;g.zoom=0;g.PondTour();g.cycle=20;g.health=.84;g.energy=.72;
      g.Draw();File.Copy("capture0-86.png","Meters.png",true);
+     foreach(int count in new[]{1,37,100}){
+      g.eggs=count/10;g.laid=count%10;g.Draw();File.Copy("capture0-86.png","EggMeter"+count+".png",true);
+     }
     }else if(args.Length>1&&args[1]=="thermal"){
      g.fov.Value=79;g.zoom=0;g.pos=new V(-12.01,-4.86,.66);g.heading=new V(.88,.62,0).Unit;g.pitch=-.13;
      g.cones=true;g.senses=true;g.flightClock=0;g.PeopleTick(0,true);g.Animate();
@@ -897,7 +914,7 @@ void RunGame(bool previewPanel=false){
  double realDt=dt;Predict(dt);if(slow>0)dt*=.16;flightClock+=dt;PeopleTick(dt);Animate();WeatherTick();
  while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
  TrackRipple(realDt);
- string hint=FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(alert>.72&&!gallery)hint=tracked?"SPOTTED!":"HEARD YOU!";if(!gallery&&!String.IsNullOrEmpty(counter))hint=counter;if(threat>0&&!gallery)hint="DODGE!";if(slow>0&&!gallery)hint="DANGER    /    "+Direction();if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
+ string hint=biteIssueTime>0&&!gallery?biteIssue:FlowHint();if(hint.Length==0)hint=EggHint();if(hint.Length==0)hint=HumanHint();if(hint.Length==0)hint=Hint();if(hint.Length==0&&messageTime>0&&!gallery)hint=banner;if(alert>.72&&!gallery)hint=tracked?"SPOTTED!":"HEARD YOU!";if(!gallery&&!String.IsNullOrEmpty(counter))hint=counter;if(threat>0&&!gallery)hint="DODGE!";if(slow>0&&!gallery)hint="DANGER    /    "+Direction();if(padUsed)hint=hint.Replace("Left click","RT").Replace("Click","RT").Replace("Space","A");lesson.Visible=hint.Length>0;
  if(lesson.Visible){
   bool plain=hint==banner&&hint.IndexOf("HEARD YOU")<0&&hint.IndexOf("SPOTTED YOU")<0&&!hint.Contains("Brushed")&&!hint.Contains("Seek cover")&&!hint.Contains("Scratch");
   lesson.Caption(hint,ClientSize.Width,plain?3:slow>0||threat>0||alert>.72||canPierce&&flow==4?1:canPierce||nearPond?2:0);

@@ -3,6 +3,15 @@ partial class Flight{
  int flow=1;
  bool capillary;
  void PierceTest(){
+  foreach(var animal in life)if(animal.kind!="damselfly")
+   Check(Array.Exists(vessels,v=>(int)v[0]==animal.track),"circulation "+animal.kind+" "+animal.track);
+  Reset();flightClock=0;Animate();
+  var bear=motions[967].parts[0];
+  Check(bear.kind=="pet"&&Array.FindAll(vessels,v=>v[0]==967).Length==13,"river bear circulation");
+  pos=bear.p+Z*(bear.h.z+R);air=false;pitch=-Pi/2;UpdateNearby();Step(.001);
+  Check(feet==bear&&canPierce,"river bear landing");
+  clicked=true;Step(.001);Check(feeding,"river bear latch");
+  clicked=true;Step(.001);full=true;clicked=true;Step(.001);Check(!feeding&&biteIssue.Contains("Full"),"full meal feedback");
   Reset();air=fall=false;zoom=0;pitch=-Pi/2;var skin=new Body("pet,884422,0,0,50,.4,.4,.4");
   pos=skin.p+Z*(.2+R);UpdateNearby();nearby.Add(skin);
   keys.Add(System.Windows.Forms.Keys.Up);surge=4;vel=heading;
@@ -73,7 +82,17 @@ partial class Flight{
  static readonly string[] symbols={"..###...###..",".#####.#####.","#############","#############","#############",".###########.","..#########..","...#######...","....#####....",".....###.....","......#......",".......####..","......####...",".....####....","....####.....","...####......","..#########..",".....#####...",".....####....","....####.....","....##.......","...#.........",".....###.....","....#####....","....#####....","....#####....",".....###.....","..##.....##..",".####...####.","######.######","######.######",".####...####.","..##.....##.."};
  static readonly int[] shell={0x69e6a5,0x73914e,0xd1a25f,0x97613f,0xb778f0,0x7855bb,0x65d7a3};
  void Meters(double x){
-  Rect(x-120,10,226,67,0x10191b,.82);
+  int count=EggCount;
+  double width=200*Reserve,extra=Math.Max(width-200,count>0?30:0);
+  x-=Math.Round(extra/2);
+  Rect(x-120,10,226+extra,67,0x10191b,.82);
+  if(count>0){
+   string digits=count.ToString();
+   for(int j=0;j<digits.Length;j++){
+    int bits=glyph[digits[j]-'0'];
+    for(int k=0;k<15;k++)if((bits&(1<<(14-k)))!=0)Rect(x+106+j*8+k%3*2,46+k/3*2,2,2,0xb7f69d);
+   }
+  }
   for(int j=0;j<33;j++){
    int start=symbols[j].IndexOf('#'),end=symbols[j].LastIndexOf('#');
    int y=14+(j/11)*16+j%11;
@@ -81,9 +100,9 @@ partial class Flight{
    for(int i=start;i<=end;i++)if(symbols[j][i]=='#')Rect(x-116+i,y,1,1,tint);
   }
   int edge=trend>0?0xff983d:trend<0?0x69cbff:0xd1eaed;
-  Rect(x-102,14,204,11,edge);Rect(x-102,30,204,11,edge);Thermometer(x);
-  Rect(x-100,16,200,7,0x281e20);Rect(x-100,16,200*health,7,0xe03944);
-  Rect(x-100,32,200,7,0x352f21);Rect(x-100,32,200*energy,7,0xffd447);
+  Rect(x-102,14,width+4,11,edge);Rect(x-102,30,width+4,11,edge);Thermometer(x);
+  Rect(x-100,16,width,7,0x281e20);Rect(x-100,16,width*health,7,0xe03944);
+  Rect(x-100,32,width,7,0x352f21);Rect(x-100,32,width*energy,7,0xffd447);
   Rect(x-100,48,200,7,0x302737);
   double fill=200*Blue;
   for(int i=0;i<fill;i+=2){

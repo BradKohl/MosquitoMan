@@ -53,7 +53,7 @@ partial class Flight {
   if(!choosing||i<0||i>3)return;
   if(draft>0){PickGene(i);return;}
   if((chosenMask&(1<<i))!=0)return;
-  chosenMask|=1<<i;traits[i]++;choosing=--picks>0;if(!choosing){cause="Hunger";keys.Clear();}
+  chosenMask|=1<<i;traits[i]++;rankBonus[i]+=HatchBonus;choosing=--picks>0;if(!choosing){cause="Hunger";keys.Clear();}
   if(choosing)while((chosenMask&(1<<mutation))!=0)mutation=(mutation+1)%4;
  }
  void SetupSlow(){

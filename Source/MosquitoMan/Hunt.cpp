@@ -43,13 +43,13 @@ void AMosquitoPawn::Defenses(float Dt){
     DrawDebugPoint(GetWorld(),P+Z*(100+U*(UV?230:720))+Radial*(UV?560*(1-U):480*U),3,Tint);
    }
    if(!UV&&R<1120&&Open(P)){
-    Energy=FMath::Max(0.f,float(Energy-Dt*.12*(1-R/1120)));Counter=TEXT("CITRONELLA / LEAVE THE HAZE");
+    Energy=FMath::Max(0.f,float(Energy-Dt*.12/Reserve()*(1-R/1120)));Counter=TEXT("CITRONELLA / LEAVE THE HAZE");
    }
    if(UV&&R<860&&Open(P)){
     if(Flying)VelocityMM-=D.GetSafeNormal()*(Dt*7000*(1-R/860));
     Counter=TEXT("UV TRAP / PULL AWAY");
     if(R<320)Danger(P);
-    if(R<160){Health-=Dt*1.6f;if(Health<=0)Cause=TEXT("UV trap");}
+    if(R<160){Health-=Dt*1.6f/Reserve();if(Health<=0)Cause=TEXT("UV trap");}
    }
   }
   double Age=T-A.Shot;
@@ -70,7 +70,7 @@ void AMosquitoPawn::Defenses(float Dt){
   if(Along<0||Along>Limit||(D-A.Jet*Along).Size()>140+.145*Along||!Open(A.Origin))continue;
   Counter=TEXT("BUG SPRAY / DODGE SIDEWAYS");
   if(Age>.38&&Age<.65)Danger(A.Origin);
-  if(Age>=.65&&Along<(Age-.65)*9000){Health-=Dt*.82f;if(Health<=0)Cause=TEXT("Bug spray");}
+  if(Age>=.65&&Along<(Age-.65)*9000){Health-=Dt*.82f/Reserve();if(Health<=0)Cause=TEXT("Bug spray");}
  }
 }
 

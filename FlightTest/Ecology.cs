@@ -34,16 +34,16 @@ partial class Flight {
  // All distances in metres. Each broad visual field is a pair of overlapping lobes.
  public void Profile(Animal a){
   string k=a.kind;
-  a.night=k=="bat"||k=="mouse"||k=="fly"||k=="owl"||k=="fennec"||k=="snowfox"||k=="jerboa"||k=="cat"||k=="frog"||k=="spider";
+  a.night=k=="firefly"||k=="bat"||k=="mouse"||k=="fly"||k=="owl"||k=="fennec"||k=="snowfox"||k=="jerboa"||k=="cat"||(k=="frog"||k=="bullfrog")||k=="spider";
   a.bird=a.range==0&&a.height>1;
-  a.aquatic=k=="whale"||k=="dolphin"||k=="octopus"||k=="squid"||k=="shark"||k=="trout"||k=="turtle"||k=="crocodile";
+  a.aquatic=k=="terrapin"||k=="whale"||k=="dolphin"||k=="octopus"||k=="squid"||k=="shark"||k=="trout"||k=="turtle"||k=="crocodile";
   a.vision=2.6;a.ears=1.6;a.angle=.86;
   if(k=="bat"){a.vision=3;a.ears=6.4;a.angle=1.28;}
   else if(k=="owl"){a.vision=6.8;a.ears=5.6;a.angle=.74;}
   else if(k=="hawk"||k=="vulture"){a.vision=8;a.ears=2.2;a.angle=.53;}
   else if(k=="deer"||k=="rabbit"||k=="ibex"){a.vision=4.6;a.ears=4.2;a.angle=1.43;a.split=1.36;}
   else if(k=="dog"||k=="cat"||k=="bear"||k=="fennec"||k=="snowfox"){a.vision=3.3;a.ears=4.7;a.angle=1.05;}
-  else if(k=="lizard"||k=="skink"||k=="glider"||k=="snake"||k=="frog"){a.vision=1.8;a.ears=.92;a.angle=1.1;}
+  else if(k=="lizard"||k=="skink"||k=="glider"||k=="snake"||(k=="frog"||k=="bullfrog")){a.vision=1.8;a.ears=.92;a.angle=1.1;}
   else if(k=="spider"||k=="bee"||k=="damselfly"||k=="crab"){a.vision=.86;a.ears=.62;a.angle=1.24;}
   else if(a.bird){a.vision=4.4;a.ears=2.3;a.angle=1.12;a.split=.86;}
   else if(k=="dolphin"||k=="whale"){a.vision=3.2;a.ears=6;a.split=1.12;a.angle=1.1;}

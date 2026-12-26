@@ -79,6 +79,13 @@ function endFair(a,end){a.hold(end);a.weather=null;a.hold(end)}
 function evening(a,p){
  a.hold(1870).to(p);a.hold(a.t,16);a.hold(2160,16);a.finish()
 }
+const {buildTown,trip,streets}=require('./town')
+yard=yard.filter(row=>{
+ const [kind,color,x,y]=row.split(',')
+ if(kind!=='wood'&&kind!=='crown')return true
+ return !(+x>109&&+x<156&&+y<85&&+y>-78||+x>88&&+x<=109&&streets.some(v=>Math.abs(v-y)<3.3))
+})
+buildTown(yard,fs,file('corridor'))
 let remove=0,cars=0
 yard=yard.filter(line=>{
  if(line.includes(',3.31,1.51,0.56')){remove=7;cars++}
@@ -113,6 +120,7 @@ for(let i=0;i<10;i++){
  const a=new Route(idA,sofa,16),b=new Route(idB,bed,16)
  const home=[cx-1.51,y-.34,.2],kitchen=[cx-.57,y+.25,.2]
  a.hold(542+2*i).to(home);b.hold(570+i*1.7).to(kitchen)
+ const outing=(r,idx,t,end,staff=false,office=false)=>trip(r,r===a?home:kitchen,porch,door,entry,idx,t,end,staff,office)
  if(i<6){
   const car=track(),color=shirts[(i+1)%7],pad=[front-1.99,y-r*.59,.09]
   part(car,'box',color,0,0,.52,3.37,1.52,.48)
@@ -129,12 +137,18 @@ for(let i=0;i<10;i++){
   }
   const vehicle=new Route(car,pad)
   for(let start of [636+63*i,1304+63*i]){
+   if(start>=1304){
+    if(i===0)outing(a,0,758,1236,true)
+    else outing(a,[0,0,1,2,3,4][i],965+24*i)
+   }
    const handle=[pad[0],pad[1]+1.05,.12]
    a.hold(start-9).path([porch,door,handle],1.75).to([pad[0],pad[1],.406],1.6).hold(start,17)
    const lane=[[87.24,pad[1],.06],[87.24,80,.06],[86.85,81,.06],[86,81.26,.06],[85.12,80.92,.06],[84.76,80,.06],[84.76,-79,.06],[85.1,-80,.06],[86,-80.25,.06],[86.9,-80,.06],[87.24,-79,.06],[87.24,pad[1],.06],pad]
+   // Outbound traffic uses both commercial avenues before returning by the houses.
+   if(i%2===0)lane.splice(6,0,...[[84.76,68],[85.8,67],[111.9,67],[112.76,66],[112.76,48],[113.76,47],[132.8,47],[133.76,46],[133.76,-71.5],[132.76,-72.5],[85.76,-72.5],[84.76,-73.5]].map(p=>[...p,.06]))
    vehicle.hold(start)
    lane.forEach((p,j)=>{
-    const speed=[0,12].includes(j)?2.56:[1,6,11].includes(j)?7.5:2.9
+    const speed=j===0||j===lane.length-1?2.56:hypot(...p.map((x,k)=>x-vehicle.p[k]))>6?7.5:2.9
     vehicle.to(p,speed);a.to([p[0],p[1],p[2]+.316],speed,17)
    })
    a.hold(a.t+.44).path([handle,door,porch,home],1.56)
@@ -144,6 +158,7 @@ for(let i=0;i<10;i++){
  if(i<3){
   const poolX=front+depth+2.87
   for(let t of [985+i*14,1414+i*9]){
+   if(t>1400)outing(b,i,1092+i*14)
    b.fair(t,t+64).path([[front+depth+.5,y,.18],[poolX,y,.233]])
    for(let lap=0;lap<7;lap++)b.to([poolX,y+(lap%2?2.43:-2.43),.226],.83,14)
    b.path([[poolX,y,.225],[front+depth+.5,y,.18],kitchen],1.66)
@@ -165,6 +180,7 @@ for(let i=0;i<10;i++){
   creatures.push('dog,-.39,0,.58,-.52,0,.52,0,0,.38,.27,.31,0,.38,'+dog)
   const kennel=[front-.65,y+1.02,.04],pet=new Route(dog,kennel)
   for(let t of [740+i*6,1394+(i-3)*7,1642+i*5]){
+   if(t>1300&&t<1500)outing(b,i-2,851+(i-3)*8,1260+i*3,true)
    let sign=i===3||i===5?1:-1
    let route=[entry,[89.32,y+sign*24,.12],[89.36,y,.12]]
    b.fair(t,t+69).path([porch,door],1.55).hold(t+8)
@@ -180,6 +196,7 @@ for(let i=0;i<10;i++){
   pet.hold(2160).finish()
  }
  if(i>=6){
+  if(i===6||i===8)outing(a,i===6?4:6,693,810,false,true)
   const mower=track(),px=front+depth+1.35
   const garage=[px,y-r+.94,.035],tool=new Route(mower,garage)
   part(mower,'box','dc4327',-.81,0,.17,.71,.54,.19)
@@ -190,6 +207,7 @@ for(let i=0;i<10;i++){
   }
   part(mower,'box','2c3335',-.555,0,.94,.065,.58,.065)
   for(let t of [886+(i-6)*12,1414+(i-6)*6]){
+   if(t>1400)outing(a,i-2,1020+8*i)
    a.fair(t,t+75).path([[front+depth+.48,y,.04],garage],1.7).hold(t+9)
    tool.fair(t,t+75).hold(t+9)
    for(let j=0;j<6;j++){
@@ -201,6 +219,11 @@ for(let i=0;i<10;i++){
   }
   tool.hold(2160).finish()
  }
+ if(i>=7)outing(b,i-2,740+5*i,1320,true)
+ if(i===7||i===9)outing(a,i===7?4:6,1530,1700,false,true)
+ if(i===0||i===3)outing(a,i===0?0:3,1570,1710,true)
+ if(i===2)outing(b,3,1510)
+
  evening(a,sofa);evening(b,bed)
 }
 for(let [name,rows] of Object.entries({yard,motion,creatures,daily,houseposes:extra}))fs.writeFileSync(file(name),rows.join('\n'))

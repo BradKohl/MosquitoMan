@@ -31,26 +31,26 @@ partial class Flight {
  }
  void CoastTick(double dt){
   pinch-=dt;
-  if(pos.y<87&&pos.z>=-1)return;
+  if(pos.y<87&&pos.z>=-1&&pos.x> -89)return;
   for(int i=0;i<relics.Count;i++){
    var b=relics[i];
    if((finds&(1<<i))!=0||(b.p-pos).Len>.16)continue;
    finds|=1<<i;energy=1;
-   ShowNote((b.p.z<0?"Well star":b.p.y>105?"Moon pearl":"Tide amber")+"   /   Full stamina + 1 reroll");
+   ShowNote((b.p.x< -89?"Fen amber":b.p.z<0?"Well star":b.p.y>105?"Moon pearl":"Tide amber")+"   /   Full stamina + 1 reroll");
   }
   if(guardTime>0||pos.y<88)return;
   if(pos.y>=105&&pos.z<.056){
-   energy=Math.Max(0,energy-dt*.46);health-=dt*.23;
+   energy=Math.Max(0,energy-dt*.46/Reserve);health-=dt*.23/Reserve;
    if(health<=0)cause="Salt spray";ShowNote("Salt spray   /   Climb above the surf",.7);
   }
   foreach(var b in nearby)if(b.kind=="crab"&&pinch<=0){
    double d=(pos-b.p).Len;
    if(d<.36)Danger(b.p);
-   if(d<.224){pinch=1.25;health-=.36;energy=Math.Max(0,energy-.22);ShowNote("Crab pinch   /   Pull up",1.3);if(health<=0)cause="Crab";}
+   if(d<.224){pinch=1.25;health-=.36/Reserve;energy=Math.Max(0,energy-.22/Reserve);ShowNote("Crab pinch   /   Pull up",1.3);if(health<=0)cause="Crab";}
   }
  }
  void CoastTest(){
-  keys.Clear();choosing=false;Reset();Check(relics.Count==3&&yard.FindAll(b=>b.kind=="water"&&b.p.z<0).Count==1,"one well");
+  keys.Clear();choosing=false;Reset();Check(relics.Count==4&&yard.FindAll(b=>b.kind=="water"&&b.p.z<0).Count==1,"one well");
   pos=new V(36,7.78,2.9);
   vel=Z*(-5);Predict(.001);Check(slow==0,"open approach");
   vel=new V();keys.Add(Keys.Z);
@@ -66,7 +66,7 @@ partial class Flight {
   for(int i=0;i<7400;i++)Step(.001);
   keys.Clear();Check(pos.z>2&&air,"well exit");
   foreach(var b in relics){pos=b.p;CoastTick(.001);CoastTick(.001);}
-  brood=2;OpenDraft();Check(rerolls==4&&CashRelics()==0,"treasures once per generation");guardTime=0;
+  brood=2;OpenDraft();Check(rerolls==5&&CashRelics()==0,"treasures once per generation");guardTime=0;
   pos=new V(2,107,.024);CoastTick(.1);Check(health<.99&&!onPond,"salt damage");
   pos=yard.Find(b=>b.kind=="crab").p+Z*.17;UpdateNearby();CoastTick(.01);
   Check(health<.7&&slow>0,"crab hazard");

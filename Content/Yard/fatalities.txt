@@ -15,3 +15,4 @@ Frozen|Exposure to cold|Warm up near a light or in direct sunlight.|32 3 32 61;6
 Heatstroke|Heatstroke|Cool down in deep shade away from fires.|30 4 46 21 47 31 54 25 55 41 48 54 36 59 21 57 10 46 9 30 19 37 21 23 29 16 30 4;24 57 23 46 32 33 41 47 38 57
 Boundary|Beyond the map|Turn back toward the meadow before the edge.|7 15 22 8 42 15 57 8 57 50 42 57 22 50 7 57 7 15;22 8 22 19;22 43 22 50;42 15 42 26;42 47 42 57;14 31 50 31;40 22 50 31 40 40
 Hunger|Health depleted|Land on a host and feed before health runs out.|32 4 51 32 52 44 45 54 32 59 19 54 12 44 13 32 32 4;21 40 24 47 31 50
+Bullfrog|Bullfrog strike|Climb over lily pads before crossing a pool.|7 34 10 23 14 13 23 12 28 19 36 19 41 12 50 13 54 23 57 34 48 45 16 45 7 34;17 22 21 22;43 22 47 22;14 33 25 37 39 37 50 33;32 37 34 54 45 56

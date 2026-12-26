@@ -89,6 +89,7 @@ partial class Flight {
   else if(g==9)build[build.IndexOf(0)]=9;
   else if(build.Count<4)build.Add(g);
   else{replace=g;draft=3;mutation=0;return;}
+  geneBonus[g]=start||founderBonus?0:HatchBonus;
   record|=1<<g;
   SaveJournal();
   skin=Has(8);mutation=0;page=0;
@@ -132,23 +133,23 @@ partial class Flight {
  void DashGene(){
   guardTime=0;noiseBurst=.55;
   if(!Has(4))return;
-  cd=1.1;echo=2.5;lure=pos;
+  cd=1.1;echo=2.5*Power(4);lure=pos;
   if(Pair(2))foreach(var b in nearby)if(b.kind=="spider"&&(b.p-pos).Len<4){lure=b.p+(b.p-pos).Unit*.75;break;}
  }
  double Noise(){
   if(noiseBurst>0)return 1.3;
   if(wake>0)return 1.45;
   if(Pair(0)&&K(Keys.ControlKey))return 0;
-  return (Has(1)&&vel.Len<2.2?.23:1)*(Has(2)?1.4:1);
+  return (Has(1)&&vel.Len<2.2?.23/Power(1):1)*(Has(2)?1.4:1);
  }
  double SightFactor(){
   if(Pair(3)&&onPond&&still>.15)return 0;
-  return BodyScale*(Has(7)&&still>=1?.13:1);
+  return BodyScale/(Has(0)?Power(Has(9)?9:0):1)*(Has(7)&&still>=1/Power(7)?.13:1);
  }
  void Evade(){
   if(guardTime>0)return;
   if(!skin){if(!royal)swatFlash=.46;cause="Swat";health=0;return;}
-  skin=false;meal=0;full=feeding=false;Lift();vel=Z*2;guardTime=2;ShowNote("Second Skin   /   Meal lost");
+  skin=false;meal=0;full=feeding=false;Lift();vel=Z*2;guardTime=2*Power(8);ShowNote("Second Skin   /   Meal lost");
  }
  void DrawTrail(){
   if(trailTime>0){glBegin(1);ColorOf(0x66ffe4,1,Math.Min(.65,trailTime*.2));for(int i=1;i<oldPath.Count;i++){P(oldPath[i-1]);P(oldPath[i]);}glEnd();}
@@ -157,8 +158,8 @@ partial class Flight {
 
  void EvolutionTest(){
   evolution=true;draft=1;choosing=true;Deal();PickGene(0);Check(BodyScale==.75&&!choosing,"founder");
-  brood=3;generation=2;OpenDraft();Check(Array.IndexOf(cards,1)>=0&&Array.IndexOf(cards,9)>=0,"partner and specialization");
-  PickGene(Array.IndexOf(cards,1));Check(Pair(0),"Mote");keys.Add(Keys.ControlKey);Check(Noise()==0,"mote silence");
+  inheritedEggs=37;brood=3;generation=2;OpenDraft();Check(Array.IndexOf(cards,1)>=0&&Array.IndexOf(cards,9)>=0,"partner and specialization");
+  PickGene(Array.IndexOf(cards,1));Check(Pair(0)&&Math.Abs(Power(1)-1.185)<1e-8,"Mote and partial clutch inheritance");inheritedEggs=0;geneBonus[1]=0;keys.Add(Keys.ControlKey);Check(Noise()==0,"mote silence");
   for(int stage=0;stage<3;stage++)for(int i=0;i<3;i++){
    build.Clear();if(stage!=0)build.Add(stage==1?0:9);
    Reset();route=i-1;Tour();V startPos=pos;keys.Add(Keys.W);choosing=false;

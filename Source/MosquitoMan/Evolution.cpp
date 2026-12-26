@@ -60,6 +60,7 @@ void AMosquitoPawn::PickGene(int32 I){
  else if(G==9)Genes[Genes.IndexOfByKey(0)]=9;
  else if(Genes.Num()<4)Genes.Add(G);
  else{SwapGene=G;Draft=3;MutationIndex=0;return;}
+ GeneBonus[G]=Founder||FounderBonus?0:HatchBonus();
  Discoveries|=1<<G;
  FFileHelper::SaveStringToFile(FString::FromInt(Discoveries),*Book(),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
  SkinReady=Gene(8);MutationIndex=Page=0;
@@ -120,7 +121,7 @@ void AMosquitoPawn::Evolve(float Dt,APlayerController* PC){
 void AMosquitoPawn::EchoDash(){
  GuardTime=0;NoiseBurst=.55f;
  if(!Gene(4))return;
- ExtraDash=1.1f;EchoTime=2.5f;Lure=GetActorLocation();
+ ExtraDash=1.1f;EchoTime=2.5f*Power(4);Lure=GetActorLocation();
  if(Hybrid(2))for(FVector W:Webs)if(FVector::Dist(W,Lure)<4000){Lure=W+(W-Lure).GetSafeNormal()*750.;break;}
 }
 bool AMosquitoPawn::Distracts(FVector P) const{return EchoTime>0&&FVector::Dist(P,Lure)<(Hybrid(2)?4000:1500);}
@@ -128,16 +129,16 @@ float AMosquitoPawn::Loudness() const{
  if(NoiseBurst>0)return 1.3f;
  if(WakeTime>0)return 1.45f;
  if(Hybrid(0)&&QuietFlight)return 0;
- return (Gene(1)&&VelocityMM.Size()<2200?.23f:1.f)*(Gene(2)?1.4f:1.f);
+ return (Gene(1)&&VelocityMM.Size()<2200?.23f/Power(1):1.f)*(Gene(2)?1.4f:1.f);
 }
 float AMosquitoPawn::Recognition() const{
  if(Hybrid(3)&&OnPond&&Still>.15f)return 0;
- return BodyScale*(Gene(7)&&Still>=1?.13f:1.f);
+ return BodyScale/(Gene(0)?Power(Gene(9)?9:0):1.f)*(Gene(7)&&Still>=1/Power(7)?.13f:1.f);
 }
 void AMosquitoPawn::Swatted(){
  if(GuardTime>0)return;
  if(!SkinReady){if(!Royal)SwatFlash=.46f;Cause=TEXT("Swat");Health=0;return;}
- SkinReady=Full=Feeding=Falling=false;Meal=0;Flying=true;VelocityMM=FVector(0,0,2000);GuardTime=2;Note=TEXT("Second Skin   /   Meal lost");NoteTime=3;
+ SkinReady=Full=Feeding=Falling=false;Meal=0;Flying=true;VelocityMM=FVector(0,0,2000);GuardTime=2*Power(8);Note=TEXT("Second Skin   /   Meal lost");NoteTime=3;
 }
 void AFlightHUD::Spectrum(float X,float Y,float W){
  const FLinearColor Hues[]={Lineage::Pigment(0),FLinearColor(.19f,.32f,.072f),Lineage::Pigment(1),FLinearColor(.3f,.12f,.05f),Lineage::Pigment(2),FLinearColor(.14f,.088f,.39f),Lineage::Pigment(0)};
@@ -147,7 +148,7 @@ void AFlightHUD::DrawGenes(AMosquitoPawn* M){
  const float X=Canvas->SizeX*.5f-(M->Draft==4?0.f:FMath::Clamp((Canvas->SizeX-580)*.5f,0.f,139.f)),Y=Canvas->SizeY*.5f-157;
  DrawRect(FLinearColor(.018f,.045f,.06f,.97f),X-290,Y,580,314);Spectrum(X-290,Y,580);
  auto Line=[&](const FString& S,float V,FLinearColor Ink=FLinearColor::White){DrawText(S,Ink,X-266,Y+V,nullptr,1.15f);};
- Line(M->FounderBonus?FString(TEXT("Migration reward   /   Choose your second trait")):M->Draft==1?FString(TEXT("FOUNDER   /   Choose a trait")):M->Draft==4?FString(TEXT("FIELD JOURNAL")):FString::Printf(TEXT("Choose an adaptation    /    %d sacs    /    Generation %d"),M->Brood,M->Generation),16,FLinearColor::Yellow);
+ Line(M->FounderBonus?FString(TEXT("Migration reward   /   Choose your second trait")):M->Draft==1?FString(TEXT("FOUNDER   /   Choose a trait")):M->Draft==4?FString(TEXT("FIELD JOURNAL")):FString::Printf(TEXT("%d eggs    /    +%g%% trait power    /    Generation %d"),M->InheritedEggs,.5*M->InheritedEggs,M->Generation),16,FLinearColor::Yellow);
  FString Active;
  for(int G:M->Genes)Active+=FString(Names[G])+TEXT("   ");
  for(int I=0;I<4;I++)if(M->Hybrid(I))Active+=FString(TEXT(" / "))+Fusions[I];

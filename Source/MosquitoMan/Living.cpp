@@ -219,7 +219,7 @@ void AMosquitoPawn::Hatch(){
   break;
  }
  DeathFrame=0;Exposure=Tension=0;HitFrame=12000;Pulse=1;
- Brood=Eggs;Eggs=Laid=0;Swarm+=Brood;Cycle=0;Draining=false;
+ InheritedEggs=EggCount();Brood=Eggs;Eggs=Laid=0;Swarm+=Brood;Cycle=0;Draining=false;
  Choices=1+(Brood>=3)+(Brood>=6)+(Brood==10);
  Royal=Brood==10;Picked=MutationIndex=0;
  if(Brood>0)SaveOK=FFileHelper::SaveStringToFile(FString::FromInt(Swarm),*(FPaths::ProjectSavedDir()/TEXT("Swarm.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
@@ -227,7 +227,7 @@ void AMosquitoPawn::Hatch(){
 }
 void AMosquitoPawn::Inherit(int32 I){
  if((Picked&(1<<I))!=0)return;
- Picked|=1<<I;++Traits[I];
+ Picked|=1<<I;++Traits[I];RankBonus[I]+=HatchBonus();
  Choosing=--Choices>0;if(!Choosing)Cause=TEXT("Hunger");
  if(Choosing)while(Picked&(1<<MutationIndex))MutationIndex=(MutationIndex+1)%4;
 }

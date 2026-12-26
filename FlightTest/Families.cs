@@ -60,6 +60,10 @@ partial class Flight {
    else if(t==688||t==1390)Check(kids.Exists(p=>p.c.eye.x>67&&p.c.eye.x<91),"walking to or from school");
    else Check(kids.TrueForAll(p=>p.c.eye.x>91&&p.c.eye.z>0),"home after school");
   }
+  flightClock=1050;PeopleTick(.1,true);Animate();
+  foreach(double y in new double[]{76,56,35,12,-6,-24,-53,-64})
+   Check(campers.Exists(p=>p.baseId>=1063&&p.c.eye.x>125&&p.c.eye.x<130&&Math.Abs(p.c.eye.y-y)<3.7),"staffed business "+y);
+  Check(kids.TrueForAll(p=>p.c.eye.x<67),"no children working in town");
   flightClock=0;hourOffset=1440;PeopleTick(0,true);Animate();
   var seen=new HashSet<int>();foreach(var p in campers)if(p.baseId>=1063)seen.Add(p.mode);
   Check(seen.Contains(14)&&seen.Contains(15)&&seen.Contains(17),"afternoon activities");

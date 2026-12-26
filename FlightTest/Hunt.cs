@@ -54,14 +54,14 @@ partial class Flight {
    if(guardTime>0)continue;
    V d=pos-a.candle;
    if(a.lit&&d.Len<1.12&&Sight(a.candle,d)>.99){
-    energy=Math.Max(0,energy-dt*.12*(1-d.Len/1.12));counter="CITRONELLA   /   LEAVE THE HAZE";
+    energy=Math.Max(0,energy-dt*.12/Reserve*(1-d.Len/1.12));counter="CITRONELLA   /   LEAVE THE HAZE";
    }
    d=pos-a.trap;
    if(a.set&&d.Len<.86&&Sight(a.trap,d)>.99){
     if(air)vel-=d.Unit*(dt*7*(1-d.Len/.86));
     counter="UV TRAP   /   PULL AWAY";
     if(d.Len<.32)Danger(a.trap);
-    if(d.Len<.16){health-=dt*1.6;if(health<=0)cause="UV trap";}
+    if(d.Len<.16){health-=dt*1.6/Reserve;if(health<=0)cause="UV trap";}
    }
    double age=t-a.shot;
    if(age<0||age>1.65)continue;
@@ -69,7 +69,7 @@ partial class Flight {
    if(along<0||along>3.2||(d-a.jet*along).Len>.14+.145*along||Sight(a.origin,d)<.99)continue;
    counter="BUG SPRAY   /   DODGE SIDEWAYS";
    if(age>.38&&age<.65)Danger(a.origin);
-   if(age>=.65&&along<(age-.65)*9){health-=dt*.82;if(health<=0)cause="Bug spray";}
+   if(age>=.65&&along<(age-.65)*9){health-=dt*.82/Reserve;if(health<=0)cause="Bug spray";}
   }
  }
  void Chase(Person h,double dt,bool mobile){

@@ -37,12 +37,20 @@ partial class Flight {
    break;
   }
  }
+ // Vitals are stored as fractions. Extra capacity scales incoming costs, not recovery time.
+ int inheritedEggs;
+ readonly double[] rankBonus=new double[4],geneBonus=new double[11];
+ double Reserve{get{return 1+.005*EggCount;}}
+ double FlightGain{get{return 1+.0025*EggCount;}}
+ double HatchBonus{get{return inheritedEggs*.005;}}
+ double Rank(int index){return traits[index]+rankBonus[index];}
+ double Power(int gene){return 1+geneBonus[gene];}
  void Hatch(){
   if(royal){royal=false;Reset();health=.5;cause="Hunger";return;}
   SampleFlight(0,true);
   RecordDeath();
   deathFrame=0;exposure=tension=0;hitFrame=12000;pulse=1;
-  brood=eggs;swarm+=brood;eggs=0;picks=Choices(brood);chosenMask=0;mutation=0;
+  inheritedEggs=EggCount;brood=eggs;swarm+=brood;eggs=0;picks=Choices(brood);chosenMask=0;mutation=0;
   cycle=0;laid=0;draining=false;royal=brood==10;
   if(saveSwarm&&brood>0){
    try{

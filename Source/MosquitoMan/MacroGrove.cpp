@@ -74,13 +74,13 @@ void AMosquitoPawn::BuildMacroGrove(AActor* Yard,USceneComponent* Root){
 }
 void AMosquitoPawn::GroveTick(APlayerController* PC){
  if(PC->WasInputKeyJustPressed(EKeys::Insert)){
-  static const FVector Views[]={{84,68,9.2},{86,24,5},{85,-71,5},{4.23,-11.7,1.63},{78.52,15.33,.164},{-18,49,3}};
-  static const FVector Looks[]={{97,77,2.2},{51,13,1.1},{96,-66,1.25},{3.46,-11.736,1.48},{78.56,15.56,.022},{-18,53,.54}};
-  int I=EastStop;EastStop=(EastStop+1)%6;
+  static const FVector Views[]={{84,68,9.2},{112,6,3.3},{133,25,14},{-99,2,2.37},{-107.24,34,.79},{86,24,5},{85,-71,5},{4.23,-11.7,1.63},{78.52,15.33,.164},{-18,49,3}};
+  static const FVector Looks[]={{97,77,2.2},{121,13,1.59},{147,5,9},{-111,2,.73},{-103,35,.22},{51,13,1.1},{96,-66,1.25},{3.46,-11.736,1.48},{78.56,15.56,.022},{-18,53,.54}};
+  int I=EastStop;EastStop=(EastStop+1)%10;
   CruiseInput=0;Flying=true;Falling=Feeding=TapFlight=Consumed=false;ZoomLevel=0;
   Ride.Reset();Surface=FVector::UpVector;VelocityMM=FVector::ZeroVector;
   SetActorLocation(Views[I]*1000.);PC->SetControlRotation((Looks[I]-Views[I]).Rotation());
-  Note=TEXT("Neighborhood and wildlife / Insert next");NoteTime=1.7f;
+  Note=I==1?TEXT("Market Street / Insert next"):I==2?TEXT("Skyline Avenue / Insert next"):I==3?TEXT("Cypress Fen / Insert next"):I==4?TEXT("Bullfrog Pool / Insert next"):TEXT("Neighborhood and wildlife / Insert next");NoteTime=1.7f;
  }
  if(PC->WasInputKeyJustPressed(EKeys::J)){
   static const FVector Views[]={{-8,0,1.16},{-2.25,-.705,.89},{-.652,-1.56,.84},{.826,-.57,.415},{1.13,1.04,.225},{-.586,1.12,.897},{-1.925,1.072,.525}};

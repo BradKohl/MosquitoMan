@@ -20,16 +20,16 @@ struct FWildHabitat {
  // All distances in metres. Each broad visual field is a pair of overlapping lobes.
  void Profile(FWildAnimal& a){
   FString k=a.kind;
-  a.night=k==TEXT("bat")||k==TEXT("mouse")||k==TEXT("fly")||k==TEXT("owl")||k==TEXT("fennec")||k==TEXT("snowfox")||k==TEXT("jerboa")||k==TEXT("cat")||k==TEXT("frog")||k==TEXT("spider");
+  a.night=k==TEXT("firefly")||k==TEXT("bat")||k==TEXT("mouse")||k==TEXT("fly")||k==TEXT("owl")||k==TEXT("fennec")||k==TEXT("snowfox")||k==TEXT("jerboa")||k==TEXT("cat")||(k==TEXT("frog")||k==TEXT("bullfrog"))||k==TEXT("spider");
   a.bird=a.range==0&&a.height>1;
-  a.aquatic=k==TEXT("whale")||k==TEXT("dolphin")||k==TEXT("octopus")||k==TEXT("squid")||k==TEXT("shark")||k==TEXT("trout")||k==TEXT("turtle")||k==TEXT("crocodile");
+  a.aquatic=k==TEXT("terrapin")||k==TEXT("whale")||k==TEXT("dolphin")||k==TEXT("octopus")||k==TEXT("squid")||k==TEXT("shark")||k==TEXT("trout")||k==TEXT("turtle")||k==TEXT("crocodile");
   a.vision=2.6;a.ears=1.6;a.angle=.86;
   if(k==TEXT("bat")){a.vision=3;a.ears=6.4;a.angle=1.28;}
   else if(k==TEXT("owl")){a.vision=6.8;a.ears=5.6;a.angle=.74;}
   else if(k==TEXT("hawk")||k==TEXT("vulture")){a.vision=8;a.ears=2.2;a.angle=.53;}
   else if(k==TEXT("deer")||k==TEXT("rabbit")||k==TEXT("ibex")){a.vision=4.6;a.ears=4.2;a.angle=1.43;a.split=1.36;}
   else if(k==TEXT("dog")||k==TEXT("cat")||k==TEXT("bear")||k==TEXT("fennec")||k==TEXT("snowfox")){a.vision=3.3;a.ears=4.7;a.angle=1.05;}
-  else if(k==TEXT("lizard")||k==TEXT("skink")||k==TEXT("glider")||k==TEXT("snake")||k==TEXT("frog")){a.vision=1.8;a.ears=.92;a.angle=1.1;}
+  else if(k==TEXT("lizard")||k==TEXT("skink")||k==TEXT("glider")||k==TEXT("snake")||(k==TEXT("frog")||k==TEXT("bullfrog"))){a.vision=1.8;a.ears=.92;a.angle=1.1;}
   else if(k==TEXT("spider")||k==TEXT("bee")||k==TEXT("damselfly")||k==TEXT("crab")){a.vision=.86;a.ears=.62;a.angle=1.24;}
   else if(a.bird){a.vision=4.4;a.ears=2.3;a.angle=1.12;a.split=.86;}
   else if(k==TEXT("dolphin")||k==TEXT("whale")){a.vision=3.2;a.ears=6;a.split=1.12;a.angle=1.1;}

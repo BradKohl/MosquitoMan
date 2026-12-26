@@ -11,7 +11,7 @@ partial class Flight {
    int[] v=Array.ConvertAll(line.Split(','),int.Parse);
    for(int i=v[1];i<v[2];i++)reserve.Add(v[0]*1024+i);
   }
-  riverHunters.AddRange(life.FindAll(c=>c.kind=="crocodile"||c.kind=="frog"));
+  riverHunters.AddRange(life.FindAll(c=>c.kind=="crocodile"||c.kind=="frog"||c.kind=="bullfrog"));
  }
  bool Cleared(double x,double y){return reserve.Contains((int)Math.Floor(y*2+.5)*1024+(int)Math.Floor(x*2+.5));}
  void VisitRiver(){
@@ -28,8 +28,17 @@ partial class Flight {
   }
   UpdateNearby();
  }
+ void FenLights(V side,V above){
+  if(pos.x> -78||habitat==null)return;
+  foreach(var insect in habitat.animals)if(insect.kind=="firefly"){
+   V p=motions[insect.id].current.delta;
+   if((p-pos).Len>23)continue;
+   double flash=Math.Pow(.5+.5*Math.Sin(4*flightClock+insect.id*2.31),4);
+   Glow(p,side,above,.029+.088*flash,0xe1ff6c,(.23+.65*flash)*(1-.48*sky.daylight));
+  }
+ }
  void RiverTick(double dt){
-  if(pos.y<38)return;
+  if(pos.y<38&&pos.x> -89)return;
   if(air&&Math.Abs(pos.x+62)<.63&&Math.Abs(pos.y-52)<2.17&&pos.z>.3&&pos.z<9.14){
    vel+=new V(3,0,-24)*dt;
    if(!gallery)ShowNote("Downwash   /   Fly sideways",.55);
@@ -41,7 +50,7 @@ partial class Flight {
    double d=(pos-jaw).Len;
    if(d>(croc?.69:.28)||(echo>0&&(lure-jaw).Len<(Pair(2)?4:1.5)))continue;
    Danger(jaw);
-   if(d<(croc?.296:.124)+R){health=0;cause=croc?"Crocodile":"Frog";return;}
+   if(d<(croc?.296:.124)+R){health=0;cause=croc?"Crocodile":c.kind=="bullfrog"?"Bullfrog":"Frog";return;}
   }
  }
  void RiverTest(){
@@ -60,7 +69,12 @@ partial class Flight {
    }
    Check(coast&&(c.kind=="gull"||inland),"cross-biome route "+c.kind);
   }
-  Check(riverHunters.Count==11,"delta predators");
+  Check(riverHunters.Count==16,"river and fen predators");
+  var frog=riverHunters.Find(c=>c.kind=="bullfrog");
+  pos=motions[frog.track].current.Apply(frog.nose);RiverTick(.001);
+  Check(health==0&&cause=="Bullfrog","bullfrog strike");Reset();
+  pos=new V(-104,-.8,.1225+R);UpdateNearby();air=false;guardTime=1;Step(.001);
+  Check(onPond,"boardwalk pool is still water");Reset();guardTime=0;
   Check(yard.Exists(b=>b.kind=="water"&&b.p.z>8),"spring pool");
   for(int i=-36;i<=36;i++){
    V q=new V(i*.15,52,.84);

@@ -24,18 +24,18 @@ void AMosquitoPawn::VisitRiver(APlayerController* PC){
 
 void AMosquitoPawn::RiverTick(float Dt){
  const FVector Here=GetActorLocation();
- if(Here.Y<38000)return;
+ if(Here.Y<38000&&Here.X> -89000)return;
  if(Flying&&FMath::Abs(Here.X+62000)<630&&FMath::Abs(Here.Y-52000)<2170&&Here.Z>300&&Here.Z<9140){
   VelocityMM+=FVector(3000,0,-24000)*Dt;Note=TEXT("Downwash   /   Fly sideways");NoteTime=.55f;
  }
  if(GuardTime>0||Here.Z>2000)return;
  for(const auto& C:Subjects){
   const bool Croc=C.Kind=="crocodile";
-  if((!Croc&&C.Kind!="frog")||!Motion.IsValidIndex(C.Track))continue;
+  if((!Croc&&C.Kind!="frog"&&C.Kind!="bullfrog")||!Motion.IsValidIndex(C.Track))continue;
   const FVector Mouth=Motion[C.Track].At(FlightClock).TransformPosition(C.Nose);
   const double D=FVector::Dist(Here,Mouth);
   if(D>(Croc?690.:280.)||Distracts(Mouth))continue;
   Danger(Mouth);
-  if(D<(Croc?296.:124.)+12.*BodyScale){Cause=Croc?TEXT("Crocodile"):TEXT("Frog");Health=0;return;}
+  if(D<(Croc?296.:124.)+12.*BodyScale){Cause=Croc?TEXT("Crocodile"):C.Kind=="bullfrog"?TEXT("Bullfrog"):TEXT("Frog");Health=0;return;}
  }
 }

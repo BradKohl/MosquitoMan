@@ -116,7 +116,7 @@ public:
  float Surge=0,SurgeDuration=8;
  bool Capillary=false;
  bool VeinUsed=false;
- float DashCost()const{return .06f*(1+.25f*Difficulty)*(1+.56f*FMath::Max(0.f,-float(Thermal)));}
+ float DashCost()const{return .06f*(1+.25f*Difficulty)*(1+.56f*FMath::Max(0.f,-float(Thermal)))/Reserve();}
  void SetDifficulty(int32 Level);
  const TCHAR* DifficultyName()const;
  bool Feeding=false, Full=false;
@@ -221,7 +221,14 @@ public:
  void AnimateForest();
  void SnapNearby();
  void SpawnSac(FVector P,float Dt);
- int32 Laid=0;
+ int32 Laid=0,InheritedEggs=0;
+ float RankBonus[4]={},GeneBonus[11]={};
+ int EggCount()const{return Eggs*10+Laid;}
+ float Reserve()const{return 1.f+.005f*EggCount();}
+ float FlightGain()const{return 1.f+.0025f*EggCount();}
+ float HatchBonus()const{return InheritedEggs*.005f;}
+ float Rank(int Id)const{return Traits[Id]+RankBonus[Id];}
+ float Power(int Id)const{return 1.f+GeneBonus[Id];}
  float LayingScale=1;
  FVector ActiveSac=FVector::ZeroVector;
  bool AwayFromSac=false;
@@ -267,6 +274,8 @@ private:
  FVector VelocityMM=FVector::ZeroVector, Surface=FVector::UpVector, EscapeFrom=FVector::ZeroVector;
  float Hold=0,Grace=0,Dash=0;
  bool BiteClick=false;
+ float BiteIssueTime=0;
+ FString BiteIssue;
  TWeakObjectPtr<UPrimitiveComponent> FootPart;
  int32 FootItem=INDEX_NONE;
  int32 Jumps=0;

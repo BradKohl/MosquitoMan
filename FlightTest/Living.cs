@@ -93,7 +93,7 @@ partial class Flight {
  }
  void EncounterTest(){
   baseline=true;habitat.last=-1;
-  Check(wildlife.Count==321,"all wildlife rigs");
+  Check(wildlife.Count==346,"all wildlife rigs");
   var acted=new HashSet<int>();var solo=new HashSet<int>();
   var birds=life.FindAll(c=>c.flyingBird);var prev=new V[birds.Count];
   double worst=0;int flapFrames=0;
@@ -227,7 +227,7 @@ partial class Flight {
  void ReleaseJump(){
   if(space&&tap&&air&&!armed&&hold<FlightHold&&energy>0&&!menu&&!choosing){
    if(Has(3)){chain=chainTime>0?chain%3+1:1;chainTime=.75;if(chain==3)noiseBurst=.55;}
-   vel.z=Math.Min(Has(3)?7:4.6,Math.Max(0,vel.z)+2.45+(Has(3)?chain*.72:0));kick=.46;
+   vel.z=Math.Min(Has(3)?7:4.6,Math.Max(0,vel.z)+2.45+(Has(3)?chain*.72*Power(3):0));kick=.46;
   }
   tap=space=armed=false;
  }
@@ -307,7 +307,9 @@ partial class Flight {
   Reset();pos=new V(2,2,.22);Step(.001);Check(EggHint().Contains("land"),"water hint");
   Check(!Ready,"first charge");EggClock(20);Jump();for(int j=0;j<342;j++)Step(.001);ReleaseJump();Check(onPond&&EggHint().Contains("to lay 10 eggs"),"pond landing "+EggHint());
   keys.Add(Keys.E);Step(.01);keys.Clear();Step(.01);Check(Ready&&roe.Count==0,"tap cancels");
-  keys.Add(Keys.E);for(int i=0;i<250;i++)Step(.01);
+  keys.Add(Keys.E);for(int i=0;i<50;i++)Step(.01);
+  Check(EggCount==1&&Math.Abs(Reserve-1.005)<1e-8&&Math.Abs(FlightGain-1.0025)<1e-8,"first egg");
+  for(int i=0;i<200;i++)Step(.01);
   Check(laid==5&&roe.Count==5&&Math.Abs(Blue-.5)<.001,"five visible eggs");
   keys.Clear();Step(.01);EggClock(12);Check(laid==5&&Math.Abs(Blue-.5)<.001,"pause");
   keys.Add(Keys.E);pos+=new V(.045,0,0);Step(.01);Check(laid==5&&EggHint().Contains("Return"),"cannot move sac");
@@ -320,10 +322,14 @@ partial class Flight {
    keys.Add(Keys.E);for(int j=0;j<10;j++)Water(true,.5);keys.Clear();
    Check(EggCount==Math.Min((i+1)*10,100)&&roe.Count==EggCount,"cap "+i);
   }
-  Check(EggHint().Contains("Royal Hatch"),"limit");
-  health=0;Step(.001);Check(eggs==0&&choosing&&(pos-nest).Len<.001,"generation");
+  Check(EggHint().Contains("Royal Hatch")&&Reserve==1.5&&FlightGain==1.25,"limit");
+  double dash100=DashCost;
+  int saved=eggs;eggs=0;
+  Check(Math.Abs(dash100*1.5-DashCost)<1e-8,"relative dash cost");
+  eggs=saved;
+  health=0;Step(.001);Check(eggs==0&&choosing&&(pos-nest).Len<.001&&Reserve==1&&FlightGain==1&&inheritedEggs==100,"generation");
   Check(Choices(0)==1&&Choices(2)==1&&Choices(3)==2&&Choices(6)==3&&Choices(9)==3,"pick thresholds");
-  Check(royal&&picks==4&&swarm==10,"royal hatch");Choose(0);Choose(0);Check(picks==3,"distinct");Choose(1);Choose(2);Choose(3);Check(!choosing,"inheritance");health=0;Step(.001);Check(!royal&&!choosing&&health==.5,"rescue");swarm=0;traits=new int[4];choosing=false;generation--;sacs.Clear();roe.Clear();nest=new V(-2,0,.51);Reset();
+  Check(royal&&picks==4&&swarm==10,"royal hatch");Choose(0);Choose(0);Check(picks==3&&Rank(0)==1.5,"distinct powered boost");Choose(1);Choose(2);Choose(3);Check(!choosing,"inheritance");health=0;Step(.001);Check(!royal&&!choosing&&health==.5,"rescue");swarm=0;inheritedEggs=0;Array.Clear(rankBonus,0,4);traits=new int[4];choosing=false;generation--;sacs.Clear();roe.Clear();nest=new V(-2,0,.51);Reset();
   var critter=life.Find(c=>c.kind=="squirrel");
   var leap=motions[critter.track];
   Check(leap.At(3.92).Apply(critter.core).z>3&&leap.At(5).Apply(critter.core).y>9,"leap");

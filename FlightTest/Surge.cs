@@ -7,7 +7,7 @@ partial class Flight{
  int difficulty;
  double surge,surgeDuration=8;
  bool veinUsed;
- double DashCost{get{return .06*(1+difficulty*.25)*(1+.56*Math.Max(0,-thermal));}}
+ double DashCost{get{return .06*(1+difficulty*.25)*(1+.56*Math.Max(0,-thermal))/Reserve;}}
  double RushSpeed{get{return 1+1.5*Math.Min(1,surge/2);}}
  Button level;
  void CycleDifficulty(int step){
@@ -32,8 +32,8 @@ partial class Flight{
   Climate(dt);if(extreme>=15)return;
   double regen=.5*recovery[difficulty]*(1+.25*(thermal>.01?thermal:0)),drain=2*burn[difficulty];
   double metabolism=Math.Abs(thermal)<.01?1:1+.43*thermal;
-  health=Math.Min(1,health+dt*(feeding?flow*regen*(swarm>=5?.26:.2):-drain*metabolism/(1800+450*traits[1])));
-  double rate=feeding?.2*flow*regen:air?-drain*(1+.56*(thermal<-.01?-thermal:0))*(boosting?boostCost[difficulty]:1)/(450*(1+Math.Min(50,swarm)*.01)):
+  health=Math.Min(1,health+dt*(feeding?flow*regen*(swarm>=5?.26:.2):-drain*metabolism/(1800+450*Rank(1))/Reserve));
+  double rate=feeding?.2*flow*regen:air?-drain/Reserve*(1+.56*(thermal<-.01?-thermal:0))*(boosting?boostCost[difficulty]:1)/(450*(1+Math.Min(50,swarm)*.01)):
     fall?0:regen/(!moving?120:boosting?600:300);
   energy=Math.Max(0,Math.Min(1,energy+dt*rate));
  }

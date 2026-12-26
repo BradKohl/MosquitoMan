@@ -1,30 +1,31 @@
 // Build a shared circulation and feeding map on the moving ellipsoids in yard.csv.
 const fs=require('fs'),read=name=>fs.readFileSync(__dirname+'/'+name+'.csv','utf8').trim().split(/\r?\n/).map(s=>s.split(','))
-const creatures=read('creatures'),parts=[],paths=[],covered=new Set()
+const creatures=read('creatures'),spans=new Map(read('encounters').map(a=>[+a[0],+a[1]])),parts=[],paths=[],covered=new Set()
 for(const row of read('yard')){
  const [kind,color]=row,track=row.length===9?+row[8]:0
  const [x,y,z,w,d,h]=row.slice(2,8).map(Number)
- const bee=color==='302528'&&track&&w>.05
- if(!bee&&!['pet','host','snake','lizard','skink','glider','bird','spider'].includes(kind)&&
+ const edible=['host','snake','pet'].includes(kind)
+ if(!edible&&!['lizard','skink','glider','bird','spider','bat'].includes(kind)&&
     !(track&&kind==='leaf'&&['ecb592','86c8c2','418383','35405c','364260','f49a35','287997','d45556','4e4295'].includes(color))&&
     !(track&&kind==='detail'&&['577537','6e8b37','a6ba46'].includes(color)))continue
  let owner=-1,best=Infinity
  for(let [i,c] of creatures.entries()){
   const base=+c[14]
   if(track){
-   let span=({awake:12,dog:4,cat:4,glider:3,bear:3,crocodile:8,ibex:2})[c[0]]||1
+   let span=c[0]==='awake'?12:spans.get(base)||1
    if(!base||track<base||track>=base+span)continue
   }else if(base||kind!==c[0])continue
   const dist=Math.hypot(x-c[7],y-c[8],z-c[9])
   if(dist<best){best=dist;owner=i}
  }
- if(owner<0&&!bee)continue
- covered.add(owner)
- let type=bee?'bee':creatures[owner][0]
+ if(owner<0&&!edible)continue
+ let type=owner<0?'pet':creatures[owner][0]
+ if(type==='damselfly')continue
+ if(owner>=0)covered.add(owner)
  let rate=({awake:1.23,sleeper:.97,infant:1.9,bear:.91,dog:1.58,cat:2.21,bird:3.4,rabbit:3.1,bee:4.2,crocodile:.68,trout:1.52,ibex:1.19,egret:2.52,frog:1.24,turtle:.53,damselfly:4.6})[type]||1.84
  parts.push([track,0,x,y,z,w/2,d/2,h/2,rate,owner].join(','))
 }
-for(const [i,c] of creatures.entries())if(!covered.has(i))throw Error('missing circulation '+i+' '+c[0])
+for(const [i,c] of creatures.entries())if(c[0]!=='damselfly'&&!covered.has(i))throw Error('missing circulation '+i+' '+c[0])
 // Paired curved trunks with alternating tapered forks in normalized ellipsoid space.
 const {sin,cos,PI,sqrt}=Math
 function point(t,a){

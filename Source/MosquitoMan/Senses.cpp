@@ -38,7 +38,7 @@ void AMosquitoPawn::Detect(float Dt){
   const FTransform Pose=Track.Rig?Track.Animated:Track.At(FlightClock);
   const FVector Origin=Pose.TransformPosition(A.eye*1000.),Ray=Here-Origin;
   const double D=Ray.Size()*.001;
-  const bool Draw=HeatVision&&ShowCones;
+  const bool Draw=HeatVision&&ShowCones&&(A.group!=1||A.kind==TEXT("worm"));
   if(D>FMath::Max(A.visual,A.audio)+(Draw?3.:0.)){
    if(A.notice>0)FoodWeb.Observe(A,Dt,FlightClock,0,0);
    continue;
@@ -77,7 +77,7 @@ void AMosquitoPawn::Detect(float Dt){
   double Level=Dash>.46?1.9:Flying?(QuietFlight?.09:.36+.85*FMath::Min(1.,VelocityMM.Size()/3000.)):FMath::Min(.32,VelocityMM.Size()/3600.);
   double Vision=Seen&&!Blocked?Recognition()*(.53+.66*FMath::Min(1.,VelocityMM.Size()/2000.))*(1-.7*D/A.visual):0;
   double Sound=Audible?Level*Loudness()*(Blocked?.12:1)*(1-D/A.audio):0;
-  double Gain=GuardTime>0||(EchoTime>0&&FVector::Dist(Origin,Lure)<3000)?0.:1./(1+.28*Traits[3]);
+  double Gain=GuardTime>0||(EchoTime>0&&FVector::Dist(Origin,Lure)<3000)?0.:1./(1+.28*Rank(3));
   const double HeardAt=A.heard;
   FoodWeb.Observe(A,Dt,FlightClock,Gain*Vision,Gain*Sound);
   if(A.heard!=HeardAt&&NoteTime<=0){Note=A.kind.ToUpper()+(Sound>Vision?TEXT(" HEARD YOU!"):TEXT(" SPOTTED YOU!"));NoteTime=1;}
@@ -92,7 +92,7 @@ void AMosquitoPawn::Detect(float Dt){
   const double Distance=V.Size();
   bool Visible=Distance<SightRange&&V.GetSafeNormal().Dot(Axis)>FMath::Cos(HalfAngle)
     &&!GetWorld()->LineTraceTestByChannel(C.Eye,Here,ECC_Visibility,Query);
-  double Rate=(.58+.54*FMath::Min(1.,VelocityMM.Size()/2000.)+(Flying?.19:0.))*(1-.65*Distance/SightRange)/(1+.24*Traits[3]);
+  double Rate=(.58+.54*FMath::Min(1.,VelocityMM.Size()/2000.)+(Flying?.19:0.))*(1-.65*Distance/SightRange)/(1+.24*Rank(3));
   double Heard=0;
   for(int Sign:{-1,1}){
    const FVector Ear=Head.TransformPosition(FVector(0,(C.Track>=620&&C.Track<740?109:153)*Sign,0));
@@ -101,7 +101,7 @@ void AMosquitoPawn::Detect(float Dt){
    if(Delta.Size()<EarRange&&Delta.GetSafeNormal().Dot(Out)>FMath::Cos(.9)){
     const double Noise=Dash>.46?1.9:Flying?(QuietFlight?.09:.36+.85*FMath::Min(1.,VelocityMM.Size()/3000.)):FMath::Min(.32,VelocityMM.Size()/3600.);
     const bool Muffled=GetWorld()->LineTraceTestByChannel(Ear,Here,ECC_Visibility,Query);
-    Heard=FMath::Max(Heard,Noise*Loudness()*(Swarm>=15?.8:1.)*(1.-Delta.Size()/EarRange)*(Muffled?.12:1.)/(1.+.3*Traits[3]));
+    Heard=FMath::Max(Heard,Noise*Loudness()*(Swarm>=15?.8:1.)*(1.-Delta.Size()/EarRange)*(Muffled?.12:1.)/(1.+.3*Rank(3)));
    }
    if(HeatVision&&ShowCones&&Distance<11000){
     FVector A,B;Out.FindBestAxisVectors(A,B);
@@ -118,7 +118,7 @@ void AMosquitoPawn::Detect(float Dt){
   }
   const bool Felt=Feeding&&Flow==4&&BittenTrack==C.Track;
   double Signal=EchoTime>0&&FVector::Dist(C.Eye,Lure)<3000?0.:((Visible?Rate*Recognition():0.)+Heard)*(1.+.18*C.Memory+.48*Paranoia()+.52*C.Wary)*(C.Chills>FlightClock?.65:1.);
-  if(Felt)Signal+=1.12/(1.+.24*Traits[3]);
+  if(Felt)Signal+=1.12/(1.+.24*Rank(3));
   C.Notice=FMath::Clamp(C.Notice+Dt*(Signal>.08?Signal:-.77),0.,1.);
   const bool Fooled=EchoTime>0&&FVector::Dist(C.Eye,Lure)<3000;
   auto& Hunt=C.Hunt;

@@ -9,9 +9,9 @@ partial class Flight {
  double focusDistance,cruise;
  static readonly HashSet<string> coats=new HashSet<string>("mouse wolf fox dog cat squirrel bear deer rabbit ibex snowfox pika fennec jerboa".Split(' '));
  int eastStop;
- static readonly V[] eastViews={new V(84,68,9.2),new V(86,24,5),new V(85,-71,5),new V(4.23,-11.7,1.63),new V(78.52,15.33,.164),new V(-18,49,3)};
- static readonly V[] eastLooks={new V(97,77,2.2),new V(51,13,1.1),new V(96,-66,1.25),new V(3.46,-11.736,1.48),new V(78.56,15.56,.022),new V(-18,53,.54)};
- static readonly string[] eastNames={"Shoreline villas","School junction","Foothill cottages","Wild honey","Worm patch","Fishing bend"};
+ static readonly V[] eastViews={new V(84,68,9.2),new V(112,6,3.3),new V(133,25,14),new V(-99,2,2.37),new V(-107.24,34,.79),new V(86,24,5),new V(85,-71,5),new V(4.23,-11.7,1.63),new V(78.52,15.33,.164),new V(-18,49,3)};
+ static readonly V[] eastLooks={new V(97,77,2.2),new V(121,13,1.59),new V(147,5,9),new V(-111,2,.73),new V(-103,35,.22),new V(51,13,1.1),new V(96,-66,1.25),new V(3.46,-11.736,1.48),new V(78.56,15.56,.022),new V(-18,53,.54)};
+ static readonly string[] eastNames={"Shoreline villas","Market Street","Skyline Avenue","Cypress Fen","Bullfrog Pool","School junction","Foothill cottages","Wild honey","Worm patch","Fishing bend"};
  void VisitEast(){
   int i=eastStop;eastStop=(i+1)%eastViews.Length;
   PondTour();zoom=0;boom=0;space=armed=tap=false;pos=eastViews[i];
@@ -21,12 +21,18 @@ partial class Flight {
  void EastPhotos(){
   gallery=true;heat=false;cones=senses=false;ClientSize=new System.Drawing.Size(1440,900);fov.Value=77;
   Init();PeopleTick(0,true);Animate();WeatherTick();
+  hourOffset=1050;PeopleTick(0,true);Animate();WeatherTick();
   for(int i=0;i<eastViews.Length;i++){
    VisitEast();foreach(var b in nearby){V n;Check(b.Gap(pos,out n)>R,"east view "+i+" blocked by "+b.kind);}
    Draw();glFinish();Check(glGetError()==0,"east render");
    System.IO.File.Copy("capture0-77.png","East"+i+".png",true);
   }
-  Console.WriteLine("Six east and wildlife viewpoints passed");
+  pos=new V(122.1,9.14,1.61);heading=new V(1,.78,0).Unit;pitch=-.116;
+  Draw();System.IO.File.Copy("capture0-77.png","Counter.png",true);
+  var bear=motions[967].parts[0];
+  pos=bear.p+new V(.62,1.62,.74);heading=new V(-.62,-1.62,0).Unit;pitch=-.34;heat=true;UpdateNearby();
+  Draw();System.IO.File.Copy("capture0-77.png","RiverBear.png",true);heat=false;
+  Console.WriteLine("Town, fen and wildlife viewpoints passed");
  }
  void WorldPhotos(){
   gallery=true;instant=true;heat=false;cones=senses=false;ClientSize=new System.Drawing.Size(1440,900);fov.Value=77;

@@ -339,7 +339,7 @@ void AMosquitoPawn::Respawn(){
  Ride.Reset();TapFlight=PlaceEgg=NearPond=OnPond=false;Feedback=0;Kick=0;SetActorLocation(Nest);Slow=Alert=Lockout=0;
  if(Controller)Controller->SetControlRotation(FRotator(6,0,0));
  Health=Energy=1;Flying=true;Falling=Full=Feeding=Consumed=false;
- Surge=0;VeinUsed=false;Flow=1;BittenTrack=-1;NearFood=OnFood=CanPierce=BiteClick=false;
+ Surge=0;VeinUsed=false;Flow=1;BittenTrack=-1;BiteIssueTime=0;NearFood=OnFood=CanPierce=BiteClick=false;
  FootPart.Reset();FootItem=INDEX_NONE;
  VelocityMM=FVector::ZeroVector;Surface=FVector::UpVector;
  Hold=Meal=Threat=Grace=Dash=0;Jumps=0;
@@ -351,7 +351,7 @@ void AMosquitoPawn::Tick(float Dt){
  Super::Tick(Dt);Options.Apply(*this,Dt);WingAudioTick();
  auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
  for(const FVector& Center:Webs){
-  if(FVector::DistSquared(Center,GetActorLocation())>18000.*18000.)continue;
+  if(FVector::DistSquared(Center,GetActorLocation())>FMath::Square(18000.*(Gene(5)?Power(5):1.f)))continue;
   const FColor Silk=HeatVision&&Gene(5)?FColor(110,255,255):FColor(202,225,230);
   for(int32 Strand=0;Strand<12;++Strand){
    const double T=Strand*UE_PI/6.;
@@ -490,6 +490,13 @@ void AMosquitoPawn::Tick(float Dt){
  BiteClick=PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)||(Trigger&&!TriggerHeld);
  TriggerHeld=Trigger;
  for(float Left=FMath::Min(Dt,.1f)*(Slow>0?.16f:1.f);Left>0&&!Choosing;Left-=.005f)Simulate(FMath::Min(.005f,Left),PC);
+ if(GetActorLocation().X< -78000)for(const auto& Bug:FoodWeb.animals)if(Bug.kind==TEXT("firefly")){
+  const FVector At=Bug.p*1000.;
+  if(FVector::DistSquared(At,GetActorLocation())<23000.*23000.){
+   const float PulseGlow=FMath::Pow(.5+.5*FMath::Sin(4.*FlightClock+Bug.id*2.31),4.);
+   DrawDebugPoint(GetWorld(),At,2+5*PulseGlow,FColor(225,255,108),false,-1.f);
+  }
+ }
  UpdateShoulder(Dt,PC);if(!Choosing)RecordFlight(Dt);RippleTick(Dt);
 }
 
@@ -498,7 +505,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  if(!Draining)Cycle=FMath::Min(20.,Cycle+Dt*(Flying?2.:1.)+1.e-10);
  Surge=FMath::Max(0.f,Surge-Dt);Dash-=Dt;Grace-=Dt;Kick=FMath::Max(0.f,Kick-Dt);
  if(!Key(EKeys::SpaceBar)&&!Key(EKeys::MiddleMouseButton)&&!Key(EKeys::Gamepad_FaceButton_Bottom)){
-  if(TapFlight&&!Consumed&&Flying&&Energy>0){if(Gene(3)){Chain=ChainTime>0?Chain%3+1:1;ChainTime=.75f;if(Chain==3)NoiseBurst=.55f;}VelocityMM.Z=FMath::Min(Gene(3)?7000.:4600.,FMath::Max(0.,VelocityMM.Z)+2450.+(Gene(3)?720.*Chain:0.));Kick=.46f;}
+  if(TapFlight&&!Consumed&&Flying&&Energy>0){if(Gene(3)){Chain=ChainTime>0?Chain%3+1:1;ChainTime=.75f;if(Chain==3)NoiseBurst=.55f;}VelocityMM.Z=FMath::Min(Gene(3)?7000.:4600.,FMath::Max(0.,VelocityMM.Z)+2450.+(Gene(3)?720.*Chain*Power(3):0.));Kick=.46f;}
   TapFlight=false;Hold=0;Consumed=false;
  }
  else if((Hold+=Dt/(Slow>0?.16f:1.f))>=.34f-1.e-6f&&!Consumed){
@@ -521,19 +528,20 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  double Speed=Flying?((Key(EKeys::LeftControl)||PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.35f)?320.:Run?16000.:2000.):Run?1200.:440.;
  if(!QuietFlight)Speed*=1.+1.5*FMath::Min(1.f,Surge*.5f);
  if(WakeTime>0)Speed*=1.6;
- if(Full&&Gene(2))Speed*=1.18;
- Speed*=1.+.12*Traits[0];
+ if(Full&&Gene(2))Speed*=1.+.18*Power(2);
+ if(Flying&&!QuietFlight)Speed*=FlightGain();
+ Speed*=1.+.12*Rank(0);
  if(Dash<.46f){
   if(Falling)VelocityMM+=(Wish*3000.-FVector::UpVector*8000.)*Dt;
   else if(Precise)VelocityMM=Wish*(7.5*BodyScale);
-  else VelocityMM=FMath::VInterpTo(VelocityMM,Wish*Speed,Dt,(Flying?10.f:28.f)*(1.f+.2f*Traits[2]));
+  else VelocityMM=FMath::VInterpTo(VelocityMM,Wish*Speed,Dt,(Flying?10.f:28.f)*(1.f+.2f*Rank(2)));
  }
  FHitResult Hit;
  const FVector Drift=Flying&&!Gene(2)&&!QuietFlight?FVector(120,290+120*FMath::Sin(FlightClock*1.7f),40)*(1-BodyScale):FVector::ZeroVector;
  const FVector Driven=Flying?VelocityMM*Weather.govern+FVector(Weather.windX,Weather.windY,Weather.windZ)*1000.:VelocityMM;
  AddActorWorldOffset((Driven+Drift)*Dt,true,&Hit);
  if(Hit.bBlockingHit){
-  if(Health>0&&GuardTime<=0){Health-=FMath::Max(0.,-VelocityMM.Dot(Hit.Normal)-2600.)*.00017*(1.+.15*Difficulty)/(1.+Traits[1]*.25);
+  if(Health>0&&GuardTime<=0){Health-=FMath::Max(0.,-VelocityMM.Dot(Hit.Normal)-2600.)*.00017*(1.+.15*Difficulty)/(1.+Rank(1)*.25)/Reserve();
   if(Health<=0)Cause=TEXT("Impact");}
   const double Closing=VelocityMM.Dot(Hit.Normal);
   VelocityMM=FVector::VectorPlaneProject(VelocityMM,Hit.Normal);
@@ -576,6 +584,16 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
   Bite.GetComponent()==Support.GetComponent()&&Bite.Item==Support.Item&&Wish.IsNearlyZero()&&VelocityMM.Size()<50.;
  if(!CanPierce||!SamePart)Feeding=false;
  if(!Feeding)Flow=CanPierce?PierceRate(Bite):1;
+ BiteIssueTime-=Dt;
+ if(CanPierce&&SamePart)BiteIssueTime=0;
+ if(BiteClick&&(!CanPierce||!SamePart)&&!NearPond&&(NearFood||(!Flying&&!Falling))){
+  BiteIssueTime=1.9f;
+  BiteIssue=Full?(EggCount()>=100?TEXT("Full / Egg limit reached"):TEXT("Full / Lay an egg in still water")):
+   Flying||Falling?TEXT("Land before feeding"):!OnFood?TEXT("Try exposed skin or fur"):
+   CruiseInput&&!Wish.IsNearlyZero()?TEXT("Stop cruise with the opposite thumb button"):
+   !Wish.IsNearlyZero()||VelocityMM.Size()>=50?TEXT("Stop moving before feeding"):
+   Eye.Dot(Surface)>=-.9?TEXT("Aim straight down at your feet"):TEXT("Settle on one body part and try again");
+ }
  if(CanPierce&&SamePart&&BiteClick){Feeding=!Feeding;if(Feeding){if((Flow==2||Flow==4)&&!VeinUsed){Surge=SurgeDuration=Flow==4?16.f:8.f;VeinUsed=true;}Bitten(Support.GetComponent());}}
  BiteClick=false;
  if(!Flying&&!Falling)StridePhase=FMath::Fmod(StridePhase+Dt*2.*UE_PI*FMath::Min(10.,VelocityMM.Size()*.012),2.*UE_PI);
@@ -587,12 +605,12 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  if(Health<=0||Extreme>=15){Hatch();return;}
  const float HeatScale=FMath::Abs(Thermal)<.01?0.f:float(Thermal);
  const float Regen=.5f*Restore[Difficulty]*(1+.25f*FMath::Max(0.f,HeatScale)),Drain=2.f*Burn[Difficulty];
- Health=FMath::Min(1.f,Health+Dt*(Feeding?Regen*Flow*(Swarm>=5?.26f:.2f):-Drain*(1+.43f*HeatScale)/(1800+450*Traits[1])));
+ Health=FMath::Min(1.f,Health+Dt*(Feeding?Regen*Flow*(Swarm>=5?.26f:.2f):-Drain*(1+.43f*HeatScale)/(1800+450*Rank(1))/Reserve()));
  const float Cost=Run&&!QuietFlight&&!Wish.IsNearlyZero()?Boost[Difficulty]:1.f;
- Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f*Flow*Regen:Flying?-Drain*(1+.56f*FMath::Max(0.f,-HeatScale))*Cost/(450.f*(1.f+.01f*FMath::Min(50,Swarm))):Falling?0.f:Regen/(Wish.IsNearlyZero()?120:Run?600:300)),0.f,1.f);
+ Energy=FMath::Clamp(Energy+Dt*(Feeding?.2f*Flow*Regen:Flying?-Drain/Reserve()*(1+.56f*FMath::Max(0.f,-HeatScale))*Cost/(450.f*(1.f+.01f*FMath::Min(50,Swarm))):Falling?0.f:Regen/(Wish.IsNearlyZero()?120:Run?600:300)),0.f,1.f);
  if(Feeding)GuardTime=0;
  if(Feeding&&!Full&&(Meal+=Dt*Flow)>=Capacity()){
-  if(Gene(10))for(auto& C:Subjects)if(C.Kind==TEXT("awake")&&FVector::Dist(C.Eye,Feet)<1500&&C.Immune<=FlightClock){C.SleepUntil=FlightClock+7;C.Immune=FlightClock+32;C.Notice=0;}
+  if(Gene(10))for(auto& C:Subjects)if(C.Kind==TEXT("awake")&&FVector::Dist(C.Eye,Feet)<1500&&C.Immune<=FlightClock){C.SleepUntil=FlightClock+7*Power(10);C.Immune=FlightClock+32;C.Notice=0;}
   Meal=0;Full=true;VeinUsed=false;Feeding=CanPierce=false;++MealsLearned;
  }
  if(Threat>.18f&&Threat-Dt<=.18f)Danger(SwatSource);
@@ -600,7 +618,7 @@ void AMosquitoPawn::Simulate(float Dt,APlayerController* PC){
  if(Threat>0&&(Threat-=Dt)<=0&&FVector::Dist(P,EscapeFrom)<260.)Swatted();
  const bool WasOnPond=OnPond;
  OnPond=!Flying&&!Falling&&Surface.Z>.25&&Support.GetComponent()&&Support.GetComponent()->ComponentHasTag(TEXT("water"));
- if(OnPond&&!WasOnPond&&Gene(6)&&VelocityMM.Size()>150)WakeTime=1.4f;
+ if(OnPond&&!WasOnPond&&Gene(6)&&VelocityMM.Size()>150)WakeTime=1.4f*Power(6);
  NearPond=OnPond;
  if(!OnPond){
   FHitResult Pool;
@@ -707,7 +725,7 @@ void AFlightHUD::DrawHUD(){
    DrawRect(FLinearColor(.01f,.02f,.02f,.91f),X-135,Y-42,270,28);
    DrawText(Arterial?TEXT("Artery 4x / 16s / High risk"):M->Capillary?TEXT("Capillary  1x"):TEXT("Vein  2x / 8s"),Arterial?FLinearColor(1,.16f,.18f):M->Capillary?FLinearColor(1,.4f,.66f):FLinearColor(.66f,.26f,1),X-114,Y-39,nullptr,1.16f);
   }
-  if(Teach&&!M->NearPond&&(M->OnFood||M->NearFood)){
+  if(Teach&&M->BiteIssueTime<=0&&!M->NearPond&&(M->OnFood||M->NearFood)){
    const TCHAR* Hint=M->Feeding?TEXT("Feeding   /   Click to release"):M->CanPierce?TEXT("Left click to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold Space to land on skin or fur");
    if(M->PadActive)Hint=M->Feeding?TEXT("Feeding   /   RT to release"):M->CanPierce?TEXT("Press RT to pierce and feed"):M->OnFood?TEXT("Hold still and aim down at your feet"):TEXT("Hold A to land on skin or fur");
    if(!Alerting)Comic(Hint,Y,M->CanPierce?2:0);
@@ -719,6 +737,7 @@ void AFlightHUD::DrawHUD(){
    const double Side=Dir.Dot(M->EyeCamera->GetRightVector()),Up=Dir.Dot(M->EyeCamera->GetUpVector());
    const TCHAR* Way=FMath::Abs(Up)>.72?(Up>0?TEXT("ABOVE"):TEXT("BELOW")):FMath::Abs(Side)>.64?(Side>0?TEXT("RIGHT"):TEXT("LEFT")):Dir.Dot(M->EyeCamera->GetForwardVector())<0?TEXT("BEHIND"):TEXT("AHEAD");
    Comic(M->Slow>0?FString(TEXT("DANGER / "))+Way:M->Threat>0?FString(TEXT("DODGE!")):!M->Counter.IsEmpty()?M->Counter:FString(M->Tracking?TEXT("SPOTTED!"):TEXT("HEARD YOU!")),PromptY,1);
+  }else if(M->BiteIssueTime>0&&!M->NearPond){Comic(M->BiteIssue,PromptY,0);
   }else if(M->NoteTime>0&&!M->NearPond&&!M->OnFood&&!M->NearFood){
    const auto& Msg=M->Note;
    if(Msg.Contains(TEXT("HEARD YOU"))||Msg.Contains(TEXT("SPOTTED YOU"))||Msg.Contains(TEXT("Brushed"))||Msg.Contains(TEXT("Seek cover"))||Msg.Contains(TEXT("Scratch")))Comic(Msg,PromptY,0);
@@ -734,9 +753,9 @@ void AFlightHUD::DrawHUD(){
   const float CX=X-FMath::Clamp((Canvas->SizeX-580)*.5f,0.f,139.f);
   const float Y=H*.5f-144;
   DrawRect(FLinearColor(.02f,.05f,.06f,.97f),CX-270,Y,540,288);Spectrum(CX-270,Y,540);
-  DrawText(FString::Printf(TEXT("Generation %d     /     %d sacs     /     %d picks left"),M->Generation,M->Brood,M->Choices),FLinearColor::Yellow,CX-244,Y+16,nullptr,1.35f);
+  DrawText(FString::Printf(TEXT("%d eggs    /    +%g%% trait power    /    %d picks left"),M->InheritedEggs,.5*M->InheritedEggs,M->Choices),FLinearColor::Yellow,CX-244,Y+16,nullptr,1.35f);
   DrawText(M->Royal?TEXT("ROYAL HATCH     One rescue this life"):TEXT("Extra picks at 3, 6 and 10 sacs"),FLinearColor::White,CX-244,Y+44);
-  const TCHAR* Names[]={TEXT("Swiftwing     +12% speed"),TEXT("Carapace     Longer life and softer impacts"),TEXT("Reflex     +20% acceleration"),TEXT("Whisper     Slower sight and sound detection")};
+  const TCHAR* Names[]={TEXT("Swiftwing     Flight speed"),TEXT("Carapace     Longer life and softer impacts"),TEXT("Reflex     Acceleration"),TEXT("Whisper     Slower sight and sound detection")};
   for(int I=0;I<4;I++){
    const bool Done=(M->Picked&(1<<I))!=0;
    auto Tint=Lineage::Pigment(Lineage::Core[I]);Tint.A=M->MutationIndex==I?.32f:.09f;

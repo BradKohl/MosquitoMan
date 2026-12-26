@@ -212,7 +212,7 @@ partial class Flight {
   FamilyTest();
   Check(UnderCover(new V(58,5,1))&&!UnderCover(new V(58,-6,1)),"school roof");
   int offshore=0;
-  foreach(var a in herd)if(a.aquatic&&a.id>740){
+  foreach(var a in herd)if(a.kind=="whale"||a.kind=="dolphin"||a.kind=="shark"||a.kind=="octopus"||a.kind=="squid"){
    offshore++;double top=-10;
    for(int j=0;j<220;j++){
     V point=motions[a.id].At(j*.25).Apply(a.eye);

@@ -1,4 +1,14 @@
-# Mosquito Man 0.29 / Last Flight Replay
+# Mosquito Man 0.30 / Market Street and Cypress Fen
+
+Tap Insert after choosing a founder. The first five stops are the villas, Market Street, Skyline Avenue, Cypress Fen and Bullfrog Pool. The town has eight walk-in shops and seven towers. Cross streets connect both avenues to the residential road, school and beach. School hours are the best time to see clerks restocking and shoppers at the counters. The office and apartment interiors are open for exploration.
+
+The western pools support egg laying. Look beneath the broken boardwalk for Fen amber. It restores stamina and gives a reroll. Bullfrogs can grab you close to the water. Watch for terrapins, spoonbills and fireflies among the cypress roots.
+
+Each visible egg, including a partial clutch, grants 0.5% extra health and stamina capacity and 0.25% extra flight speed outside precision mode. Recovery still takes the same time to refill a bar. At hatch, each new boost or mutation gains 0.5% potency per egg in the previous life. These bonuses stay on individual ranks and active mutations. A replacement receives the new hatch's bonus. Pinhead gains concealment without changing its physical size tiers. Completed sacs still determine picks, rerolls and Royal Hatch.
+
+To feed, land on exposed host skin, animal flesh, fur or a snake. Stop cruise and release movement. Aim into the patch beneath your feet until the mint crosshair appears. Click once or press RT. Regular tissue works at 1x, veins at 2x and arteries at 4x. Movement, aiming away, jumping, crossing to a different body part, getting brushed off or clicking again breaks the latch. Start laying a clutch to empty a full meal. The first egg frees the next meal. A full mosquito at the 100-egg cap stays full for that life. Insects have no sensory cones or vessels. Worms still support feeding.
+
+
 
 Watch the last three seconds in third person at half speed as you choose your next trait. The replay holds briefly at the final hit and loops automatically. Short lives show only the time available. You can pick immediately. In the Windows preview the replay uses recorded poses, simplified scenery and a translucent swat overlay. Unreal records a low-resolution chase camera. Both keep the rolling history in memory.
 
@@ -17,7 +27,7 @@ Storms remain visible outside while you shelter. Listen for muffled rain, wind a
 
 ## Wild Neighbors
 
-Pick a founder. Tap Insert to cycle through Shoreline Villas, the school junction, the foothill cottages, the wild honey tree, the worm patch and the fishing bend. Follow the marked eastern road north to the beach or turn west at the junction for school and the old cabin road. Pupils leave after dusk.
+Pick a founder. Tap Insert to cycle through Shoreline Villas, Market Street, Skyline Avenue, Cypress Fen, Bullfrog Pool, the school junction, the foothill cottages, the wild honey tree, the worm patch and the fishing bend. Follow the marked eastern road north to the beach or turn west at the junction for school and the old cabin road. Pupils leave after dusk.
 
 H compares base and adaptive detail throughout the map. On Windows Ctrl+H hides the HUD and Ctrl+J toggles steady flight. J still tours the Macro Grove. The Windows renderer adds photo-derived skin texture, coat strands, leaf detail, bark and water shaders and speed-sensitive focus. Unreal uses a 32-component pool for nearby geometry and vertex colors. The original models are stylized.
 
