@@ -147,6 +147,8 @@ public:
  int32 MealsLearned=0;
  float Meal=0;
  TArray<FSkyGate> Course;
+ static constexpr int SkylineStar=51;
+ bool SkylineWon=false;
  int NextGate=0;
  double RaceTime=0,BestTime=0;
  void CourseTick(float Dt);
@@ -286,7 +288,8 @@ public:
  UPROPERTY() TObjectPtr<class UTexture2D> SwatPalm;
  UPROPERTY() TObjectPtr<class USoundWaveProcedural> ScoreWave;
  UPROPERTY() TObjectPtr<class UAudioComponent> ScoreVoice;
- TArray<uint8> Layers[14];
+ TArray<uint8> Layers[14],Chimes;
+ int BellSlot=0,BellFrame[4]={},BellLeft[4]={};
  int32 CursorPCM[14]={};
  int ArrivalFrame=-1;
  float Gains[14]={};

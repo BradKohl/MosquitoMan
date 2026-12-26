@@ -19,10 +19,17 @@ void AMosquitoPawn::CourseTick(float Dt){
  if(NextGate>0&&Course[0].Passed(PreviousFlight,P))NextGate=0;
  if(!Course[NextGate].Passed(PreviousFlight,P))return;
  if(NextGate++==0)RaceTime=0;
+ if(!MasterMute&&NextGate<=17){
+  const int Voice=BellSlot;BellSlot=(BellSlot+1)%4;
+  BellFrame[Voice]=(NextGate-1)*24000;BellLeft[Voice]=24000;
+ }
  if(NextGate==Course.Num()){
+  const bool Unlock=!SkylineWon;
+  if(Unlock){SkylineWon=true;SaveDiscovery(TEXT("C"),1);}
   const bool Record=BestTime==0||RaceTime<BestTime;
   if(Record)BestTime=RaceTime;
   Note=FString::Printf(TEXT("%s   %.2f s    /    Best %.2f s"),Record?TEXT("Skyline record!"):TEXT("Skyline"),RaceTime,BestTime);
+  if(Unlock)Note=FString(TEXT("Golden Star ahead!   "))+Note;
   NoteTime=5;NextGate=0;
  }else{Note=FString::Printf(TEXT("Skyline   %d / %d     %.2f s"),NextGate,Course.Num(),RaceTime);NoteTime=2;}
 }
@@ -41,14 +48,15 @@ void AMosquitoPawn::ReadGold(){
   if(Row.ParseIntoArray(C,TEXT(","))<5)continue;
   FGoldPickup G;
   G.Id=FCString::Atoi(*C[0]);G.Track=FCString::Atoi(*C[1]);
-  if(G.Id<1||G.Id>50)continue;
+  if(G.Id<1||G.Id>SkylineStar)continue;
   G.Anchor=1000.*FVector(FCString::Atod(*C[2]),FCString::Atod(*C[3]),FCString::Atod(*C[4]));
   Gold.Add(G);
  }
  Rows.Reset();FFileHelper::LoadFileToStringArray(Rows,*DiscoveryFile());
  for(const FString& Row:Rows){
   const int Id=FCString::Atoi(*Row.Mid(1));
-  if(Row.StartsWith(TEXT("S"))&&Id>=1&&Id<=50)FoundGold.Add(Id);
+  if(Row.StartsWith(TEXT("S"))&&Id>=1&&Id<=SkylineStar){FoundGold.Add(Id);if(Id==SkylineStar)SkylineWon=true;}
+  if(Row==TEXT("C1"))SkylineWon=true;
   if(Row.StartsWith(TEXT("B"))&&Id>=5&&Id<=12)Visited.Add(Id);
  }
 }
@@ -74,15 +82,16 @@ void AMosquitoPawn::Discover(float Dt){
   Visited.Add(Region);SaveDiscovery(TEXT("B"),Region);ArrivalTime=3.25f;ArrivalFrame=0;
  }
  const FVector P=GetActorLocation();
+ CourseTick(Dt);
  for(auto& G:Gold){
-  if(FoundGold.Contains(G.Id))continue;
+  if((G.Id==SkylineStar&&!SkylineWon)||FoundGold.Contains(G.Id))continue;
   const FVector Here=StarAt(G),End=P-Here;
   const FVector Start=Continuous&&(P-PreviousFlight).Size()<5000&&(Here-G.Last).Size()<5000?PreviousFlight-G.Last:End;
   G.Last=Here;
   if(FMath::PointDistToSegment(FVector::ZeroVector,Start,End)>119+(12+26)*BodyScale)continue;
   FoundGold.Add(G.Id);SaveDiscovery(TEXT("S"),G.Id);StarTime=4.6f;ArrivalTime=0;
  }
- CourseTick(Dt);Continuous=true;PreviousFlight=P;
+ Continuous=true;PreviousFlight=P;
 }
 void AFlightHUD::DrawGold(AMosquitoPawn* M){
  const float W=Canvas->SizeX,H=Canvas->SizeY,T=M->FlightClock;
@@ -111,7 +120,7 @@ void AFlightHUD::DrawGold(AMosquitoPawn* M){
   }
  }
  for(const auto& G:M->Gold){
-  if(M->FoundGold.Contains(G.Id))continue;
+  if((G.Id==M->SkylineStar&&!M->SkylineWon)||M->FoundGold.Contains(G.Id))continue;
   const FVector P=M->StarAt(G),D=P-Eye;
   const double Depth=D.Dot(M->EyeCamera->GetForwardVector());
   if(Depth<=0||D.Size()>14000)continue;
@@ -134,7 +143,7 @@ void AFlightHUD::DrawGold(AMosquitoPawn* M){
   }
  }
  const int Count=M->FoundGold.Num();
- if(Count)DrawText(FString::Printf(TEXT("*  %d / 50"),Count),Sun,W-137,16,nullptr,1.55f);
+ if(Count)DrawText(FString::Printf(TEXT("*  %d / %d"),Count,M->Gold.Num()),Sun,W-137,16,nullptr,1.55f);
  if(M->StarTime>2.45f){
   const float U=(4.6f-M->StarTime)/2.15f;
   for(int J=0;J<32;J++){
@@ -161,6 +170,6 @@ void AFlightHUD::DrawGold(AMosquitoPawn* M){
   float A,B;GetTextSize(Msg,A,B,nullptr,Size*S);Ink.A=Fade;
   DrawText(Msg,Ink,(W-A)*.5f,H*.32f+Y*S-B*.5f,nullptr,Size*S);
  };
- Label(Found?FString::Printf(TEXT("%d / 50"),Count):FString(Names[M->LastBiome-5]),-13,4,Sun);
- Label(Found?(Count==50?TEXT("ALL GOLDEN STARS FOUND"):TEXT("GOLDEN STARS FOUND")):TEXT("NEW BIOME"),34,1.6f,FLinearColor::White);
+ Label(Found?FString::Printf(TEXT("%d / %d"),Count,M->Gold.Num()):FString(Names[M->LastBiome-5]),-13,4,Sun);
+ Label(Found?(Count==M->Gold.Num()?TEXT("ALL GOLDEN STARS FOUND"):TEXT("GOLDEN STARS FOUND")):TEXT("NEW BIOME"),34,1.6f,FLinearColor::White);
 }

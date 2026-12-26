@@ -72,6 +72,16 @@ void AMosquitoPawn::MixScore(){
    Block[Frame*2]=int16(FMath::Clamp(L,-32767.f,32767.f));
    Block[Frame*2+1]=int16(FMath::Clamp(R,-32767.f,32767.f));
   }
+  if(Chimes.Num()==44+17*96000){
+   const int16* Bells=reinterpret_cast<const int16*>(Chimes.GetData()+44);
+   for(int Voice=0;Voice<4;Voice++){
+    if(MasterMute)BellLeft[Voice]=0;
+    if(BellLeft[Voice]<=0)continue;
+    for(int J=0;J<960;J++)
+     Block[J]=int16(FMath::Clamp(int(Block[J])+Bells[2*BellFrame[Voice]+J],-32767,32767));
+    BellFrame[Voice]+=480;BellLeft[Voice]-=480;
+   }
+  }
   ScoreWave->QueueAudio(reinterpret_cast<uint8*>(Block),sizeof(Block));
  }
 }
@@ -92,6 +102,7 @@ void AMosquitoPawn::WingAudioTick(){
    auto& Data=Layers[K++];
    Ready &= FFileHelper::LoadFileToArray(Data,*(FPaths::ProjectContentDir()/TEXT("Yard")/(FString(File)+TEXT(".wav")))) && Data.Num()>44 && Data.Num()%4==0;
   }
+  FFileHelper::LoadFileToArray(Chimes,*(FPaths::ProjectContentDir()/TEXT("Yard/Chimes.wav")));
   if(Ready){
    ScoreWave=NewObject<USoundWaveProcedural>(this);
    ScoreWave->SetSampleRate(24000);ScoreWave->NumChannels=2;

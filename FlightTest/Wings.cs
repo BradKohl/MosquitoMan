@@ -15,7 +15,24 @@ partial class Flight{
  IntPtr output;
  readonly IntPtr[] headers=new IntPtr[5];
  int headerSize=IntPtr.Size==8?48:32,slot;
- short[][] layers=new short[14][];
+ short[][] layers=new short[15][];
+ // Four independent voices keep the bell tails intact through fast runs.
+ readonly int[] bells=new int[4],remaining=new int[4];
+ int bellSlot;
+ void Chime(int gate){
+  if(silence||gate<1||gate>17)return;
+  int slotId=bellSlot++&3;
+  bells[slotId]=(gate-1)*48000;remaining[slotId]=48000;
+ }
+ void MixBells(){
+  for(int j=0;j<4;j++){
+   if(remaining[j]==0)continue;
+   if(silence){remaining[j]=0;continue;}
+   for(int i=0;i<pcm.Length;i++)
+    pcm[i]=(short)Math.Max(-32767,Math.Min(32767,pcm[i]+layers[14][bells[j]++]));
+   remaining[j]-=pcm.Length;
+  }
+ }
  short[] pcm=new short[960];
  double[] gains=new double[14];
  int[] readIndex=new int[14];
@@ -28,11 +45,12 @@ partial class Flight{
   if(cue.Length!=144044)throw new InvalidDataException("Panic");
   Buffer.BlockCopy(cue,44,panic,0,144000);
   int k=0;
-  foreach(string name in new[]{"Glide","Dew","Watch","Dilate","Stars","Surge","Timber","Tide","Cascade","Summit","Mirage","Porch","Fen","Arrival"}){
+  foreach(string name in new[]{"Glide","Dew","Watch","Dilate","Stars","Surge","Timber","Tide","Cascade","Summit","Mirage","Porch","Fen","Arrival","Chimes"}){
    byte[] bytes=File.ReadAllBytes(AudioPath(name));
    if(bytes.Length<=44||bytes.Length%4!=0||BitConverter.ToInt32(bytes,24)!=24000||bytes[22]!=2||bytes[34]!=16)throw new InvalidDataException(name);
    layers[k]=new short[(bytes.Length-44)/2];Buffer.BlockCopy(bytes,44,layers[k++],0,bytes.Length-44);
   }
+  if(layers[14].Length!=17*48000)throw new InvalidDataException("Chimes");
  }
  void StartAudio(){
   FormClosing+=(o,e)=>{CloseScore();PlaySound(null,IntPtr.Zero,0);};
@@ -87,6 +105,22 @@ partial class Flight{
   silence=true;MixBlock();Check(Array.TrueForAll(pcm,x=>x==0),"master mute during surge");
   quietScore=true;silence=false;for(int j=0;j<40;j++)MixBlock();
   Check(Array.TrueForAll(pcm,x=>x==0),"music mute during surge");
+  using(var w=new BinaryWriter(File.Create("Skyline-Chimes.wav"))){
+   w.Write(File.ReadAllBytes(AudioPath("Chimes")),0,44);
+   int high=0;
+   for(int gate=1;gate<=17;gate++){
+    Chime(gate);
+    for(int j=0;j<(gate==17?50:15);j++){
+     MixBlock();
+     foreach(short sample in pcm){high=Math.Max(high,Math.Abs((int)sample));w.Write(sample);}
+    }
+   }
+   int size=(int)w.BaseStream.Length-44;
+   w.Seek(4,SeekOrigin.Begin);w.Write(size+36);w.Seek(40,SeekOrigin.Begin);w.Write(size);
+   Check(high>3000&&high<32767,"chime mix");
+   silence=true;Chime(1);MixBlock();Check(Array.TrueForAll(pcm,x=>x==0),"muted chimes");
+   Console.WriteLine("Skyline chime peak "+high);
+  }
   Console.WriteLine("Surge mix peak "+peak+" / 32767");
  }
  void MixBlock(bool environment=false){
@@ -143,6 +177,7 @@ partial class Flight{
    if(!silence&&environment){double ambience=WeatherSound();l+=ambience;r+=ambience;}
    pcm[i]=(short)Math.Max(-32767,Math.Min(32767,l));pcm[i+1]=(short)Math.Max(-32767,Math.Min(32767,r));
   }
+  MixBells();
  }
  void PumpScore(){
   if(output==IntPtr.Zero)return;
