@@ -99,6 +99,11 @@ static void BuildValley(AActor* Yard, USceneComponent* Root,UStaticMesh* Ball,US
   const FString Hex=Entry.Key.Mid(2);
   const bool Ripple=Hex=="ffefbd"||Hex=="81c8ca"||Hex=="357d87";
   auto* Patch=Plants(Kind==3||Kind==2?Cone:Kind==1?Cube:Ball,*Hex,Entry.Value,false,Ripple?0:Kind==3?.008:.14);
+  if(Kind==3){
+   Patch->SetCollisionProfileName(TEXT("BlockAll"));
+   Patch->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+   Patch->ComponentTags.Add(Hex=="423d30"?FName(TEXT("wood")):FName(TEXT("crown")));
+  }
   Patch->SetCastShadow(Kind==0&&Tier==0);
   if(Kind!=3)Patch->SetCullDistances(5600, Tier==2?9000:Tier==1?15000:30000);
   if(Pilot&&Tier>0)Pilot->ShoreLayers[Tier-1].Add(Patch);

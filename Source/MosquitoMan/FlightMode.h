@@ -16,11 +16,18 @@ struct FBreezePatch {
  double Flex=0;
 };
 struct FSkyGate {
+ double Radius=520;
  FVector Center,Axis;
  bool Passed(FVector From,FVector To)const{
   const double A=(From-Center).Dot(Axis),B=(To-Center).Dot(Axis);
-  return A<0&&B>=0&&(From+(To-From)*(-A/(B-A))-Center).Size()<=520;
+  return A<0&&B>=0&&(From+(To-From)*(-A/(B-A))-Center).Size()<=Radius;
  }
+};
+struct FFlightCourse {
+ FString Name;
+ TArray<FSkyGate> Gates;
+ int BestMs=0;
+ bool Won=false;
 };
 struct FGoldPickup {int Id=0,Track=0; FVector Anchor=FVector::ZeroVector,Last=FVector::ZeroVector;};
 struct FWorldSurface {
@@ -146,11 +153,11 @@ public:
  bool NearFood=false, OnFood=false, CanPierce=false;
  int32 MealsLearned=0;
  float Meal=0;
- TArray<FSkyGate> Course;
- static constexpr int SkylineStar=51;
- bool SkylineWon=false;
- int NextGate=0;
- double RaceTime=0,BestTime=0;
+ TArray<FFlightCourse> Courses;
+ int NextGate=0,CourseId=0;
+ double RaceTime=0,Party=0;
+ FString FinishName,FinishResult;
+ bool LockedStar(int Id)const{return Id>50&&(!Courses.IsValidIndex(Id-51)||!Courses[Id-51].Won);}
  void CourseTick(float Dt);
  TArray<FGoldPickup> Gold;
  TSet<int> FoundGold,Visited;

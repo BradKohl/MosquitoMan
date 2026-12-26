@@ -1,6 +1,10 @@
-# Mosquito Man 0.34 / Skyline Chimes
+# Mosquito Man 0.35 / Golden Circuit
 
-Look for a bright ring high in the office district. Fly through the first window from the street side. The sparkling ring leads through 17 gates. Each successful crossing rings a higher bell. The final chime blooms into a chord. On your first finish, fly straight ahead through the last window to collect the extra Golden Star. It stays there until collected. The clock measures real time. Finish to see your session best, or cross the first ring again to restart.
+Eight hidden routes span the world. Fly through the sparkling ring toward the dimmer rings, then follow the rising chimes. Course clocks measure real time. Crossing the start again restarts the clock. Respawning or flying more than 36 metres from the next ring clears an attempt. Your fastest finish for each course survives restarts. Replays celebrate with fireworks and confetti too.
+
+Each first finish reveals one Golden Star just beyond the last ring. Miss it and you can return later. Progress from Skyline carries forward. Older versions kept times only in memory, so existing players can set their first saved best on their next lap.
+
+The shore and woodland conifers now have solid trunks and tapered crowns that support landing and impact damage.
 
 Rain frequency starts at 50% of the original schedule. Set 0% for dry weather or 100% for the original frequency. Snow and sandstorms are independent. Grass, flowers and treetops show wind direction between storms. A light fair-weather breeze moves vegetation without pushing you.
 
@@ -8,7 +12,7 @@ Sensory slowdown starts at 25% when using V or tapping LT. Adjust from 0% to 50%
 
 With thumb-button cruise active, click the opposite button to brake immediately. Click that button again to cruise in its direction, then again to boost. Wind and gravity still apply.
 
-Find 50 Golden Stars around the map plus one from Skyline. Watch for a moving one. Each adds one percentage point to the permanent stat and mutation bonus and two percentage points to both reserve bars. All 51 give a 51% bonus and 2.02 times base reserves before egg bonuses. Discovery progress lives in Saved/Discoveries.txt. Keep your Saved folder when updating.
+Find 50 Golden Stars around the map plus one from each of eight courses. Watch for a moving one. Each adds one percentage point to the permanent stat and mutation bonus and two percentage points to both reserve bars. All 58 give a 58% bonus and 2.16 times base reserves before egg bonuses. Discovery progress lives in Saved/Discoveries.txt. Keep your Saved folder when updating.
 
 The first visit to each of eight regions triggers a short title and sound. Regional music changes on return trips too. Rain leans with the local wind, including outside windows while you shelter. Twelve more crocodiles patrol the swamp pools. Sensory deprivation starts at 50% unless you have already saved a preference.
 

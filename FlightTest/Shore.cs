@@ -3,6 +3,51 @@ using System.IO;
 partial class Flight {
  // Coarse silhouettes persist across all tiers. Additional layers contain only visual detail.
  int shoreTier=1;
+ readonly System.Collections.Generic.List<Body> pines=new System.Collections.Generic.List<Body>();
+ V pineLean;
+ void LoadPines(){
+  foreach(string row in File.ReadLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","shore.csv"))){
+   if(!row.StartsWith("0,"))continue;
+   var t=row.Split(',');if(t[2]!="3")continue;
+   double lo=double.Parse(t[5]),hi=double.Parse(t[8]),w=2*double.Parse(t[9]);
+   Body b=new Body((t[1]=="423d30"?"wood":"crown")+","+t[1]+","+t[3]+","+t[4]+","+(lo+hi)*.5+","+w+","+w+","+(hi-lo)+(t[1]=="423d30"?",0,0,1":""));
+   b.h.z=(hi-lo)*.5; // The hull uses the actual end caps, without cylinder broad-phase padding.
+   b.pine=b.macroProxy=true;b.rest=b.p;b.topRadius=double.Parse(t[10]);
+   b.bounds=b.h+new V(.07,.07,0);pines.Add(b);yard.Add(b);
+  }
+ }
+ void LeanPines(){
+  V tilt=new V(sky.breezeX,sky.breezeY,0)*(.008*(1+.28*Math.Sin(2.35*flightClock)+.14*Math.Sin(4.1*flightClock)));
+  if(riding!=null&&riding.pine&&!air&&!fall)pos+=(tilt-pineLean)*pos.z;
+  pineLean=tilt;
+  foreach(var pine in pines){pine.lean=tilt;pine.p=pine.rest+tilt*pine.rest.z;}
+ }
+ void PineTest(){
+  Reset();WeatherTick();
+  Check(pines.Count>1000&&pines.Count%11==0,"all conifers");
+  V n;
+  foreach(var b in pines){
+   Check(b.Gap(b.p,out n)<0&&b.Gap(b.p+new V(b.h.x+.08,0,0),out n)>.04,"pine hull");
+  }
+  foreach(string kind in new[]{"wood","crown"}){
+   var b=pines.Find(o=>{
+    if(o.kind!=kind||o.rest.z<2)return false;
+    V p=o.p+(Z+o.lean)*(o.h.z*(kind=="wood"?-.82:-.62))+new V(o.h.x*(kind=="wood"?.94:.81)+.04,0,0);
+    return !yard.Exists(item=>item!=o&&(item.p-p).Len<item.bounds.Len+.25&&item.Gap(p,out n)<.2);
+   });
+   double u=kind=="wood"?.09:.19;
+   double r=b.h.x+(b.topRadius-b.h.x)*u;
+   V axisPoint=b.p+(Z+b.lean)*(b.h.z*(2*u-1));
+   Reset();pos=axisPoint+new V(r+.013,0,0);air=true;vel=new V(-5,0,0);guardTime=0;
+   Step(.001);Check(health<.99&&b.Gap(pos,out n)>=R-.0002,"pine impact "+kind);
+   Reset();pos=axisPoint+new V(r+.09,0,0);air=true;vel=new V(-16,0,0);guardTime=1;
+   for(int tick=0;tick<14;tick++)Step(.0007);
+   Check(b.Gap(pos,out n)>=R-.0002&&pos.x>axisPoint.x,"boost blocked "+kind);
+   Reset();pos=axisPoint+new V(r+.078,0,0);air=false;fall=space=armed=true;grace=0;
+   Step(.001);Check(!fall&&riding==b,"pine landing "+kind+" "+(riding==null?"none":riding.kind)+" "+fall);
+  }
+  Reset();Console.WriteLine("Impact and landing passed for "+(pines.Count/11)+" tapered pine trees");
+ }
  void FireGlow(V s,V u){
   V center=new V(11,-2.97,.96);
   if((pos-center).Len>8)return;
@@ -111,7 +156,7 @@ partial class Flight {
  }
  void Shore(){
   glCallList(541);glCallList(543);
-  Reeds(540,.128);Reeds(542,.17);Reeds(503,.008);
+  Reeds(540,.128);Reeds(542,.17);shear[8]=pineLean.x;shear[9]=pineLean.y;glPushMatrix();glMultMatrixd(shear);glCallList(503);glPopMatrix();
   double distance=(pos-new V(-13,-1,.35)).Len;
   if(distance>30)return;
   if(slow>0)shoreTier=2;

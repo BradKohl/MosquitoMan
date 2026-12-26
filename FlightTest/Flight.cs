@@ -18,6 +18,9 @@ struct V {
  public V Unit{get{return this*(1/Math.Max(1e-10,Len));}}
 }
 class Body {
+ public V lean;
+ public double topRadius;
+ public bool pine;
  public bool macroProxy;public int material;
  public V[] grid;
  public Flight.Pose rotation;public int track;public V rest,bounds;public bool strip;public V p,h,axis; public double radius,halfLength; public string kind; public int color;
@@ -49,6 +52,23 @@ class Body {
   return (q-grid[a]).Dot(n);
  }
  V v=q-p;
+ if(pine){
+  // Closest point on the tapered side or either cap in the tree's axial section.
+  V local=v-lean*v.z;
+  double r=Math.Sqrt(local.x*local.x+local.y*local.y),z=local.z+h.z,height=2*h.z;
+  double dr=topRadius-h.x;
+  double t=Math.Max(0,Math.Min(1,((r-h.x)*dr+z*height)/(dr*dr+height*height)));
+  double xOff=r-(h.x+t*dr),zOff=z-height*t;
+  double below=Math.Max(0,r-h.x),above=Math.Max(0,r-topRadius);
+  if(below*below+z*z<xOff*xOff+zOff*zOff){xOff=below;zOff=z;}
+  if(above*above+(z-height)*(z-height)<xOff*xOff+zOff*zOff){xOff=above;zOff=z-height;}
+  double d=Math.Sqrt(xOff*xOff+zOff*zOff);
+  bool inside=z>=0&&z<=height&&r<=h.x+dr*z/height;
+  V radial=r>1e-10?new V(local.x/r,local.y/r,0):new V(1,0,0);
+  n=d<1e-10?(z<1e-9?new V(0,0,-1):z>=height?new V(0,0,1):(radial*height+new V(0,0,-dr)).Unit):(radial*xOff+new V(0,0,zOff))*((inside?-1:1)/d);
+  n.z-=lean.Dot(n);double scale=n.Len;n=n.Unit;
+  return (inside?-d:d)/scale;
+ }
  if(track==0&&!strip)return LocalGap(v,out n);
  double gap=LocalGap(rotation.Inverse(v),out n);n=rotation.Rotate(n);return gap;
  }
@@ -593,7 +613,7 @@ void LoadWorld(){
  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row.StartsWith("crown,")&&row.Split(',').Length==8?row+",8":row));
  banks.AddRange(yard.FindAll(b=>b.kind=="mistbank"));yard.RemoveAll(b=>b.kind=="mistbank");yard.Add(terrain);
  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","macro.csv")))yard.Add(new Body(row){macroProxy=true});
- LoadShelters();
+ LoadPines();LoadShelters();
  relics.AddRange(yard.FindAll(b=>b.kind=="relic"));
  LoadMotion();SetupPeople();ReadGold();
  Reset();

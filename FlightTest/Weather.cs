@@ -27,7 +27,7 @@ partial class Flight {
   if(flightClock>=nextRoof||flightClock<nextRoof-.2||(roofPoint-pos).Len>.22){
    roofPoint=pos;nextRoof=flightClock+.12;roof=UnderCover(pos);
   }
-  sky.Update(flightClock,hourOffset,pos.x,pos.y,roof);
+  sky.Update(flightClock,hourOffset,pos.x,pos.y,roof);LeanPines();
   if(lastRegion!=sky.region||sky.front<.025)stormWarn=false;
   if(!stormWarn&&sky.front>.08){
    stormWarn=true;

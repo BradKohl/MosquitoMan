@@ -26,41 +26,68 @@ partial class Flight {
    Math.Abs(x)>32||y< -32?6:5;
  }
  struct Gate{
-  public V center,axis,right,top;
+  public V center,axis,right,top;public double radius;
   public V Rim(double a){return right*Math.Cos(a)+top*Math.Sin(a);}
   public bool Passed(V from,V to){
    double a=(from-center).Dot(axis),b=(to-center).Dot(axis);
-   return a<0&&b>=0&&(from+(to-from)*(-a/(b-a))-center).Len<=.52;
+   return a<0&&b>=0&&(from+(to-from)*(-a/(b-a))-center).Len<=radius;
   }
  }
- readonly List<Gate> course=new List<Gate>();
- const int skylineStar=51;
- bool skylineWon;
+ sealed class Route{
+  public string name;
+  public List<Gate> gates=new List<Gate>();
+  public double best;
+  public bool won;
+ }
+ readonly List<Route> routes=new List<Route>();
+ int raceIndex;
+ List<Gate> course{get{return routes[raceIndex].gates;}}
+ bool Locked(int id){return id>50&&!routes[id-51].won;}
+ double party;
+ string finishName="",finishResult="";
+ void ReadRecord(string line){
+  string[] t=line.Split(',');int id,ms;
+  if(t.Length!=2||!int.TryParse(t[0].Substring(1),out id)||id<1||id>routes.Count||!int.TryParse(t[1],out ms)||ms<=0)return;
+  Route r=routes[id-1];if(r.best==0||ms*.001<r.best)r.best=ms*.001;
+ }
  int nextGate;
- double raceTime,bestTime;
+ double raceTime;
  void CourseTick(double dt){
-  if(!continuous||(pos-previousFlight).Len>5||(pos-new V(146,-6,27)).Len>20){nextGate=0;return;}
+  party=Math.Max(0,party-dt);
+  if(routes.Count==0)return;
+  bool jumped=!continuous||(pos-previousFlight).Len>5;
+  if(jumped||nextGate>0&&(pos-course[nextGate].center).Len>36)nextGate=0;
+  if(nextGate==0){
+   for(int i=0;i<routes.Count;i++)if((pos-routes[i].gates[0].center).Len<(pos-course[0].center).Len)raceIndex=i;
+  }
+  if(jumped)return;
   if(nextGate>0)raceTime+=dt;
   if(!air||course.Count==0)return;
   if(nextGate>0&&course[0].Passed(previousFlight,pos))nextGate=0;
   if(!course[nextGate].Passed(previousFlight,pos))return;
   if(nextGate++==0)raceTime=0;
-  Chime(nextGate);
+  Route active=routes[raceIndex];
+  Chime(nextGate==course.Count?17:1+(nextGate-1)*16/(course.Count-1));
   if(nextGate==course.Count){
-   bool unlock=!skylineWon;
-   if(unlock){skylineWon=true;Remember("C1");}
-   bool record=bestTime==0||raceTime<bestTime;
-   if(record)bestTime=raceTime;
-   ShowNote((unlock?"Golden Star ahead!   ":"")+(record?"Skyline record!  ":"Skyline  ")+raceTime.ToString("0.00")+" s    /    Best "+bestTime.ToString("0.00")+" s",5);nextGate=0;
-  }else ShowNote("Skyline   "+nextGate+" / "+course.Count+"     "+raceTime.ToString("0.00")+" s",2);
+   bool unlock=!active.won;
+   if(unlock){active.won=true;Remember("C"+(raceIndex+1));}
+   int ms=Math.Max(1,(int)Math.Round(raceTime*1000));
+   bool record=active.best==0||ms*.001<active.best;
+   if(record){active.best=ms*.001;Remember("T"+(raceIndex+1)+","+ms);}
+   party=3.4;finishName=active.name;
+   finishResult=(record?"NEW BEST   ":"TIME   ")+raceTime.ToString("0.000")+" s"+(record?"":"     BEST   "+active.best.ToString("0.000")+" s");
+   ShowNote((unlock?"Star ahead!  ":"")+active.name+(record?" record!  ":"  ")+raceTime.ToString("0.00")+" s  /  Best "+active.best.ToString("0.00")+" s",5);nextGate=0;
+  }else ShowNote(active.name+"   "+nextGate+" / "+course.Count+"   "+raceTime.ToString("0.00")+" s"+(active.best>0?"  /  Best "+active.best.ToString("0.00")+" s":""),2);
  }
  void DrawCourse(V eye){
-  for(int i=nextGate;i<course.Count;i++){
+  if(routes.Count==0)return;
+  for(int i=nextGate;i<Math.Min(nextGate+4,course.Count);i++){
    Gate gate=course[i];if((eye-gate.center).Len>29)continue;
    bool live=i==nextGate;
    double pulse=.5+.5*Math.Sin(flightClock*4);
    for(int j=0;j<48;j++){
-    V a=gate.Rim(j*Pi/24),b=gate.Rim((j+1)*Pi/24);
+    double factor=gate.radius/.52;
+    V a=gate.Rim(j*Pi/24)*factor,b=gate.Rim((j+1)*Pi/24)*factor;
     for(int band=0;band<3;band++){
      double radius=band==0?.68:band==1?.555:.53,inner=band==0?.38:band==1?.49:.505;
      ColorOf(band==2?0xfffee2:band==1?0xffb008:0xffc21a,1,(live?1:.48)*(band==0?.13+.1*pulse:1));
@@ -68,18 +95,20 @@ partial class Flight {
      Tri(p,q,r);Tri(p,r,u);
     }
     if(live&&j%8==0){
-     V c=gate.center+gate.Rim(j*Pi/24+flightClock)*(.65+.05*pulse);
+     V c=gate.center+gate.Rim(j*Pi/24+flightClock)*factor*(.65+.05*pulse);
      StarShape(c,gate.right,gate.top,.047,flightClock,.96);
     }
    }
   }
  }
  void ReadGold(){
-  course.Clear();
-  foreach(string line in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","skyline.csv"))){
-   double[] a=Array.ConvertAll(line.Split(','),v=>double.Parse(v,System.Globalization.CultureInfo.InvariantCulture));
-   V axis=new V(a[3],a[4],a[5]).Unit,right=Z.Cross(axis).Unit;
-   course.Add(new Gate{center=new V(a[0],a[1],a[2]),axis=axis,right=right,top=axis.Cross(right)});
+  routes.Clear();raceIndex=0;
+  foreach(string line in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","courses.csv"))){
+   var t=line.Split(',');int id=int.Parse(t[0]);
+   if(id>routes.Count)routes.Add(new Route{name=t[1]});
+   double[] a=Array.ConvertAll(new[]{t[2],t[3],t[4],t[5],t[6],t[7],t[8]},v=>double.Parse(v,System.Globalization.CultureInfo.InvariantCulture));
+   V axis=new V(a[4],a[5],a[6]).Unit,right=Z.Cross(axis).Unit;
+   routes[id-1].gates.Add(new Gate{radius=a[0],center=new V(a[1],a[2],a[3]),axis=axis,right=right,top=axis.Cross(right)});
   }
   foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","gold.csv"))){
    var c=row.Split(',');
@@ -91,10 +120,11 @@ partial class Flight {
   try{
    if(!File.Exists(file))return;
    foreach(string line in File.ReadAllLines(file)){
+    if(line.StartsWith("T")){ReadRecord(line);continue;}
     int id;
     if(line.Length<2||!int.TryParse(line.Substring(1),out id))continue;
-    if(line[0]=='S'&&id>=1&&id<=skylineStar){starsFound.Add(id);if(id==skylineStar)skylineWon=true;}
-    if(line=="C1")skylineWon=true;
+    if(line[0]=='S'&&id>=1&&id<=gold.Count){starsFound.Add(id);if(id>50)routes[id-51].won=true;}
+    if(line[0]=='C'&&id>=1&&id<=routes.Count)routes[id-1].won=true;
     if(line[0]=='B'&&id>=5&&id<=12)visited.Add(id);
    }
   }catch(IOException){}catch(UnauthorizedAccessException){}
@@ -117,7 +147,7 @@ partial class Flight {
   }
   CourseTick(dt);
   foreach(var star in gold){
-   if((star.id==skylineStar&&!skylineWon)||starsFound.Contains(star.id))continue;
+   if(Locked(star.id)||starsFound.Contains(star.id))continue;
    V here=star.At(this),end=pos-here,start=previousFlight-star.last;
    if(!continuous||(pos-previousFlight).Len>5||(here-star.last).Len>5)start=end;
    star.last=here;
@@ -138,14 +168,66 @@ partial class Flight {
    prev=q;
   }
  }
+ void FlyRoute(int k){
+  air=true;nextGate=0;continuous=true;party=0;
+  var gates=routes[k].gates;
+  V start=gates[0].center-gates[0].axis*2;
+  previousFlight=start;
+  for(int i=0;i<=gates.Count;i++){
+   V stop=i==gates.Count?gates[i-1].center+gates[i-1].axis*.25:gates[i].center;
+   int ticks=(int)Math.Ceiling((stop-start).Len/.22);
+   for(int j=1;j<=ticks;j++){
+    pos=start+(stop-start)*(j/(double)ticks);CourseTick(1.0/60);previousFlight=pos;
+   }
+   start=stop;
+  }
+  Check(party>0&&nextGate==0&&finishName==routes[k].name,"continuous route "+k);
+ }
+ void ValidateRoutes(){
+  int blocked=0;
+  for(int k=0;k<routes.Count;k++){
+   Route r=routes[k];V last=r.gates[0].center-r.gates[0].axis;
+   for(int i=0;i<=r.gates.Count;i++){
+    bool star=i==r.gates.Count;
+    Gate g=r.gates[Math.Min(i,r.gates.Count-1)];
+    V c=star?gold[50+k].anchor:g.center;
+    foreach(var b in yard){
+     if(b.track>8||b.kind=="trim"||b.kind=="detail"||b.kind=="grain"||b.kind=="relic"||b.kind=="plume")continue;
+     if(b.grid==null&&(b.p-c).Len>b.bounds.Len+(last-c).Len+2)continue;
+     V n;
+     for(int j=0;j<=48;j++){
+      if((!star&&b.Gap(c+g.Rim(j*Pi/24)*(g.radius*1.06),out n)<.025)||b.Gap(last+(c-last)*(j/48.0),out n)<.04){
+       Console.WriteLine("blocked "+k+" "+i+" "+b.kind+" "+b.p.x+" "+b.p.y+" "+b.p.z);blocked++;break;
+      }
+     }
+    }
+    last=c;
+   }
+   continuous=true;air=true;
+   foreach(var gate in r.gates){previousFlight=gate.center-gate.axis;pos=gate.center+gate.axis;CourseTick(.35);}
+   Check(r.won&&r.best>0&&party>3,"finish "+k);
+   double firstTime=r.best;
+   foreach(double pace in new[]{.45,.25}){
+    foreach(var gate in r.gates){previousFlight=gate.center-gate.axis;pos=gate.center+gate.axis;CourseTick(pace);}
+    Check(pace>.35?r.best==firstTime:r.best<firstTime,"best only "+k);
+   }
+  }
+  double[] saved=routes.ConvertAll(r=>r.best).ToArray();
+  foreach(var r in routes){r.won=false;r.best=0;}
+  LoadDiscoveries(discoveries);
+  for(int i=0;i<routes.Count;i++)Check(routes[i].won&&routes[i].best==saved[i],"saved best "+i);
+  Check(blocked==0,"blocked gates "+blocked);
+  for(int i=0;i<routes.Count;i++)FlyRoute(i);
+ }
  void GoldTest(){
+  PineTest();
   Reset();air=true;continuous=true;
   var file=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".txt");
   LoadDiscoveries(file);
   try{
   Check(course.Count==17,"course loaded");
   pos=gold[50].anchor;continuous=false;Discover(.01);
-  Check(!skylineWon&&starsFound.Count==0,"locked finish");
+  Check(!routes[0].won&&starsFound.Count==0,"locked finish");
   silence=false;
   for(int i=0;i<course.Count;i++){
    var gate=course[i];V center=gate.center;
@@ -156,29 +238,30 @@ partial class Flight {
     V n;
     for(int j=0;j<=24;j++){
      Check(b.Gap(center+gate.Rim(j*Pi/12)*.55,out n)>.02,"ring blocked "+i+" "+b.kind);
-     Check(b.Gap(last+(center-last)*(j/24.0),out n)>.025,"route blocked "+i+" "+b.kind);
+     Check(b.Gap(last+(center-last)*(j/24.0),out n)>.025,"raceIndex blocked "+i+" "+b.kind);
     }
    }
    previousFlight=center-gate.axis;pos=center+gate.axis;CourseTick(.3);
    Check(bellSlot==i+1&&bells[i&3]==i*48000,"ring chime "+i);
-   Check(skylineWon==(i==16),"first finish unlock");
+   Check(routes[0].won==(i==16),"first finish unlock");
    Check(nextGate==(i+1)%course.Count,"gate count "+i);
   }
-  Check(bestTime>0&&starsFound.Count==0,"course complete");
-  skylineWon=false;LoadDiscoveries(file);Check(skylineWon,"uncollected reward saved");
+  Check(routes[0].best>0&&starsFound.Count==0,"course complete");
+  routes[0].won=false;LoadDiscoveries(file);Check(routes[0].won,"uncollected reward saved");
   for(int lap=0;lap<2;lap++){
-   if(lap==1){skylineWon=false;starsFound.Clear();LoadDiscoveries(file);Check(starsFound.Contains(51),"saved course pickup");}
+   if(lap==1){routes[0].won=false;starsFound.Clear();LoadDiscoveries(file);Check(starsFound.Contains(51),"saved course pickup");}
    foreach(var ring in course){previousFlight=ring.center-ring.axis;pos=ring.center+ring.axis;CourseTick(.25);}
    pos=gold[50].anchor;Discover(.02);Check(starsFound.Count==1&&starsFound.Contains(51),"one course trophy");
   }
   Check(Array.FindAll(File.ReadAllLines(file),v=>v=="C1").Length==1&&Array.FindAll(File.ReadAllLines(file),v=>v=="S51").Length==1,"no duplicate trophy");
-  starsFound.Clear();skylineWon=false;File.Delete(file);
-  Remember("S50");LoadDiscoveries(file);Check(starsFound.Contains(50)&&!skylineWon,"legacy save");
-  skylineWon=true;Remember("C1");
-  Reset();Animate();V before=gold[4].At(this);flightClock+=1;Animate();Check((gold[4].At(this)-before).Len>.01,"swan follows");Check(gold.Count==51,"51 stars");
+  starsFound.Clear();routes[0].won=false;routes[0].best=0;File.Delete(file);
+  Remember("S50");LoadDiscoveries(file);Check(starsFound.Contains(50)&&!routes[0].won,"legacy save");
+  routes[0].won=true;Remember("C1");
+  Reset();Animate();V before=gold[4].At(this);flightClock+=1;Animate();Check((gold[4].At(this)-before).Len>.01,"swan follows");Check(gold.Count==58,"58 stars");
+  ValidateRoutes();
   var seen=new HashSet<int>();
   foreach(var g in gold){
-   Check(seen.Add(g.id)&&g.id>=1&&g.id<=51,"unique star");
+   Check(seen.Add(g.id)&&g.id>=1&&g.id<=58,"unique star");
    V p=g.At(this);
    if(g.track>0)continue;
    foreach(var b in yard){
@@ -192,8 +275,8 @@ partial class Flight {
    foreach(var g in gold){
     pos=g.At(this);continuous=false;Discover(.3);Discover(.01);
    }
-   Check(starsFound.Count==51&&StarPower==1.51&&Reserve==2.02,"gold cap");
-   starsFound.Clear();LoadDiscoveries(file);Check(starsFound.Count==51,"reload");
+   Check(starsFound.Count==58&&StarPower==1.58&&Reserve==2.16,"gold cap");
+   starsFound.Clear();LoadDiscoveries(file);Check(starsFound.Count==58,"reload");
    starsFound.Clear();visited.Clear();starTimer=arrivalTime=0;lastBiome=-2;continuous=false;
    var first=gold[0];pos=first.anchor+Z;Discover(.3);pos=first.anchor-Z;Discover(.05);Check(starsFound.Count==1,"swept star");
    var second=gold[1];continuous=false;
@@ -209,14 +292,16 @@ partial class Flight {
   for(int i=0;i<5;i++)starsFound.Add(i+1);
   arrivalTime=0;starTimer=3.5;shot("Prism");starTimer=1.8;shot("StarCount");
   starTimer=0;starsFound.Clear();pos=gold[43].anchor+new V(1.24,0,.4);pitch=-.31;shot("StarView");
-  pos=new V(140.83,-7.19,30.99);heading=new V(1,.22,0).Unit;pitch=-.03;nextGate=1;WeatherTick();shot("Skyline");
+  party=0;raceIndex=0;pos=new V(140.83,-7.19,30.99);heading=new V(1,.22,0).Unit;pitch=-.03;nextGate=1;WeatherTick();shot("Skyline");
   pos=new V(152.35,-9.55,24.53);heading=new V(1,0,0);pitch=0;nextGate=0;shot("FinishStar");
+  raceIndex=3;nextGate=1;party=0;pos=new V(-29,104,2.8);heading=new V(1,.42,0).Unit;pitch=-.14;WeatherTick();shot("SaltSpiral");
+  FlyRoute(3);party=2.22;heading=new V(1,-.17,0).Unit;pitch=0;WeatherTick();shot("Fireworks");
   Console.WriteLine("Gold saves, collection, bonuses and biome intro passed");
  }
  void DrawGold(V eye,V side,V above,V forwardAxis){
   glDepthMask(0);glBegin(4);DrawCourse(eye);
   foreach(var star in gold){
-   if((star.id==skylineStar&&!skylineWon)||starsFound.Contains(star.id))continue;
+   if(Locked(star.id)||starsFound.Contains(star.id))continue;
    V p=star.At(this);double distance=(p-eye).Len;
    if(distance>14||(p-eye).Dot(forwardAxis)<0)continue;
    double t=flightClock*2.7+star.id,fade=Math.Min(1,(14-distance)*.5);
@@ -274,9 +359,39 @@ partial class Flight {
   }
   glEnd();glDisable(3553);glBindTexture(3553,0);
  }
+ void Celebrate(int w,int h){
+  if(party<=0)return;
+  double t=3.4-party,scale=Math.Min(w/1280.0,h/720.0);
+  glBegin(4);
+  for(int j=0;j<9;j++){
+   double a=t-j*.24;if(a<0||a>1.18)continue;
+   double x=w*(j%2==0?.17:.83)+w*.1*Math.Sin(j*17.1),y=h*(.26+.17*Math.Sin(j*8.4));
+   double reach=h*(.17+.055*Math.Cos(j*4.1));
+   for(int k=0;k<34;k++){
+    double q=k*Pi/17+j,r=reach*(1+.18*Math.Sin(42*k));
+    V d=new V(Math.Cos(q),Math.Sin(q),0),s=new V(-d.y,d.x,0)*(2.6*scale);
+    V p=new V(x,y+h*a*a*.135,0)+d*(r*(1-Math.Exp(-3*a)));
+    V tail=p-d*(r*.13*(1-a*.65))-new V(0,h*.022*a,0);
+    ColorOf(k%3==0?0xffef94:spectrum[(j*3+k%2)%8],1,Math.Min(1,(1.18-a)*1.6));
+    Tri(p+s,p-s,tail);Tri(p+s,p-s,p+d*scale*4);
+   }
+  }
+  for(int j=0;j<177;j++){
+   double a=t-.7*(j%17)/17.0;if(a<0)continue;
+   double q=j*7.9+a*(5+j%7),x=w*(.5+.56*Math.Sin(j*71.1))+.049*w*Math.Sin(q*.31),y=h*(-.07+a*(.22+.13*Math.Cos(j*2.6))+.07*a*a);
+   V p=new V(x,y,0),u=new V(Math.Cos(q),Math.Sin(q),0)*(scale*6),v=new V(-Math.Sin(q),Math.Cos(q),0)*(scale*3*Math.Cos(q*1.8));
+   ColorOf(j%3==0?0xffde64:spectrum[j%8],1,Math.Min(1,party*2));Tri(p-u-v,p+u-v,p+u+v);Tri(p-u-v,p+u+v,p-u+v);
+  }
+  glEnd();
+ }
  void GoldHud(int w,int h){
   if(choosing||menu||gallery)return;
-  Ribbon(w,h);
+  Ribbon(w,h);Celebrate(w,h);
+  if(party>0&&starTimer<.01){
+   double opacity=Math.Min(1,party*2.8),size=Math.Min(w*.63,h*.8);
+   glBegin(4);Rect(w*.5-size*.46,h*.225-size*.092,size*.92,size*.184,0x071529,.59*opacity);glEnd();
+   Title(finishName,finishResult,w*.5,h*.225,size,opacity);
+  }
   if(starsFound.Count>0){
    double x=w-153;
    glBegin(4);Rect(x,13,80,26,0x10191b,.87);
@@ -288,6 +403,7 @@ partial class Flight {
    }
    glEnd();
   }
+  if(party>0&&starTimer<=0)return;
   double left=starTimer>0?starTimer:arrivalTime,limit=starTimer>0?2.45:3.25;
   if(left<=0||left>limit)return;
   double fade=Math.Min(1,Math.Min(left,limit-left)*3.1),width=Math.Min(724,w*.84);

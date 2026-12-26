@@ -94,6 +94,16 @@ partial class Flight {
   double m=(-h-v)/d,n=(h-v)/d;lo=Math.Max(lo,Math.Min(m,n));hi=Math.Min(hi,Math.Max(m,n));return lo<hi;
  }
  static double Entry(Body b,V origin,V ray){
+  if(b.pine){
+   double span=ray.Len,at=0;
+   if((origin-b.p).Len>span+b.bounds.Len)return 1;
+   for(int i=0;i<32&&at<=1;i++){
+    V n;double distance=b.Gap(origin+ray*at,out n);
+    if(distance<=.0001)return at;
+    at+=.94*distance/Math.Max(1e-9,span);
+   }
+   return 1;
+  }
   V p=origin-b.p,h=b.h;if(b.track!=0||b.strip){p=b.rotation.Inverse(p);ray=b.rotation.Inverse(ray);}
   if(b.kind=="wood"){
    double lo=0,hi=1,z=p.Dot(b.axis),dz=ray.Dot(b.axis);
