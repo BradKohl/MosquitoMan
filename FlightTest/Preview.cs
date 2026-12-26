@@ -35,7 +35,7 @@ partial class Flight {
   glMatrixMode(5889);glLoadIdentity();glOrtho(-35,35,35,-35,-80,80);
   glMatrixMode(5888);glLoadIdentity();glScaled(scale,scale,scale);
   glRotated(53,1,0,0);glRotated(showcase*34-32,0,0,1);
-  glCallList(3);glCallList(5);
+  glCallList(3);DrawProbe(0);glCallList(5);
   for(int s=-1;s<=1;s+=2){
    glPushMatrix();glTranslated(0,0,2);glRotated(s*(12+5*Math.Sin(showcase*3)),1,0,0);
    if(wide)glScaled(1,1.24,1);glCallList(3+s);glPopMatrix();

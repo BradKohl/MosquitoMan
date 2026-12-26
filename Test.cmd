@@ -5,6 +5,9 @@ cd /d "%~dp0"
 if errorlevel 1 exit /b 1
 FlightCheck.exe soundtrack
 if errorlevel 1 exit /b 1
+set MM_CAPTURE=1
+FlightCheck.exe breeze
+if errorlevel 1 exit /b 1
 FlightCheck.exe gold
 if errorlevel 1 exit /b 1
 FlightCheck.exe render

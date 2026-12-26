@@ -9,13 +9,13 @@ double AMosquitoPawn::Paranoia()const{
  for(int I=0;I<11;I++)Known+=(Discoveries>>I)&1;
  return FMath::Min(1.,(Swarm+2.*Known+1.5*(Generation-1))/42.);
 }
-void FNeighborhoodRoutine::Sample(double Clock,double T){
+void FNeighborhoodRoutine::Sample(double Clock,double T,int RainPct){
  int Lo=0,Hi=Points.Num()-1;
  while(Hi-Lo>1){int Mid=(Lo+Hi)/2;if(Points[Mid][1]<=Clock)Lo=Mid;else Hi=Mid;}
  const auto& A=Points[Lo];const auto& B=Points[Hi];
  double U=(Clock-A[1])/(B[1]-A[1]);Mode=int(A[6]);
  if(A[8]>0)for(double K=A[7];K<=A[8];K+=10){
-  FWeatherModel Sky;Sky.Update(FMath::Max(0.,T-Clock+K),0,0,0,false);
+  FWeatherModel Sky;Sky.rainFrequency=RainPct;Sky.Update(FMath::Max(0.,T-Clock+K),0,0,0,false);
   if(Sky.front>.18){Mode=0;Root=FTransform(FVector(A[9],A[10],A[11])*1000.);return;}
  }
  const double Angle=A[5]+U*FMath::FindDeltaAngleRadians(A[5],B[5]);
@@ -73,12 +73,12 @@ void AMosquitoPawn::PeopleTick(float Dt,bool Init){
  const double T=FlightClock,Stress=Paranoia();
  double Clock=FMath::Fmod(T+HourOffset,2160.);if(Clock<0)Clock+=2160;
  for(auto& Pair:Schedules){
-  Pair.Value.Sample(Clock,T);
+  Pair.Value.Sample(Clock,T,Options.RainFrequency);
   if(Motion.IsValidIndex(Pair.Key)&&!Subjects.ContainsByPredicate([&](const auto& Actor){return Actor.Human&&Actor.Track==Pair.Key;})){auto& Rig=Motion[Pair.Key];Rig.Rig=true;Rig.Animated=Pair.Value.Root;}
  }
  for(auto& C:Subjects)if(C.Human){
   const bool Prone=C.Kind=="sleeper",Pupil=C.Track>=620&&C.Track<740,Chair=Pupil?C.Core.Z<1000:C.Core.Z<1500;
-  const double BodySize=Pupil?.71:1.;FWeatherModel LocalSky;LocalSky.Update(T,HourOffset,0,0,false);
+  const double BodySize=Pupil?.71:1.;FWeatherModel LocalSky;LocalSky.rainFrequency=Options.RainFrequency;LocalSky.Update(T,HourOffset,0,0,false);
   const int Count=Prone?1:12;
   if(!Motion.IsValidIndex(C.Track+Count-1))continue;
   const double Age=T-C.Itch;

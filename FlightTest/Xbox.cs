@@ -52,7 +52,7 @@ partial class Flight {
   }catch(DllNotFoundException){reconnect=double.PositiveInfinity;}
  }
  void FocusSetting(){
-  Control[] controls={sens,fov,walkTune,fineTune,level,slowBox,heatBox,soundOptions[0],soundOptions[1],soundOptions[2],soundOptions[3]};
+  Control[] controls={sens,fov,walkTune,fineTune,level,slowBox,heatBox,senseTime,rainTune,soundOptions[0],soundOptions[1],soundOptions[2],soundOptions[3]};
   for(int i=0;i<controls.Length;i++)controls[i].BackColor=i==row?Color.Teal:settings.BackColor;
   controls[row].Focus();
  }
@@ -76,9 +76,11 @@ partial class Flight {
   int dir=((press&8)!=0?1:0)-((press&4)!=0?1:0);
   if(menu){
    if((press&BButton)!=0){Toggle();return;}
-   if((press&3)!=0){row=(row+((press&1)!=0?10:1))%11;FocusSetting();}
+   if((press&3)!=0){row=(row+((press&1)!=0?12:1))%13;FocusSetting();}
    if(row==4){if(dir!=0||(press&AButton)!=0)CycleDifficulty(dir!=0?dir:1);}
-   else if(row>=5){var option=row==5?slowBox:row==6?heatBox:soundOptions[row-7];if(dir!=0||(press&AButton)!=0)option.Checked=!option.Checked;}
+   else if(row==8){rainTune.Value=Math.Max(0,Math.Min(100,rainTune.Value+dir*5));}
+   else if(row==7){senseTime.Value=Math.Max(0,Math.Min(50,senseTime.Value+dir*5));}
+   else if(row>=5){var option=row==5?slowBox:row==6?heatBox:soundOptions[row-9];if(dir!=0||(press&AButton)!=0)option.Checked=!option.Checked;}
    else if(dir!=0){var t=row==0?sens:row==1?fov:row==2?walkTune:fineTune;t.Value=Math.Max(t.Minimum,Math.Min(t.Maximum,t.Value+dir*t.SmallChange));}
    return;
   }

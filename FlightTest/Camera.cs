@@ -69,6 +69,7 @@ partial class Flight {
    glNewList(baseList+group,4864);
    foreach(string row in rows){
     var t=row.Split(',');int part=int.Parse(t[0]);if(part!=group&&!(group==0&&part==10+shellKey%4))continue;
+    if(part==0&&t[2]=="16"&&t[8]=="18")continue; // Articulated mouthpart drawn below.
     int color=Dye(Convert.ToInt32(t[1],16));
     double[] v=Array.ConvertAll(t,(string x)=>{double y;double.TryParse(x,out y);return y;});
     glPushMatrix();glTranslated(v[2],v[3],v[4]);
@@ -86,6 +87,30 @@ partial class Flight {
     glEnd();glPopMatrix();
    }
    glEndList();
+  }
+ }
+ double probe,probeMiss;
+ void AdvanceProbe(double dt,bool miss){
+  if(miss&&!air&&!fall)probeMiss=.09;
+  if(air||fall)probeMiss=0;
+  double target=feeding?1:probeMiss>0?.42:0;
+  probe+=Math.Max(-dt*6,Math.Min(dt*7,target-probe));
+  probeMiss=Math.Max(0,probeMiss-dt);
+ }
+ V ProbeTip(double amount){
+  double ease=amount*amount*(3-2*amount);
+  double angle=.0555+(2.02-.0555)*ease;
+  double length=18.03-(3.6-.37*Math.Sin(flightClock*23))*ease;
+  return new V(7+length*Math.Cos(angle),0,-length*Math.Sin(angle));
+ }
+ void DrawProbe(double amount){
+  V basePoint=new V(7,0,0),tip=ProbeTip(amount);
+  V hinge=basePoint+(tip-basePoint)*.48+new V(9.8,2.3,2.2)*amount;
+  LegSection(basePoint,hinge,.38+amount*.29,false);
+  LegSection(hinge,tip,.38+amount*.07,false);
+  if(amount>.02){
+   V collar=hinge+(tip-hinge)*(.11+.1*Math.Sin(flightClock*23));
+   LegSection(collar,collar,1.02*amount,true);
   }
  }
  double stridePhase;
@@ -129,7 +154,7 @@ partial class Flight {
   glPushMatrix();glTranslated(pos.x,pos.y,pos.z);
   glMultMatrixd(new double[]{x.x,x.y,x.z,0,y.x,y.y,y.z,0,z.x,z.y,z.z,0,0,0,0,1});
   double tuck=Math.Sin(Pi*kick/.46);
-  glRotated(24*tuck,0,-1,0);glScaled(.001*size,.001*size,.001*size);glCallList(list);
+  glRotated(24*tuck,0,-1,0);glScaled(.001*size,.001*size,.001*size);glCallList(list);DrawProbe(replayFrame==null?probe:0);
   glPushMatrix();glScaled(1-.16*tuck,1-.32*tuck,1-.56*tuck);if(grounded)WalkLegs(x,y);else glCallList(list+2);glPopMatrix();
   for(int side=-1;side<=1;side+=2){
    glPushMatrix();glTranslated(0,0,2);

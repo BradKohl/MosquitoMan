@@ -123,6 +123,7 @@ partial class Flight {
   baseline=false;flightClock=0;Animate();
  }
  class Track {
+  public bool flower;
   public Routine routine;
   public DrawCell visibility=new DrawCell();
   public bool dive,paused; public double delay, startled=-10;
@@ -157,6 +158,15 @@ partial class Flight {
  void LoadMotion(){
   foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","encounters.csv")))wildlife.Add(new Performer(row));
   foreach(string l in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","motion.csv")))motions.Add(new Track(l));
+  // Each flower shares one transform with its stem, petals and landing geometry.
+  int petals=0;
+  foreach(var b in yard){
+   if(b.kind=="stem"&&b.color==0x507532){
+    motions.Add(new Track("0,0,0,0,0,0"){flower=true,pivot=new V(b.p.x,b.p.y,0)});
+    b.track=motions.Count-1;petals=9;
+   }else if(petals>0&&b.kind=="leaf"&&b.track==0){b.track=motions.Count-1;petals--;}
+   else petals=0;
+  }
   habitat=new Habitat(wildlife);habitat.sensors=true;
   foreach(var b in yard)if(b.kind=="crown"||b.kind=="leaf"&&b.h.x>.56)habitat.roofs.Add(b.p);
   habitat.roofs.Add(new V(6,-150,31));habitat.roofs.Add(new V(36,-302,4));
@@ -182,6 +192,16 @@ partial class Flight {
   Encounters();
   for(int i=1;i<motions.Count;i++){
    var m=motions[i];Person h;Pose p=owner.TryGetValue(i,out h)?h.joints[i-h.baseId]:m.routine!=null?m.routine.root:m.At(flightClock);
+   if(m.flower){
+    double phase=m.pivot.x*.71+m.pivot.y*.39;
+    double bend=.125*(1+.32*Math.Sin(phase-flightClock*2.35)+.13*Math.Sin(phase*2.4-flightClock*4.1));
+    p=new Pose{tilt=sky.breezeX*bend,bank=-sky.breezeY*bend};
+    p.delta=m.pivot-p.Rotate(m.pivot);
+   }
+   if(i<=8){
+    double bend=sky.Bend(flightClock,i);
+    p=new Pose{delta=new V(sky.breezeX*bend,sky.breezeY*bend,.08*bend*Math.Sin(3*flightClock+i))};
+   }
    if(m.parts.Count>0&&m.parts[0].kind=="skink"){
     if(flightClock-m.startled<4&&(pos-m.parts[0].p).Len<.95)m.startled=Math.Max(m.startled,flightClock-1);
     if(flightClock-m.startled>=4&&(pos-m.parts[0].rest).Len<.95)m.startled=flightClock;

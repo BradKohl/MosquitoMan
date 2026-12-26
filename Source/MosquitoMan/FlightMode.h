@@ -8,6 +8,20 @@
 #include "WeatherModel.h"
 #include "FlightMode.generated.h"
 
+struct FBreezePatch {
+ TWeakObjectPtr<class UInstancedStaticMeshComponent> Mesh;
+ TArray<FTransform> Rest,Shifted;
+ FVector Center=FVector::ZeroVector;
+ int First=0;
+ double Flex=0;
+};
+struct FSkyGate {
+ FVector Center,Axis;
+ bool Passed(FVector From,FVector To)const{
+  const double A=(From-Center).Dot(Axis),B=(To-Center).Dot(Axis);
+  return A<0&&B>=0&&(From+(To-From)*(-A/(B-A))-Center).Size()<=520;
+ }
+};
 struct FGoldPickup {int Id=0,Track=0; FVector Anchor=FVector::ZeroVector,Last=FVector::ZeroVector;};
 struct FWorldSurface {
  TWeakObjectPtr<USceneComponent> Frame;
@@ -39,9 +53,10 @@ struct FNeighborhoodRoutine {
  TArray<TArray<double>> Points;
  FTransform Root=FTransform::Identity;
  int Mode=0;
- void Sample(double Clock,double T);
+ void Sample(double Clock,double T,int RainPct);
 };
 struct FWindPose {
+ bool Flower=false;
  FTransform Gesture=FTransform::Identity;
  double Flutter=0;
  double Delay=0;bool Dive=false,Paused=false;double Startled=-10; bool Rig=false; FTransform Animated=FTransform::Identity;
@@ -94,6 +109,13 @@ public:
  int MacroStop=0,EastStop=0;
  void BuildMacroGrove(AActor* Yard,USceneComponent* Root);
  void GroveTick(APlayerController* PC);
+ float SimRate()const{return Slow>0?.16f:HeatVision?1.f-.01f*Options.SensorySlow:1.f;}
+ TArray<FBreezePatch> BreezePatches;
+ double NextBend=-1;
+ void BendPlants();
+ TWeakObjectPtr<class UInstancedStaticMeshComponent> ProboscisMesh;
+ int NeedleIndex=-1;
+ double Probe=0,MissTime=0;
  FWeatherModel Weather;
  TWeakObjectPtr<class UDirectionalLightComponent> OrbitSun;
  TWeakObjectPtr<class USkyLightComponent> OrbitFill;
@@ -124,6 +146,10 @@ public:
  bool NearFood=false, OnFood=false, CanPierce=false;
  int32 MealsLearned=0;
  float Meal=0;
+ TArray<FSkyGate> Course;
+ int NextGate=0;
+ double RaceTime=0,BestTime=0;
+ void CourseTick(float Dt);
  TArray<FGoldPickup> Gold;
  TSet<int> FoundGold,Visited;
  int LastBiome=-1;

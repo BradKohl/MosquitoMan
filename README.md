@@ -1,4 +1,12 @@
-# Mosquito Man 0.32 / Golden Skies
+# Mosquito Man 0.33 / Skyline
+
+Look for a bright ring high in the office district. Fly through the first window from the street side. The sparkling ring leads through 17 gates. The clock measures real time. Finish to see your session best, or cross the first ring again to restart.
+
+Rain frequency starts at 50% of the original schedule. Set 0% for dry weather or 100% for the original frequency. Snow and sandstorms are independent. Grass, flowers and treetops show wind direction between storms. A light fair-weather breeze moves vegetation without pushing you.
+
+Sensory slowdown starts at 25% when using V or tapping LT. Adjust from 0% to 50%. Skeeter-Time takes priority. In third person, watch the proboscis bend and retract as you feed. Golden Stars now allow one extra body length.
+
+With thumb-button cruise active, click the opposite button to brake immediately. Click that button again to cruise in its direction, then again to boost. Wind and gravity still apply.
 
 Fly through 50 Golden Stars. Watch for a moving one. Each adds one percentage point to the permanent stat and mutation bonus and two percentage points to both reserve bars. All 50 give a 50% bonus and double base reserves before egg bonuses. Discovery progress lives in Saved/Discoveries.txt. Keep your Saved folder when updating.
 

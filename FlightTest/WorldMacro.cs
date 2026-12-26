@@ -4,7 +4,7 @@ using System.Collections.Generic;
 partial class Flight {
  [DllImport("opengl32")]static extern void glTexCoord4d(double x,double y,double z,double w);
  [DllImport("opengl32")]static extern void glNormal3d(double x,double y,double z);
- int worldShader,worldWeather,worldLight,nearCount,furCount,leafCount;
+ int windLoc,worldShader,worldWeather,worldLight,nearCount,furCount,leafCount;
  bool worldActive;
  double focusDistance,cruise;
  static readonly HashSet<string> coats=new HashSet<string>("mouse wolf fox dog cat squirrel bear deer rabbit ibex snowfox pika fennec jerboa".Split(' '));
@@ -81,7 +81,7 @@ partial class Flight {
   worldShader=MacroProgram("world.glsl","");
   if(worldShader==0)return;
   var locate=GLFunction<LocationGL>("glGetUniformLocation");
-  worldWeather=locate(worldShader,"weather");worldLight=locate(worldShader,"light");
+  windLoc=locate(worldShader,"breeze");worldWeather=locate(worldShader,"weather");worldLight=locate(worldShader,"light");
   var fur=new HashSet<int>();var plumage=new HashSet<int>();
   foreach(var c in life)if(c.flyingBird)for(int j=0;j<3;j++)plumage.Add(c.track+j);
   foreach(var c in life)if(coats.Contains(c.kind))fur.Add(c.track);
@@ -146,6 +146,7 @@ partial class Flight {
   cruise=Math.Min(1,Math.Max(0,(vel.Len-3)/10));
   V sun=new V(-sky.sunX,-sky.sunY,Math.Max(.36,sky.altitude)).Unit;
   activeTexture(33984);glBindTexture(3553,101);useShader(worldShader);
+  set4(windLoc,0,0,0,0);
   set4(worldLight,(float)sun.Dot(right),(float)sun.Dot(above),(float)-sun.Dot(forwardAxis),1);
   set4(worldWeather,(float)(1-.78*cruise),(float)(1-cruise),(float)flightClock,0);
   glTexCoord4d(0,0,0,9);glNormal3d(1,1,1);

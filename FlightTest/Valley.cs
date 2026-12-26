@@ -56,6 +56,7 @@ partial class Flight {
    ColorOf(tones[(int)(2.45+2.4*Math.Cos(j*.38+i*.1))],l);
    Tri(a,b,c);Tri(a,c,d);
   }
+  glEnd();glEndList();glNewList(540,4864);glBegin(4);
   for(int i=0;i<44000;i++){
    double x=-113+220*r.NextDouble(),y=134*r.NextDouble()-67;
    if(i<21500){x=-92+r.NextDouble()*75;y=(r.NextDouble()-.5)*27;}
@@ -77,6 +78,7 @@ partial class Flight {
     ColorOf(clump>0?0xffed94:0xf6cbff,1);Tri(tip-q,tip-Z*.047,tip+q);
    }
   }
+  glEnd();glEndList();glNewList(541,4864);glBegin(4);
  }
  V Ribbon(double x,double y){
   return new V(x,y+Math.Sin(x*.103+y*.07)*3.5+Math.Sin(x*.2)*1.6,.009);

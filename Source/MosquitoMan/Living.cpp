@@ -126,7 +126,19 @@ void AMosquitoPawn::AnimateForest(){
   else C.Head=(C.Head+1)%104;
   C.Trail[C.Head]={Point,FlightClock,1.-FMath::Exp((C.Since-FlightClock)/16.)};
  }
- for(const auto& Track:Motion){
+ for(int I=1;I<=8&&Motion.IsValidIndex(I);++I){
+  auto& Branch=Motion[I];const double Flex=Weather.Bend(FlightClock,I);
+  Branch.Rig=true;
+  Branch.Animated=FTransform(FVector(Weather.breezeX,Weather.breezeY,.08*FMath::Sin(3*FlightClock+I))*(1000*Flex));
+ }
+ for(auto& Track:Motion){
+  if(Track.Flower){
+   const double Phase=Track.Pivot.X*.00071+Track.Pivot.Y*.00039;
+   const double Flex=.125*(1+.32*FMath::Sin(Phase-FlightClock*2.35)+.13*FMath::Sin(Phase*2.4-FlightClock*4.1));
+   const FQuat Turn=FQuat::FindBetweenNormals(FVector::UpVector,FVector(Weather.breezeX*Flex,Weather.breezeY*Flex,1).GetSafeNormal());
+   Track.Rig=true;
+   Track.Animated=FTransform(Turn,Track.Pivot-Turn.RotateVector(Track.Pivot));
+  }
   auto* Part=Track.Node.Get();if(!Part)continue;
   const FTransform Next=Track.Rig?Track.Animated:Track.At(FlightClock);
   const bool Carry=!Flying&&!Falling&&Ride.Get()==Part;

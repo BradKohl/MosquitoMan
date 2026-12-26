@@ -247,8 +247,10 @@ void ThumbMove(MouseButtons button){
  int dir=button==MouseButtons.XButton2?1:button==MouseButtons.XButton1?-1:0;
  if(dir==0)return;
  padUsed=false;
- cruiseInput=cruiseInput*dir<0?0:cruiseInput==dir?dir*2:dir;
- ShowNote(cruiseInput==0?"Cruise off":(dir>0?"Forward":"Reverse")+(Math.Abs(cruiseInput)==2?" boost":" cruise"),1);
+ if(cruiseInput*dir<0){
+  cruiseInput=0;vel=new V();dodge=0;
+ }else cruiseInput=cruiseInput==dir?dir*2:dir;
+ ShowNote(cruiseInput==0?"Stopped":(dir>0?"Forward":"Reverse")+(Math.Abs(cruiseInput)==2?" boost":" cruise"),1);
 }
 double TravelAxis(){
  bool ahead=K(Keys.W)||K(Keys.Up),back=K(Keys.S)||K(Keys.Down);
@@ -258,11 +260,11 @@ double TravelAxis(){
 }
 bool K(Keys k){return keys.Contains(k)||ControllerKey(k);}
 void Reset(){
- continuous=false;recording=false;biteIssueTime=0;
+ nextGate=0;continuous=false;recording=false;biteIssueTime=0;
  wheelJump=false;cruiseInput=0;
  mood=0;tracked=false;counter="";foreach(var person in campers)person.hunt=new Pursuit();
  bodyF=75;thermal=trend=extreme=0;
- riding=null;tap=nearPond=onPond=false;feedback=0;feet=null;clicked=nearFood=canPierce=false;
+ probe=probeMiss=0;riding=null;tap=nearPond=onPond=false;feedback=0;feet=null;clicked=nearFood=canPierce=false;
  kick=0;foreach(var c in life)c.suspicion=0;pos=nest;slow=lockout=alert=0;vel=new V();normal=up=Z;heading=new V(1,0,0);
  surge=0;veinUsed=false;flow=1;health=energy=1;air=true;fall=space=feeding=armed=full=false;pitch=.105;grace=hold=threat=meal=dodge=cd=0;jumps=0;
 }
@@ -282,10 +284,10 @@ void Jump(){
  tap=air;space=true;hold=0;
  if(!air&&jumps<2){kick=.46;vel=normal*2.15;fall=true;jumps++;grace=.1;}
 }
-void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolution)EvolveTick(dt);EggClock(dt);Ease(dt);UpdateNearby();
+void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolution)EvolveTick(dt);EggClock(dt);Ease(dt/TimeRate);UpdateNearby();
  surge=Math.Max(0,surge-dt);kick=Math.Max(0,kick-dt);time+=dt;grace-=dt;cd-=dt;
  if(space){
- hold+=dt/(slow>0?.16:1);
+ hold+=dt/TimeRate;
  if(hold+1e-9>=FlightHold&&!armed){armed=true;if(air){air=false;fall=true;grace=0;}else if(energy>0)Lift();}
  }
  if(energy<=0&&air){air=false;fall=true;}
@@ -356,6 +358,7 @@ void Step(double dt){ if(choosing)return;if(health<=0){Hatch();return;} if(evolu
    previous!=feet?"Settle on one spot and click again":"Move closer to the center of this body part";
  }
  if(canPierce&&previous==feet&&clicked){feeding=!feeding;if(feeding){StartRush();Bitten(feet);}}
+ AdvanceProbe(dt,clicked&&!canPierce&&contact);
  clicked=false;
  if(health<=0){Hatch();return;}
  Vitals(dt,run&&(!air||(!K(Keys.ControlKey)&&wish.Len>=.1)),wish.Len>=.1);
@@ -444,6 +447,7 @@ void Compile(){
    Tri(p,p+new V(Math.Cos(a),Math.Sin(a)*.89,0)*radius,p+new V(Math.Cos(t),Math.Sin(t)*.89,0)*radius);
   }
  }
+ glEnd();glEndList();glNewList(542,4864);glBegin(4);
  var rng=new Random(58);
  for(int i=0;i<31000;i++){
  double x=rng.NextDouble()*23-15,y=rng.NextDouble()*22-11;
@@ -454,7 +458,7 @@ void Compile(){
  double light=.73+.19*Math.Sin(x*1.5+y)+.15*Math.Cos(y*3-x);ColorOf(0x678139,light*(.54+rng.NextDouble()*.6));P(p);P(p+new V(.015,.048,0));
  ColorOf(0xced458,light*(.72+rng.NextDouble()*.4));P(p+new V(.045+.05*Math.Sin(x*63),.04*Math.Cos(y*33),h));
  }
- glEnd();
+ glEnd();glEndList();glNewList(543,4864);
  glBegin(1);
  foreach(var web in yard)if(web.kind=="spider"&&!web.macroProxy){
  ColorOf(0xe5f6fb,.92);
@@ -586,7 +590,7 @@ void LoadWorld(){
  sky.Update(0,hourOffset,0,0,false);
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;ReadLife();ReadCorridor();ReadDivide();vessels=Circulation("vascular");branches=Circulation("pulse");
  CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
- foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row));
+ foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","yard.csv")))yard.Add(new Body(row.StartsWith("crown,")&&row.Split(',').Length==8?row+",8":row));
  banks.AddRange(yard.FindAll(b=>b.kind=="mistbank"));yard.RemoveAll(b=>b.kind=="mistbank");yard.Add(terrain);
  foreach(string row in File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","macro.csv")))yard.Add(new Body(row){macroProxy=true});
  LoadShelters();
@@ -602,6 +606,14 @@ void Test(){
   ThumbMove(b);Check(cruiseInput==dir*2&&TravelAxis()==dir,"boost");
   ThumbMove(b);Check(cruiseInput==dir,"back to normal");
   ThumbMove(b==MouseButtons.XButton1?MouseButtons.XButton2:MouseButtons.XButton1);Check(TravelAxis()==0,"opposite stops");
+ }
+ foreach(int direction in new[]{-1,1})foreach(int pace in new[]{1,2}){
+  cruiseInput=pace*direction;vel=new V(16*direction,0,.42);
+  var other=direction==1?MouseButtons.XButton1:MouseButtons.XButton2;
+  ThumbMove(other);Check(vel.Len==0&&cruiseInput==0,"instant stop");
+  ThumbMove(other);Check(cruiseInput==-direction,"reverse normal");
+  ThumbMove(other);Check(cruiseInput==-2*direction,"reverse boost");
+  ThumbMove(direction==1?MouseButtons.XButton2:MouseButtons.XButton1);
  }
  ThumbMove(MouseButtons.XButton2);ThumbMove(MouseButtons.XButton2);ThumbMove(MouseButtons.XButton1);Check(TravelAxis()==0,"stop boost");
  ThumbMove(MouseButtons.XButton1);Check(TravelAxis()==-1,"reverse after stop");
@@ -669,6 +681,7 @@ void Test(){
    if(args[0]=="east"){g.EastPhotos();return;}
    if(args[0]=="world"){g.WorldPhotos();return;}
    if(args[0]=="macro"){g.MacroPhotos();return;}
+   if(args[0]=="breeze"){g.BreezeTest();return;}
    if(args[0]=="gold"){g.GoldTest();return;}
    if(args[0]=="founder"){g.PreviewTest();File.Copy("Preview0.png","Founder.png",true);return;}
    using(var trial=new Flight()){trial.LoadWorld();trial.ChallengeTest();trial.PierceTest();trial.PeopleTest();trial.WildlifeTest();trial.CabinTest();trial.RiverTest();trial.CoastTest();trial.EncounterTest();trial.MemoryTest();trial.FoodTest();trial.ClimateTest();trial.WeatherTest();trial.RecessTest();trial.HuntTest();}
@@ -835,7 +848,7 @@ void RunGame(bool previewPanel=false){
  var departures=new Random();foreach(var a in habitat.animals)a.seed=departures.Next(1,2147483646);
  if(!previewPanel){LoadDiscoveries(Path.Combine(Path.GetDirectoryName(SwarmFile),"Discoveries.txt"));habitatFile=Path.Combine(Path.GetDirectoryName(SwarmFile),"Habitat.txt");WildlifeSave(true);FormClosing+=(o,e)=>WildlifeSave(false); }
  ClientSize=new Size(1280,720);MinimumSize=new Size(640,400);StartPosition=FormStartPosition.CenterScreen;KeyPreview=true;
- settings.Location=new Point(ClientSize.Width-272,55);settings.Height=Math.Min(650,ClientSize.Height-60);Resize+=(o,e)=>settings.Height=Math.Max(160,Math.Min(650,ClientSize.Height-60));settings.Anchor=AnchorStyles.Top|AnchorStyles.Right;
+ settings.Location=new Point(ClientSize.Width-272,55);settings.Height=Math.Min(774,ClientSize.Height-60);Resize+=(o,e)=>settings.Height=Math.Max(160,Math.Min(774,ClientSize.Height-60));settings.Anchor=AnchorStyles.Top|AnchorStyles.Right;
  settings.Controls.Add(new Label{Text="Mouse / stick sensitivity",Width=210});settings.Controls.Add(sens);
  try{if(File.Exists(fovFile))fov.Value=ReadAngle(File.ReadAllText(fovFile));}
  catch(IOException){}catch(UnauthorizedAccessException){}
@@ -846,7 +859,11 @@ void RunGame(bool previewPanel=false){
  fov.ValueChanged+=(o,e)=>{angleLabel.Text="Field of view   "+fov.Value+"\u00b0";if(menu)Draw();};
  FormClosing+=(o,e)=>{if(menu)SaveAngle();};
  var angleRow=new FlowLayoutPanel{Width=220,Height=29,Margin=Padding.Empty};angleRow.Controls.Add(angleLabel);angleRow.Controls.Add(resetAngle);settings.Controls.Add(angleRow);settings.Controls.Add(fov);
- SetupWalking();SetupDifficulty();SetupSlow();SetupHeat();SetupDeprivation();SetupEffects();var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
+ SetupWalking();SetupDifficulty();SetupSlow();SetupHeat();SetupDeprivation();SetupSenseTime();SetupRain();SetupEffects();var resume=new Button{Text="Resume",Width=208,Height=32,FlatStyle=FlatStyle.Flat};resume.Click+=(o,e)=>Toggle();settings.Controls.Add(resume);
+ foreach(Control item in settings.Controls){
+  item.Margin=new Padding(3,0,3,1);
+  if(item is TrackBar){((TrackBar)item).AutoSize=false;item.Height=28;}
+ }
  Controls.Add(settings);
  if(previewPanel){
   Controls.Remove(settings);settings.Visible=true;settings.CreateControl();settings.PerformLayout();
@@ -944,7 +961,7 @@ void RunGame(bool previewPanel=false){
  if(choice.Visible){panelState="";choice.Hide();Cursor.Hide();Cursor.Position=c;}
  if(!recording)StartRecording();
  SampleFlight(dt);
- double realDt=dt;Predict(dt);if(slow>0)dt*=.16;flightClock+=dt;PeopleTick(dt);Animate();WeatherTick();
+ double realDt=dt;Predict(dt);dt*=TimeRate;flightClock+=dt;PeopleTick(dt);Animate();WeatherTick();
  while(dt>0){double d=Math.Min(vel.Len>5?.0007:.0025,dt);Step(d);dt-=d;}
  if(!choosing)Discover(realDt);
  TrackRipple(realDt);

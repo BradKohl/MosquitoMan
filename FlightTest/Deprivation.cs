@@ -3,6 +3,32 @@ using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using System.IO;
 partial class Flight{
+ readonly TrackBar senseTime=new TrackBar{Minimum=0,Maximum=50,Value=25,Width=214,TickFrequency=5,Height=32,AutoSize=false,AccessibleName="Sensory slowdown"};
+ double TimeRate{get{return slow>0?.16:heat?1-.01*senseTime.Value:1;}}
+ void SetupSenseTime(){
+  string file=Path.Combine(Path.GetDirectoryName(fovFile),"SensoryTime.txt");
+  try{int value;if(int.TryParse(File.ReadAllText(file),out value))senseTime.Value=Math.Max(0,Math.Min(50,value));}catch(IOException){}catch(UnauthorizedAccessException){}
+  var label=new Label{Width=216,Height=19,Text="Sensory slowdown    "+senseTime.Value+"%"};
+  senseTime.ValueChanged+=(o,e)=>label.Text="Sensory slowdown    "+senseTime.Value+"%";
+  Action save=()=>{
+   try{Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllText(file,senseTime.Value.ToString());}catch(IOException){}catch(UnauthorizedAccessException){}
+  };
+  senseTime.MouseUp+=(o,e)=>save();senseTime.KeyUp+=(o,e)=>save();senseTime.Leave+=(o,e)=>save();FormClosing+=(o,e)=>save();
+  settings.Controls.Add(label);settings.Controls.Add(senseTime);
+ }
+ readonly TrackBar rainTune=new TrackBar{Minimum=0,Maximum=100,Value=50,Width=214,TickFrequency=5,Height=32,AutoSize=false,AccessibleName="Rain frequency"};
+ void SetupRain(){
+  string file=Path.Combine(Path.GetDirectoryName(fovFile),"RainFrequency.txt");
+  try{int value;if(int.TryParse(File.ReadAllText(file),out value))rainTune.Value=Math.Max(0,Math.Min(100,value));}catch(IOException){}catch(UnauthorizedAccessException){}
+  var label=new Label{Width=216,Height=19,Text="Rain frequency    "+rainTune.Value+"%"};
+  sky.rainFrequency=rainTune.Value;
+  rainTune.ValueChanged+=(o,e)=>{sky.rainFrequency=rainTune.Value;label.Text="Rain frequency    "+rainTune.Value+"%";};
+  Action save=()=>{
+   try{Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllText(file,rainTune.Value.ToString());}catch(IOException){}catch(UnauthorizedAccessException){}
+  };
+  rainTune.MouseUp+=(o,e)=>save();rainTune.KeyUp+=(o,e)=>save();rainTune.Leave+=(o,e)=>save();FormClosing+=(o,e)=>save();
+  settings.Controls.Add(label);settings.Controls.Add(rainTune);
+ }
  int deprivation=50;
  void SetupDeprivation(){
   string file=Path.Combine(Path.GetDirectoryName(fovFile),"Deprivation.txt");

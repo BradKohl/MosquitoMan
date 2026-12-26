@@ -32,6 +32,7 @@ partial class Flight {
  }
  void SampleDay(){
   double clock=(flightClock+hourOffset)%2160;if(clock<0)clock+=2160;
+  forecast.rainFrequency=sky.rainFrequency;
   foreach(var r in schedules.Values)r.Sample(clock,flightClock,forecast);
  }
  void FamilyPhotos(){

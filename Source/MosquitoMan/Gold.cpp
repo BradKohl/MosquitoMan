@@ -11,8 +11,30 @@ static void SaveDiscovery(const TCHAR* Prefix,int Id){
  if(!FFileHelper::SaveStringToFile(FString::Printf(TEXT("%s%d\n"),Prefix,Id),*DiscoveryFile(),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append))
   UE_LOG(LogTemp,Warning,TEXT("Unable to save discovery %s%d"),Prefix,Id);
 }
+void AMosquitoPawn::CourseTick(float Dt){
+ const FVector P=GetActorLocation();
+ if(!Continuous||(P-PreviousFlight).Size()>5000||(P-FVector(146000,-6000,27000)).Size()>20000||Course.IsEmpty()){NextGate=0;return;}
+ if(NextGate>0)RaceTime+=Dt;
+ if(!Flying)return;
+ if(NextGate>0&&Course[0].Passed(PreviousFlight,P))NextGate=0;
+ if(!Course[NextGate].Passed(PreviousFlight,P))return;
+ if(NextGate++==0)RaceTime=0;
+ if(NextGate==Course.Num()){
+  const bool Record=BestTime==0||RaceTime<BestTime;
+  if(Record)BestTime=RaceTime;
+  Note=FString::Printf(TEXT("%s   %.2f s    /    Best %.2f s"),Record?TEXT("Skyline record!"):TEXT("Skyline"),RaceTime,BestTime);
+  NoteTime=5;NextGate=0;
+ }else{Note=FString::Printf(TEXT("Skyline   %d / %d     %.2f s"),NextGate,Course.Num(),RaceTime);NoteTime=2;}
+}
 void AMosquitoPawn::ReadGold(){
  TArray<FString> Rows;
+ FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/skyline.csv")));
+ for(const FString& Row:Rows){
+  TArray<FString> C;if(Row.ParseIntoArray(C,TEXT(","))!=6)continue;
+  auto V=[&](int I){return FVector(FCString::Atod(*C[I]),FCString::Atod(*C[I+1]),FCString::Atod(*C[I+2]));};
+  Course.Add(FSkyGate{V(0)*1000.,V(3).GetSafeNormal()});
+ }
+ Rows.Reset();
  FFileHelper::LoadFileToStringArray(Rows,*(FPaths::ProjectContentDir()/TEXT("Yard/gold.csv")));
  for(const FString& Row:Rows){
   TArray<FString> C;
@@ -57,15 +79,37 @@ void AMosquitoPawn::Discover(float Dt){
   const FVector Here=StarAt(G),End=P-Here;
   const FVector Start=Continuous&&(P-PreviousFlight).Size()<5000&&(Here-G.Last).Size()<5000?PreviousFlight-G.Last:End;
   G.Last=Here;
-  if(FMath::PointDistToSegment(FVector::ZeroVector,Start,End)>119+12*BodyScale)continue;
+  if(FMath::PointDistToSegment(FVector::ZeroVector,Start,End)>119+(12+26)*BodyScale)continue;
   FoundGold.Add(G.Id);SaveDiscovery(TEXT("S"),G.Id);StarTime=4.6f;ArrivalTime=0;
  }
- Continuous=true;PreviousFlight=P;
+ CourseTick(Dt);Continuous=true;PreviousFlight=P;
 }
 void AFlightHUD::DrawGold(AMosquitoPawn* M){
  const float W=Canvas->SizeX,H=Canvas->SizeY,T=M->FlightClock;
  const FLinearColor Sun(1,.67f,.07f);
  const FVector Eye=M->EyeCamera->GetComponentLocation();
+ for(int I=M->NextGate;I<M->Course.Num();++I){
+  const auto& G=M->Course[I];const FVector D=G.Center-Eye;
+  const FVector Facing=M->EyeCamera->GetForwardVector();
+  if(D.Size()>29000||D.Dot(Facing)<-550)continue;
+  if(GetWorld()->LineTraceTestByChannel(Eye,G.Center,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(GateSight),false,M)))continue;
+  const FVector Right=FVector::UpVector.Cross(G.Axis).GetSafeNormal(),Top=G.Axis.Cross(Right);
+  const bool Active=I==M->NextGate;
+  const float Width=FMath::Clamp(float(22*W/(FMath::Max(120.,D.Size())*FMath::Tan(M->EyeCamera->FieldOfView*PI/360))),1.f,H*.07f);
+  FVector Last=FVector::ZeroVector;bool Valid=false;
+  for(int J=0;J<=48;J++){
+   const double A=J*PI/24+T;
+   const FVector At=G.Center+(Right*FMath::Cos(A)+Top*FMath::Sin(A))*520;
+   if((At-Eye).Dot(Facing)<20){Valid=false;continue;}
+   const FVector Q=Project(At);
+   if(Valid){
+    DrawLine(Last.X,Last.Y,Q.X,Q.Y,FLinearColor(1,.54f,.01f,Active?.24f:.08f),Width*4);
+    DrawLine(Last.X,Last.Y,Q.X,Q.Y,FLinearColor(1,.56f,.01f,Active?1.f:.52f),Width);
+    if(Active)DrawLine(Last.X,Last.Y,Q.X,Q.Y,FLinearColor(1,.96f,.64f),Width*(J%8==0?1.4f:.38f));
+   }
+   Last=Q;Valid=true;
+  }
+ }
  for(const auto& G:M->Gold){
   if(M->FoundGold.Contains(G.Id))continue;
   const FVector P=M->StarAt(G),D=P-Eye;

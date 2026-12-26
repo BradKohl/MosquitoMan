@@ -26,7 +26,7 @@ partial class Flight {
  }
  void Predict(double dt){
   UpdateNearby();slow=Math.Max(0,slow-dt);lockout-=dt;
-  Detect(dt*(slow>0?.16:1));
+  Detect(dt*TimeRate);
   foreach(var b in nearby){
    if(health<=0)break;
    V v=b.p-pos;

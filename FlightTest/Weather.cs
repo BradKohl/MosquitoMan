@@ -247,6 +247,44 @@ partial class Flight {
   pos=new V(55.8,6.4,1.48);heading=new V(.84,-.54,0).Unit;pitch=-.09;shot("Classroom");
   pos=new V(-61,-27,2.1);heading=new V(.63,.82,0).Unit;pitch=-.15;heat=senses=cones=true;shot("Watch");
  }
+ void BreezeTest(){
+  ClientSize=new System.Drawing.Size(1280,720);fov.Value=83;Init();Reset();
+  heat=true;Check(TimeRate==.75,"sensory default");senseTime.Value=0;Check(TimeRate==1,"normal");
+  senseTime.Value=50;Check(TimeRate==.5,"half time");slow=1;Check(TimeRate==.16,"skeeter priority");
+  slow=0;heat=false;senseTime.Value=25;Check(TimeRate==1,"sensory off");
+  var m=new WeatherModel();
+  foreach(int pct in new[]{0,25,50,100}){
+   m.rainFrequency=pct;int storms=0;bool wet=false;
+   for(int tick=0;tick<2390;tick++){m.Update(tick,1080,0,0,false);if(!wet&&m.front>0)storms++;wet=m.front>0;}
+   Check(storms==(pct==0?0:pct==25?3:pct==50?5:10),"rain schedule "+pct);
+   m.Update(96,1080,0,-160,false);Check(m.front>.8,"snow unchanged");
+  }
+  m.rainFrequency=50;
+  m.Update(12,1080,0,0,false);Check(m.front==0&&m.breezeY>.5&&m.windY==0,"fair breeze");
+  m.Update(96,1080,0,0,true);Check(m.breezeX==m.rainX&&m.breezeY==m.rainY,"storm aligned");
+  Action<string> shot=n=>{Draw();Check(glGetError()==0,n);File.Copy("capture"+zoom+"-83.png",n+".png",true);};
+  pos=new V(-13,-5.9,.48);heading=new V(1,.35,0).Unit;pitch=-.09;
+  for(int j=0;j<2;j++){
+   flightClock=1+j*.75;WeatherTick();Animate();
+   for(int i=1;i<=8;i++){
+    V d=motions[i].current.delta;
+    Check(d.x*sky.breezeX+d.y*sky.breezeY>0,"downwind tree");
+   }
+   var flower=motions.Find(motion=>motion!=null&&motion.flower);
+   Check(flower.parts.Count==10&&(flower.current.Apply(flower.pivot)-flower.pivot).Len<1e-8,"flower anchored");
+   shot("Wind"+j);
+  }
+  Reset();pos=new V(10.64,-.17,4.307);pitch=-1.5;Jump();
+  for(int i=0;i<175;i++)Step(.002);
+  space=armed=false;zoom=3;boom=stops[zoom];Step(.002);
+  Check(canPierce,"third person target");shot("Ready");
+  clicked=true;
+  for(int i=0;i<85;i++){Step(.002);if(i==36)shot("Strike");}
+  Check(feeding&&probe==1&&ProbeTip(probe).z< -12,"third person insertion");shot("Latch");
+  clicked=true;for(int i=0;i<100;i++)Step(.002);
+  Check(!feeding&&probe==0,"withdrawal");
+  Console.WriteLine("Directional wind and third person insertion, latch and release passed");
+ }
  void WeatherPhotos(){
   gallery=true;zoom=0;fov.Value=82;heat=false;senses=cones=false;
   Action<string> shot=n=>{Draw();File.Copy("capture0-82.png",n+".png",true);};

@@ -382,7 +382,7 @@ partial class Flight {
  bool baseline;
  WeatherModel[] zones={new WeatherModel(),new WeatherModel(),new WeatherModel()};
  void HabitatTick(double t){
-  for(int k=0;k<3;k++)zones[k].Update(t,hourOffset,0,-150*k,false);
+  for(int k=0;k<3;k++){zones[k].rainFrequency=sky.rainFrequency;zones[k].Update(t,hourOffset,0,-150*k,false);}
   for(int i=0;i<wildlife.Count;i++){
    var a=wildlife[i];var s=habitat.animals[i];
    s.p=a.point+s.shift+s.journey;s.facing=motions[a.id].At(t).Rotate(s.axis).Unit;

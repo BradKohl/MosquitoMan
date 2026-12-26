@@ -56,7 +56,7 @@ void AMosquitoPawn::SaveHabitat(){
 }
 void AMosquitoPawn::HabitatTick(){
  const double T=FlightClock;
- FWeatherModel Zones[3];
+ FWeatherModel Zones[3];Zones[0].rainFrequency=Options.RainFrequency;
  for(int K=0;K<3;K++)Zones[K].Update(T,HourOffset,0,-150*K,false);
  for(int I=0;I<FoodWeb.n;I++){
   const auto& A=Wildlife[I];auto& S=FoodWeb.animals[I];

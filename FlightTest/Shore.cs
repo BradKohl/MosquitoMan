@@ -62,12 +62,14 @@ partial class Flight {
 
  void CompileShore(){
   string[] rows=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Content","Yard","shore.csv"));
-  for(int level=0;level<4;level++){
+  for(int level=0;level<7;level++){
    glNewList(palette+500+level,4864);glBegin(4);
    foreach(string row in rows){
-    if(row[0]-'0'!=(level==3?0:level))continue;
+    if(row[0]-'0'!=(level==3?0:level>3?level-4:level))continue;
     string[] v=row.Split(',');int kind=int.Parse(v[2]);if((kind==3)!=(level==3))continue;
     int color=Convert.ToInt32(v[1],16);
+    bool ripple=color==0xffefbd||color==0x81c8ca||color==0x357d87;
+    if(ripple!=(level>3))continue;
     V a=new V(double.Parse(v[3]),double.Parse(v[4]),double.Parse(v[5])),b=new V(double.Parse(v[6]),double.Parse(v[7]),double.Parse(v[8]));
     double r=double.Parse(v[9]),q=double.Parse(v[10]);
     V d=(b-a).Unit,x=d.Cross(Math.Abs(d.z)<.96?Z:new V(1,0,0)).Unit,y=d.Cross(x);
@@ -95,15 +97,28 @@ partial class Flight {
    glEnd();glEndList();
   }
  }
+ readonly double[] shear={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+ void Reeds(int list,double stiffness){
+  double t=flightClock;
+  if(worldActive){
+   set4(windLoc,(float)sky.breezeX,(float)sky.breezeY,(float)t,(float)stiffness);
+   glCallList(list);set4(windLoc,0,0,0,0);
+  }else{
+   double amount=stiffness*(1+.28*Math.Sin(2.35*t)+.14*Math.Sin(4.1*t));
+   shear[8]=sky.breezeX*amount;shear[9]=sky.breezeY*amount;
+   glPushMatrix();glMultMatrixd(shear);glCallList(list);glPopMatrix();
+  }
+ }
  void Shore(){
-  glCallList(palette+503);
+  glCallList(541);glCallList(543);
+  Reeds(540,.128);Reeds(542,.17);Reeds(503,.008);
   double distance=(pos-new V(-13,-1,.35)).Len;
   if(distance>30)return;
   if(slow>0)shoreTier=2;
   else if(vel.Len>5.6)shoreTier=0;
   else if(vel.Len<4.8||shoreTier==2)shoreTier=1;
-  glCallList(palette+500);
-  if(shoreTier>0&&distance<15)glCallList(palette+501);
-  if(shoreTier>1&&distance<9)glCallList(palette+502);
+  Reeds(500,.14);glCallList(504);
+  if(shoreTier>0&&distance<15){Reeds(501,.14);glCallList(505);}
+  if(shoreTier>1&&distance<9){Reeds(502,.14);glCallList(506);}
  }
 }

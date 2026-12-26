@@ -45,7 +45,10 @@ void AMosquitoPawn::BuildInsect()
   }
   auto Read=[&Cells](int32 Start){return FVector(FCString::Atod(*Cells[Start]),FCString::Atod(*Cells[Start+1]),FCString::Atod(*Cells[Start+2]));};
   PortraitParts.Add(FPortraitPart{Group,Cells[1],Read(2),Read(5),Read(8).Rotation().Quaternion()});
-  Mesh->AddInstance(FTransform(Read(8).Rotation(),Read(2),Read(5)*.02));
+  const int Index=Mesh->AddInstance(FTransform(Read(8).Rotation(),Read(2),Read(5)*.02));
+  if(Group==0&&Read(2).X==16&&Read(8).X==18){
+   ProboscisMesh=Mesh;NeedleIndex=Index;Mesh->AddInstance(FTransform::Identity);
+  }
  }
  for(auto& Entry:ShellMeshes)if(Entry.Value.IsValid())Entry.Value->SetVisibleInSceneCaptureOnly(true);
 }
@@ -153,6 +156,17 @@ void AMosquitoPawn::UpdateShoulder(float Dt,APlayerController* PC)
  const float Tuck=FMath::Sin(UE_PI*Kick/.46f);
  const FQuat Frame=!Flying&&!Falling?FRotationMatrix::MakeFromZX(Surface,AimRotation.Vector()).ToQuat():FRotator(AimRotation.Pitch+24*Tuck,AimRotation.Yaw,AimRotation.Roll).Quaternion();
  Insect->SetWorldRotation(Frame);AnimateStride(Frame);
+ if(ProboscisMesh.IsValid()&&NeedleIndex>=0){
+  const double Ease=Probe*Probe*(3-2*Probe),Angle=.0555+1.9645*Ease;
+  const double Reach=18.03-(3.6-.37*FMath::Sin(FlightClock*23))*Ease;
+  const FVector Base(7,0,0),Tip=Base+FVector(FMath::Cos(Angle),0,-FMath::Sin(Angle))*Reach;
+  const FVector Hinge=Base+(Tip-Base)*.48+FVector(9.8,2.3,2.2)*Probe;
+  auto Segment=[&](int I,FVector A,FVector B,double Radius){
+   const FVector D=B-A;
+   ProboscisMesh->UpdateInstanceTransform(NeedleIndex+I,FTransform(D.Rotation(),(A+B)*.5,FVector(D.Size()*.54,Radius,Radius)*.02),false,I==1,true);
+  };
+  Segment(0,Base,Hinge,.38+.29*Probe);Segment(1,Hinge,Tip,.38+.07*Probe);
+ }
  Legs->SetRelativeScale3D(FVector(1-.16*Tuck,1-.32*Tuck,1-.56*Tuck));
  const float Beat=Kick>0?5.f+Tuck*(39.f+15.f*FMath::Sin(FlightClock*50.f)):Flying?14.f+23.f*FMath::Sin(GetWorld()->GetTimeSeconds()*68.f):5.f;
  RightWing->SetRelativeScale3D(FVector(1,Gene(2)?1.24:1.,1));LeftWing->SetRelativeScale3D(RightWing->GetRelativeScale3D());
